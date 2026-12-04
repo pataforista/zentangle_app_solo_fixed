@@ -726,6 +726,29 @@ async function runTests() {
       assert.strictEqual(bRec.engineVersion, "2.3.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       assert.strictEqual(bRec.seedScheme, 2, "ERROR: seedScheme en batchGenerator.");
+      // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
+      const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
+      const { batchBookPlan, validateBatchConfig } = await import("./js/core/batchGenerator.js");
+      const { planBook } = await import("./js/core/bookPlan.js");
+      assert.strictEqual(bRec.kind, "plan", "ERROR: la receta del lote debe ser de partida.");
+      assert.strictEqual(bRec.style, "zen_figure_dino", "ERROR: el lote de dinosaurios debe usar su estilo, no la mezcla.");
+      assert.strictEqual(bRec.designs, 30);
+      assert.strictEqual(recipeProblem(bRec), null, `ERROR: la receta del lote no se puede abrir: ${recipeProblem(bRec)}.`);
+      assert.deepStrictEqual(bRec.flags, { progressive: true, guide: true, spreads: false, turn: false }, "ERROR: opciones del tipo de libro en el lote.");
+      for (const r of BOOK_RECIPES) {
+        const pl = batchBookPlan({ theme: r.id, designs: 20, blank: true, guidePages: 6 });
+        const ui = planBook(20, { blank: true, flags: { progressive: r.progressive, guide: r.guide, spreads: r.spreads, turn: r.turn }, guidePages: 6 });
+        assert.strictEqual(pl.style, r.style);
+        assert.strictEqual(pl.total, ui.total, `ERROR: el lote cuenta distinto las páginas de ${r.id}.`);
+      }
+      for (const t of ["cats", "christmas", "ocean", "birds"]) {
+        assert.strictEqual(recipeForTheme(t), null, `ERROR: el tema ${t} no tiene tipo de libro y no debe ir al lote.`);
+        assert.throws(() => batchBookPlan({ theme: t, designs: 20 }));
+      }
+      assert.ok(!validateBatchConfig({ count: 2, baseName: "x", designs: 4, totalPages: 12 }).valid, "ERROR: el lote debe rechazar libros de menos de 24 páginas.");
+      assert.ok(validateBatchConfig({ count: 2, baseName: "x", designs: 30, totalPages: 70 }).valid);
+      assert.match(recipeProblem({ app: "generador-libros-colorear", paper: { key: "LETTER" }, style: "zen_figure", baseSeed: 1 }), /faltan las páginas/);
+      assert.match(recipeProblem({ app: "otra" }), /no es una receta/);
       const { downloadBatchZip } = await import("./js/core/batchGenerator.js");
       const { SimpleZip, crc32 } = await import("./js/core/zip.js");
       assert.strictEqual(crc32(new TextEncoder().encode("123456789")), 0xCBF43926, "ERROR: Vector CRC32.");

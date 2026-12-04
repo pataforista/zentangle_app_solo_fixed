@@ -1084,9 +1084,7 @@
                 <option value="cryptids">Críptidos</option>
                 <option value="kids">Infantil</option>
                 <option value="ocean">Océano</option>
-                <option value="cats">Gatos</option>
                 <option value="birds">Aves</option>
-                <option value="christmas">Navidad</option>
               </select>
             </div>
             <div>
@@ -1108,7 +1106,7 @@
         </details>
         <details class="sub" id="stepBatch">
           <summary>📦 Lote de varios libros de una vez</summary>
-          <p class="hint">Genera varios libros con distintas semillas. Cada libro en el ZIP incluye su ficha KDP y receta reproducible (.json) para abrirlo luego.</p>
+          <p class="hint">Genera varios libros del mismo tipo con distintos códigos. El ZIP trae, por libro, su ficha KDP y su receta (.json): ábrela con «📂 Abrir receta» y la app prepara ese libro.</p>
           <div class="form-row">
             <div>
               <label for="batchCount">Número de libros</label>
@@ -1121,8 +1119,8 @@
           </div>
           <div class="form-row">
             <div>
-              <label for="batchPages">Páginas por libro</label>
-              <input id="batchPages" type="number" min="24" max="828" step="1" value="50" />
+              <label for="batchPages">Diseños por libro</label>
+              <input id="batchPages" type="number" min="1" max="300" step="1" value="30" />
             </div>
             <div>
               <label for="batchTheme">Tema</label>
@@ -1134,10 +1132,6 @@
                 <option value="bio">Biología</option>
                 <option value="cryptids">Críptidos</option>
                 <option value="kids">Infantil</option>
-                <option value="ocean">Océano</option>
-                <option value="cats">Gatos</option>
-                <option value="birds">Aves</option>
-                <option value="christmas">Navidad</option>
               </select>
             </div>
           </div>

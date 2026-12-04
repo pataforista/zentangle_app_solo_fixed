@@ -2,7 +2,8 @@ import { SimpleZip } from "./zip.js";
 // batchGenerator.js
 // Generador de lotes de libros para producción en serie.
 // Genera N libros con diferentes semillas y los empaqueta en un ZIP.
-// Cada libro incluye: interior PDF, cover PDF, listing TXT, recipe JSON.
+// Cada libro incluye su ficha KDP (TXT) y su receta de partida (JSON): el
+// interior y la portada se preparan después, abriendo la receta en la app.
 
 import { generateBilingualListing, generateFullListingText, calculateRoyaltyTable } from "../generators/bookListing.js";
 
@@ -10,6 +11,8 @@ import { generateBilingualListing, generateFullListingText, calculateRoyaltyTabl
 
 // Configuración por defecto para generación en lote
 import { ENGINE_VERSION } from "./engineVersion.js";
+import { planBook, kdpInsideMarginMm } from "./bookPlan.js";
+import { recipeForTheme } from "./bookRecipes.js";
 
 export const BATCH_DEFAULTS = {
   count: 5, // Número de libros a generar
@@ -106,45 +109,50 @@ export function generateBookListing(bookData) {
 }
 
 /**
- * Genera el recipe JSON para un libro.
+ * Plan de un libro del lote: el tipo de libro del tema fija estilo y opciones
+ * (guía, dobles páginas, «Tu turno», dificultad), igual que su botón en la
+ * interfaz, y el nº de páginas se cuenta como al preparar el libro.
+ * guidePages: estimación de páginas de la guía (la pone la interfaz).
+ */
+export function batchBookPlan({ theme, designs, blank = true, guidePages = 0 }) {
+  const r = recipeForTheme(theme);
+  if (!r) throw new Error(`El tema «${theme}» no tiene tipo de libro`);
+  const flags = { progressive: r.progressive, guide: r.guide, spreads: r.spreads, turn: r.turn };
+  const { total } = planBook(designs, { blank, flags, guidePages });
+  return { style: r.style, flags, total, blank };
+}
+
+/**
+ * Receta de partida de un libro del lote (kind: "plan"). No lleva páginas: al
+ * abrirla con «📂 Abrir receta», la app fija estilo, papel y semilla y prepara
+ * el libro. La misma semilla con la misma versión del motor da el mismo libro.
  */
 export function generateBookRecipe(bookData) {
+  const designs = bookData.designs ?? bookData.pages;
+  const plan = bookData.plan || batchBookPlan({ theme: bookData.theme, designs, blank: bookData.blank !== false, guidePages: bookData.guidePages || 0 });
+  const paper = bookData.paper || {};
   return {
     app: "generador-libros-colorear",
     recipeVersion: 1,
+    kind: "plan",
     engineVersion: ENGINE_VERSION,
     seedScheme: 2,
-    version: "1.0",
-    generatedAt: new Date().toISOString(),
-    seed: bookData.seed,
+    createdAt: new Date().toISOString(),
+    paper: { key: bookData.paperKey, wMm: paper.w ?? null, hMm: paper.h ?? null },
+    marginMm: Math.max(bookData.marginMm ?? 12.7, kdpInsideMarginMm(plan.total)),
+    style: plan.style,
     theme: bookData.theme,
-    pages: bookData.pages,
-    paperKey: bookData.paperKey,
-    preset: bookData.preset || "bestseller",
-    flags: bookData.flags || {},
-    marginMm: bookData.marginMm || 12.7,
-    blank: bookData.blank !== false,
-    // Metadatos adicionales
+    title: bookData.title || null,
+    designs,
+    blankBacks: plan.blank,
+    flags: plan.flags,
+    baseSeed: bookData.seed >>> 0,
+    totalPages: plan.total,
     metadata: {
       generator: "zentangle-app-batch",
       batchId: bookData.batchId || null,
       bookIndex: bookData.bookIndex || 0,
     },
-  };
-}
-
-/**
- * Estructura de archivos para un libro en el ZIP.
- */
-export function getBookFileStructure(bookName, bookData) {
-  return {
-    folder: bookName,
-    files: [
-      { name: "interior.pdf", type: "pdf", data: bookData.interiorPdf },
-      { name: "cover.pdf", type: "pdf", data: bookData.coverPdf },
-      { name: "listing.txt", type: "text", data: bookData.listingText },
-      { name: "recipe.json", type: "json", data: bookData.recipe },
-    ],
   };
 }
 
@@ -229,11 +237,14 @@ export function validateBatchConfig(config) {
   if (!config.baseName || config.baseName.trim() === "") {
     errors.push("El nombre base no puede estar vacío");
   }
-  if (!config.pages || config.pages < 24) {
-    errors.push("El mínimo de páginas es 24 (requisito de KDP)");
+  if (!Number.isInteger(config.designs) || config.designs < 1 || config.designs > 300) {
+    errors.push("Los diseños por libro van de 1 a 300");
   }
-  if (config.pages > 828) {
-    errors.push("El máximo de páginas es 828 (límite de KDP)");
+  if (config.totalPages != null && config.totalPages < 24) {
+    errors.push(`Con ${config.designs} diseños el libro tiene ${config.totalPages} páginas: KDP pide al menos 24`);
+  }
+  if (config.totalPages != null && config.totalPages > 828) {
+    errors.push(`El libro tendría ${config.totalPages} páginas: KDP admite hasta 828`);
   }
 
   return {

@@ -2,7 +2,7 @@
 // Exportación de libros (PDF de interior, cubierta KDP, vista abierta, ficha y lote de venta).
 // Módulo extraído de app.js (Fase 0.3).
 
-import { $, ui, appState, busyButtons, pageGeometry, bookPlan, kdpWarning, isRandomKey, int, PAPER_LABELS } from "./state.js";
+import { $, ui, appState, busyButtons, pageGeometry, bookPlan, kdpWarning, isRandomKey, int, num, PAPER_LABELS, PAPER_SIZES_MM, GUIDE_PAGES_EST } from "./state.js";
 import { buildBookPdf, downloadTextFile } from "../core/export.js";
 import { beginCollect, endCollect, collect, savePdf } from "../core/collector.js";
 import { SimpleZip } from "../core/zip.js";
@@ -12,8 +12,9 @@ import { downloadOpenBookPdf } from "../generators/openBookView.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { RANDOM_COLOR_KEY, BESTSELLER_KEY, isColoringSafe } from "../generators/randomStyle.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
+import { THEME_LISTING } from "../core/kdpListing.js";
 import { generateFullListingText } from "../generators/bookListing.js";
-import { generateBookRecipe, downloadBatchFiles, downloadBatchZip, validateBatchConfig, calculateBatchStats } from "../core/batchGenerator.js";
+import { generateBookRecipe, batchBookPlan, downloadBatchZip, validateBatchConfig, calculateBatchStats } from "../core/batchGenerator.js";
 import { exportPageAsImage, getBestPagesForMockup, downloadImage, getCanvaInstructions, EXPORT_PRESETS, exportAplusPackageZip } from "../core/mockupExport.js";
 import { buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
 
@@ -337,10 +338,19 @@ export function bindSalesListeners() {
   $("btnGenerateBatch")?.addEventListener("click", async () => {
     const count = int($("batchCount")?.value, 5);
     const baseName = $("batchBaseName")?.value?.trim() || "libro";
-    const pages = int($("batchPages")?.value, 50);
+    const designs = int($("batchPages")?.value, 30);
     const theme = $("batchTheme")?.value || "adult";
+    const blank = ui.bookBlank?.value !== "0";
+    const paperKey = String(ui.paper.value || "LETTER");
 
-    const validation = validateBatchConfig({ count, baseName, pages });
+    let plan;
+    try {
+      plan = batchBookPlan({ theme, designs, blank, guidePages: GUIDE_PAGES_EST });
+    } catch (err) {
+      ui.status.textContent = `✗ ${err.message}`;
+      return;
+    }
+    const validation = validateBatchConfig({ count, baseName, designs, totalPages: plan.total });
     if (!validation.valid) {
       ui.status.textContent = `✗ Configuración inválida: ${validation.errors.join(", ")}`;
       return;
@@ -354,6 +364,8 @@ export function bindSalesListeners() {
 
     try {
       const books = [];
+      const batchId = `batch_${Date.now()}`;
+      const title = THEME_LISTING[theme]?.titles?.[0] || null;
       for (let i = 0; i < count; i++) {
         if (batchBar) batchBar.value = (i + 1) / count;
         if (batchStatus) batchStatus.textContent = `Generando libro ${i + 1} de ${count}...`;
@@ -363,21 +375,26 @@ export function bindSalesListeners() {
           seed,
           name: `${baseName}_${i + 1}`,
           theme,
-          pages,
-          paperKey: String(ui.paper.value || "LETTER"),
+          title,
+          designs,
+          pages: plan.total,
+          plan,
+          paperKey,
+          paper: PAPER_SIZES_MM[paperKey],
+          marginMm: num(ui.marginMm.value, 12.7),
           printType: $("listingPrintType")?.value || "blackWhite",
           channel: "amazon",
-          batchId: `batch_${Date.now()}`,
+          batchId,
           bookIndex: i,
         };
 
         bookData.listingText = generateFullListingText({
           theme,
-          designs: pages,
-          pages,
-          paperLabel: PAPER_LABELS[bookData.paperKey] || bookData.paperKey,
-          flags: {},
-          blank: true,
+          designs,
+          pages: plan.total,
+          paperLabel: PAPER_LABELS[paperKey] || paperKey,
+          flags: plan.flags,
+          blank,
           printType: bookData.printType,
           channel: bookData.channel,
         });
@@ -391,7 +408,7 @@ export function bindSalesListeners() {
 
       const stats = calculateBatchStats(books);
       if (batchBar) batchBar.hidden = true;
-      if (batchStatus) batchStatus.textContent = `✓ Lote completado: ${stats.totalBooks} libros, ${stats.totalPages} páginas totales (en ${baseName}_${count}libros.zip)`;
+      if (batchStatus) batchStatus.textContent = `✓ Lote completado: ${stats.totalBooks} libros de ${plan.total} páginas (en ${baseName}_${count}libros.zip). Abre cada receta con «📂 Abrir receta» para preparar su libro.`;
       ui.status.textContent = `✓ Lote de ${count} libros empaquetado y descargado en ZIP`;
     } catch (err) {
       ui.status.textContent = `✗ Error generando lote: ${err.message}`;
