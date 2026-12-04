@@ -56,6 +56,18 @@ export function planSequence(units, { blank = true, guidePages = 0, passport = f
   return seq;
 }
 
+// Plan de un libro de n diseños: unidades (simples y dobles), páginas «Tu
+// turno» y nº total de páginas. Lo usan la interfaz y el lote, para que ambos
+// cuenten igual las páginas (portadilla, guía, pasaporte, reversos en blanco).
+export const FRONT_MATTER_PAGES = 4;
+export function planBook(n, { blank = true, flags = {}, guidePages = 0 } = {}) {
+  const units = designUnits(n, { spreads: !!flags.spreads });
+  const turnPages = flags.turn ? (n >= 20 ? 2 : 1) : 0;
+  const frontMatterPages = FRONT_MATTER_PAGES;
+  const total = planSequence(units, { blank, guidePages: flags.guide ? guidePages : 0, passport: !!flags.guide, turnPages, frontMatterPages }).length;
+  return { units, turnPages, frontMatterPages, total };
+}
+
 // Dificultad del diseño i (0 fácil … 1 difícil) en un libro progresivo.
 export const difficultyAt = (i, n) => (n <= 1 ? 0.5 : i / (n - 1));
 

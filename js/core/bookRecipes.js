@@ -32,3 +32,23 @@ export const STYLE_THEME = {
   zen_figure: "adult", zen_figure_light: "adult", zen_figure_facet: "adult", zen_figure_glass: "glass",
   zen_figure_dino: "dino", zen_figure_dino_origami: "dino", zen_figure_bio: "bio", zen_figure_cryptids: "cryptids", zen_figure_kids: "kids", zen_flow_mix: "flow", zen_flow_bands: "flow", zen_flow_radial: "flow",
 };
+
+// Tipo de libro de cada tema del lote: solo los temas con tipo de libro propio
+// (Gatos y Navidad tienen 2-3 figuras y no dan para un libro todavía).
+export const recipeForTheme = (theme) => BOOK_RECIPES.find((r) => r.id === theme) || null;
+
+// Comprueba una receta (.json) antes de abrirla. Hay dos clases:
+//  - receta de libro (la de «Descargar todo»): lleva cada página con su semilla;
+//  - receta de partida (kind: "plan", la del lote): solo estilo, opciones y
+//    semilla base; al abrirla la app prepara el libro como «Preparar libro».
+// Devuelve null si se puede abrir, o el motivo en español.
+export function recipeProblem(recipe) {
+  if (!recipe || recipe.app !== "generador-libros-colorear") return "El archivo no es una receta de este generador";
+  if (!recipe.paper || !recipe.style || recipe.baseSeed === undefined) return "Receta incompleta: faltan datos esenciales (papel, estilo o semilla)";
+  if (recipe.kind === "plan") {
+    if (!Number.isInteger(recipe.designs) || recipe.designs < 1) return "Receta de partida inválida: falta el número de diseños";
+    return null;
+  }
+  if (!Array.isArray(recipe.pages) || !recipe.pages.length) return "Receta inválida: faltan las páginas";
+  return null;
+}

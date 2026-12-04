@@ -593,6 +593,7 @@ export async function fixFlaggedPages() {
 }
 
 import { ENGINE_VERSION } from "../core/engineVersion.js";
+import { recipeProblem } from "../core/bookRecipes.js";
 export { ENGINE_VERSION };
 
 export function bookRecipe(review) {
@@ -690,16 +691,16 @@ export async function handleRecipeFile(file) {
   try {
     const text = await file.text();
     const recipe = JSON.parse(text);
-    if (recipe.app !== "generador-libros-colorear") {
-      ui.status.textContent = "✗ El archivo no es una receta de este generador";
+    const problem = recipeProblem(recipe);
+    if (problem) {
+      ui.status.textContent = `✗ ${problem}`;
       return;
     }
-    if (!recipe.pages || !Array.isArray(recipe.pages) || !recipe.pages.length) {
-      ui.status.textContent = "✗ Receta inválida: faltan las páginas";
-      return;
-    }
-    if (!recipe.paper || !recipe.style || recipe.baseSeed === undefined) {
-      ui.status.textContent = "✗ Receta incompleta: faltan datos esenciales (papel, estilo o semilla)";
+    if (recipe.kind === "plan") {
+      // Receta de partida (lote): fija estilo, papel y semilla y prepara el libro.
+      if (!applyRecipeSettings(recipe)) return;
+      ui.status.textContent = `Receta de partida: preparando ${recipe.designs} diseños con el código ${recipe.baseSeed}…`;
+      await onBookButton();
       return;
     }
     await restoreBookFromRecipe(recipe);
@@ -709,7 +710,9 @@ export async function handleRecipeFile(file) {
   }
 }
 
-export async function restoreBookFromRecipe(recipe) {
+// Pasa a la interfaz los ajustes de una receta (papel, estilo, opciones del
+// libro y semilla). Devuelve false si el estilo ya no existe.
+export function applyRecipeSettings(recipe) {
   if (recipe.paper.key && PAPER_SIZES_MM[recipe.paper.key]) {
     ui.paper.value = recipe.paper.key;
   }
@@ -718,7 +721,7 @@ export async function restoreBookFromRecipe(recipe) {
     ui.zPreset.value = recipe.style;
   } else {
     ui.status.textContent = `✗ El estilo «${recipe.style}» ya no está disponible en esta versión`;
-    return;
+    return false;
   }
   ui.bookPages.value = String(recipe.designs);
   ui.bookBlank.value = recipe.blankBacks ? "1" : "0";
@@ -739,12 +742,22 @@ export async function restoreBookFromRecipe(recipe) {
     "innerOrganicJitterMm", "innerOrganicRoundMm", "patternFamily", "focalStrength",
     "rotationJitterDeg"
   ];
-  styleIds.forEach((id) => appState.touched.add(id));
+  // Solo las recetas de libro llevan ajustes finos; la de partida usa los del estilo.
+  if (recipe.opts) styleIds.forEach((id) => appState.touched.add(id));
+  if (recipe.title && ui.bookTitle) {
+    ui.bookTitle.value = recipe.title;
+    ui.bookTitle.dataset.auto = recipe.title;
+  }
 
   appState.stylePicker?.sync();
   showCurrentStyle();
   updateBookSummary();
   saveSettings();
+  return true;
+}
+
+export async function restoreBookFromRecipe(recipe) {
+  if (!applyRecipeSettings(recipe)) return;
 
   const plan = bookPlan();
   const g = pageGeometry();

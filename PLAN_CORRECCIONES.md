@@ -199,3 +199,15 @@ Sin cubrir: los botones de ficha bilingüe, revisión del libro y maquetas (ocul
 pantalla inicial), y `npm run colorability` (detenido por tiempo; la prueba 18 cubre la
 colorabilidad). Las tareas de `bd` no se consultaron porque la herramienta no está
 instalada en este entorno.
+
+## 8. Lote reconstruible (4 dic 2026)
+
+| Hallazgo | Corrección | Prueba |
+|---|---|---|
+| La receta del lote no se podía abrir («Receta inválida: faltan las páginas») y todos sus libros usaban la mezcla, fuera cual fuera el tema | La receta del lote es ahora una **receta de partida** (`kind: "plan"`): estilo, opciones, papel, margen y semilla del tipo de libro del tema. «📂 Abrir receta» la acepta y prepara el libro como «Preparar libro». Las páginas se cuentan igual que en la interfaz (`planBook` en `bookPlan.js`) | Prueba 13 (formato, estilo por tema, conteo de páginas, validador `recipeProblem`); recorrido en navegador lote → receta → libro |
+| El lote y la ficha ofrecían Gatos y Navidad (2-3 figuras) | Fuera de ambos menús; el lote solo ofrece temas con tipo de libro (Océano y Aves quedan solo en la ficha) | Prueba 13 |
+| El campo del lote pedía «páginas» pero se usaba como nº de diseños | Ahora es «Diseños por libro» (1-300) y el lote valida el total de páginas contra los límites de KDP | Prueba 13 |
+
+Límite: la ficha del lote cuenta la guía con la misma estimación que la interfaz antes de preparar
+(«≈»); el libro preparado puede tener 1-2 páginas menos. La ficha definitiva es la que se descarga
+tras preparar el libro.

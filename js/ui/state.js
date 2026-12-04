@@ -9,7 +9,7 @@ import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { generateZentangle } from "../generators/zentangle.generator.js";
 import { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
 export { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
-import { designUnits, planSequence, kdpInsideMarginMm } from "../core/bookPlan.js";
+import { planBook, kdpInsideMarginMm } from "../core/bookPlan.js";
 import { TANGLE_INFO } from "../generators/bookExtras.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
 
@@ -389,10 +389,7 @@ export function bookPlan() {
     spreads: !!ui.bookSpreads?.checked,
     turn: !!ui.bookTurn?.checked,
   };
-  const units = designUnits(n, { spreads: flags.spreads });
-  const turnPages = flags.turn ? (n >= 20 ? 2 : 1) : 0;
-  const frontMatterPages = 4;
-  const total = planSequence(units, { blank, guidePages: flags.guide ? GUIDE_PAGES_EST : 0, passport: flags.guide, turnPages, frontMatterPages }).length;
+  const { units, turnPages, frontMatterPages, total } = planBook(n, { blank, flags, guidePages: GUIDE_PAGES_EST });
   return { n, blank, flags, units, turnPages, total, frontMatterPages };
 }
 
