@@ -81,7 +81,9 @@ try {
   }, { n: N, blank: BLANK });
 
   await page.click("#btnBook");
-  await page.waitForFunction(() => /Descargar libro/.test(document.getElementById("btnBook").textContent), null, { timeout: 600000 });
+  // Las páginas aparecen según se dibujan, sin esperar al libro entero.
+  await page.waitForFunction(() => document.querySelectorAll(".prep-tile img").length >= 2 && document.body.dataset.phase === "preparing", null, { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById("btnBook").dataset.mode === "download" && !document.getElementById("btnBook").textContent.includes("✖"), null, { timeout: 600000 });
   const expected = Number((await page.textContent("#btnBook")).match(/(\d+) págs/)[1]);
   const tiles = await page.$$eval(".book-tile .gallery-label", (els) => els.map((e) => e.textContent));
   if (tiles.filter((t) => /^Guía/.test(t)).length < 3) fail("la revisión no muestra la guía.");
@@ -130,12 +132,12 @@ try {
   // «Arreglar»: cambia las marcadas y se queda con el mejor intento.
   if (flagged0) {
     await page.click("#btnFixFlagged");
-    await page.waitForFunction(() => /arregladas/.test(document.getElementById("status").textContent), null, { timeout: 600000 });
+    await page.waitForFunction(() => /arreglada/.test(document.getElementById("status").textContent), null, { timeout: 600000 });
     const flagged1 = (await page.$$eval(".book-tile .q-badge.bad", (els) => els.length));
     if (flagged1 > flagged0) fail(`«Arreglar» empeoró el libro (${flagged0} → ${flagged1}).`);
     console.log(`  calidad: ${flagged0} marcadas → ${flagged1} tras «Arreglar» (umbral de prueba)`);
   } else fail("con el umbral de prueba debía haber páginas marcadas.");
-  await page.waitForFunction(() => /Descargar libro/.test(document.getElementById("btnBook").textContent));
+  await page.waitForFunction(() => document.getElementById("btnBook").dataset.mode === "download" && !document.getElementById("btnBook").textContent.includes("✖"));
 
   // ↻ Cambiar conserva posición original, estilo, figura y nivel; ↶ deshace más de un cambio.
   const pageState = () => page.evaluate(async () => { const { appState } = await import("./js/ui/state.js"); const p = appState.bookReview.pages[1]; return { seed: p.seed, slot: p.slot, figure: p.figure, preset: p.presetName }; });
@@ -171,7 +173,8 @@ try {
 
   const dir = mkdtempSync(join(tmpdir(), "e2e-book-"));
   const recDl = page.waitForEvent("download");
-  await page.click("#nextSteps button:has-text('Receta')");
+  const menuItem = async (text) => { await page.click(".book-review-actions details.menu > summary"); await page.click(`#nextSteps button:has-text('${text}')`); };
+  await menuItem("Receta");
   const recPath = join(dir, "receta.json");
   await (await recDl).saveAs(recPath);
   const rec = JSON.parse(readFileSync(recPath, "utf8"));
@@ -210,11 +213,11 @@ try {
   if (!/Lomo: [\d.]+ in/.test(txt)) fail("la ficha de KDP no trae las medidas de la portada.");
   if (!/Dinosaurios/.test(title)) fail("la ficha de KDP no usa el tema del libro (dinosaurios).");
   const next = await page.textContent("#nextSteps");
-  if (!/✓ ⬇ PDF/.test(next) || !/✓ 📝 Ficha KDP/.test(next) || !/✓ 🧾 Receta/.test(next)) fail(`los pasos para terminar no se marcan (${next}).`);
+  if (!/✓ PDF del interior/.test(next) || !/✓ Ficha KDP/.test(next) || !/✓ Receta/.test(next)) fail(`las descargas hechas no se marcan (${next}).`);
 
   // Libro abierto con avance por pliego y la página sigue respondiendo (R22).
   await page.evaluate(() => { window.__seen = new Set(); new MutationObserver(() => window.__seen.add(document.getElementById("status").textContent)).observe(document.getElementById("status"), { childList: true, characterData: true, subtree: true }); });
-  await page.click("#btnOpenBook");
+  await menuItem("Libro abierto");
   await page.waitForFunction(() => /Vista de libro abierta lista/.test(document.getElementById("status").textContent), null, { timeout: 600000 });
   const seen = await page.evaluate(() => [...window.__seen]);
   const steps = seen.filter((t) => /pliego \d+ de \d+/.test(t));
@@ -223,13 +226,22 @@ try {
   // «Descargar todo»: un solo ZIP con interior, portada, ficha, ficha bilingüe y receta (R21).
   const got = [];
   let zipPath = null;
-  page.on("download", async (d) => { got.push(d.suggestedFilename()); if (/\.zip$/.test(d.suggestedFilename())) { zipPath = join(mkdtempSync(join(tmpdir(), "zt-")), d.suggestedFilename()); await d.saveAs(zipPath); } });
+  page.on("download", async (d) => { got.push(d.suggestedFilename()); if (/\.zip$/.test(d.suggestedFilename())) { const to = join(mkdtempSync(join(tmpdir(), "zt-")), d.suggestedFilename()); await d.saveAs(to); zipPath = to; } });
   await page.click("#btnDownloadAll");
   await page.waitForFunction(() => /✓ Listo: .*\.zip con \d+ archivos/.test(document.getElementById("status").textContent), null, { timeout: 1800000 });
   for (let k = 0; k < 80 && !zipPath; k++) await new Promise((r) => setTimeout(r, 250));
   const zips = got.filter((n) => /\.zip$/.test(n));
   // Sin PDF ni textos sueltos de «Descargar todo»: solo el ZIP (el libro abierto de arriba es otra descarga).
   const loose = got.filter((n) => !/\.zip$/.test(n) && !/^libro_abierto_/.test(n));
+  if (!(await page.$(".kdp-next"))) fail("tras «Descargar todo» no se explican los pasos en KDP.");
+  // Móvil: la revisión ocupa la pantalla, sin desbordar, y la barra de descarga queda encima.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mob = await page.evaluate(() => {
+    const b = document.getElementById("btnDownloadAll").getBoundingClientRect();
+    return { top: document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id, over: document.documentElement.scrollWidth - innerWidth, panel: document.querySelector(".panel-scroll").getClientRects().length };
+  });
+  if (mob.top !== "btnDownloadAll" || mob.over > 0 || mob.panel) fail(`la revisión en móvil no se puede usar bien (${JSON.stringify(mob)}).`);
+  await page.setViewportSize({ width: 1280, height: 900 });
   if (zips.length !== 1 || !zipPath || loose.length) fail(`«Descargar todo» debía bajar un solo ZIP, sin archivos sueltos (${got.join(", ")}).`);
   else {
     // ZIP sin compresión (método «store»): se leen las cabeceras locales.

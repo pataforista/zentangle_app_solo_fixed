@@ -97,7 +97,8 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 24px;
+      padding: 20px 24px 24px;
+      position: relative; /* contiene al select oculto: sin esto alargaba el documento y se desplazaba toda la app */
     }
 
     .control-group-title { margin-top: 4px; }
@@ -445,10 +446,6 @@
         box-shadow: 0 2px 8px rgb(0 0 0 / .12);
       }
       #previewInner svg { max-height: calc(38vh - 20px); }
-      /* Revisión del libro: más alto para ver las miniaturas, y el aviso de
-         estado no bloquea los toques sobre ellas. */
-      .preview-panel.gallery-active { height: 64vh; }
-      .preview-panel.gallery-active .status-bar { pointer-events: none; opacity: .92; }
       .status-bar { bottom: 6px; right: 6px; font-size: 11px; padding: 4px 10px; max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .panel-scroll { overflow: visible; padding: 16px; }
       .actions-bar {
@@ -533,15 +530,13 @@
     .all-styles { margin: 8px 0 0; }
     .all-styles > summary { cursor: pointer; font-size: 12px; color: var(--accent-hover); padding: 6px 2px; }
     .all-styles[open] > summary { margin-bottom: 8px; }
-    .recipes-box { margin: 0 0 12px; padding: 10px; border: 1px dashed var(--accent-line); border-radius: 10px; background: #fff; }
-    .recipes-title { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
-    .recipes { display: flex; flex-wrap: wrap; gap: 6px; }
-    .recipe { border: 1px solid var(--border-light); background: #f8fafc; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .recipes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .recipe { display: grid; gap: 2px; align-content: start; padding: 5px; text-align: left; border: 1px solid var(--border-light); background: #fff; border-radius: 10px; font: inherit; color: var(--text-main); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+    .recipe img { width: 100%; height: auto; aspect-ratio: 1 / 1.08; object-fit: cover; object-position: center; border-radius: 6px; background: #fff; display: block; }
+    .recipe b { font-size: 12px; font-weight: 600; line-height: 1.2; margin-top: 3px; }
+    .recipe small { font-size: 11px; color: var(--text-muted); line-height: 1.25; }
     .recipe:hover { border-color: var(--accent); }
-    .recipe[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-    /* Pasos siguientes en la revisión */
-    .next-steps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 0; font-size: 12px; }
-    .next-steps .done { color: #166534; }
+    .recipe[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
     /* Calidad: aviso en la miniatura y resumen en la cabecera */
     .q-badge { flex: none; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #dcfce7; color: #166534; }
     .q-badge.bad { background: #fef3c7; color: #92400e; }
@@ -563,10 +558,6 @@
     @media (max-width: 1100px) { .book-grid { grid-template-columns: repeat(4, 1fr); } }
     @media (max-width: 720px) { .book-grid { grid-template-columns: repeat(2, 1fr); } .book-review-head { flex-direction: column; align-items: stretch; } }
 
-    /* Barra de acciones */
-    .dl-row { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 6px; align-items: center; }
-    .dl-label { font-size: 12px; color: var(--text-muted); }
-    .dl-row .btn { padding: 7px 4px; font-size: 12px; }
 
     /* Botones de tile: undo, pin */
     .tile-btns { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -581,17 +572,16 @@
     .figure-check input { margin: 0; }
     .figure-check:has(input:not(:checked)) { opacity: 0.5; text-decoration: line-through; }
 
-    body:has(.book-review) .dl-row { display: none; } /* en la revisión, «esta página» no está a la vista */
     /* El aviso de estado no se va con el desplazamiento de la revisión. */
     @media (min-width: 900px) { .preview-panel:has(.gallery-grid) .status-bar { position: fixed; max-width: calc(100vw - 440px); border-radius: 12px; } }
     @media (max-width: 899px) {
-      .preview-panel:has(.gallery-grid) .status-bar { position: fixed; bottom: auto; top: calc(64vh - 6px); transform: translateY(-100%); }
       .preview-panel .status-bar { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; border-radius: 10px; }
     }
     #btnBackToBook { color: var(--accent); border-color: var(--accent-line); font-weight: 600; }
 
     /* Biblioteca */
-    .library-panel { margin-top: 16px; padding: 12px; border: 1px solid var(--border-light); border-radius: 8px; background: #f8fafc; }
+    .library-panel { margin-bottom: 16px; scroll-margin-top: 12px; padding: 12px; border: 1px solid var(--border-light); border-radius: 8px; background: #f8fafc; }
+    .library-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .library-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .library-list li { display: grid; gap: 6px; padding: 10px; background: #fff; border: 1px solid var(--border-light); border-radius: 8px; min-width: 0; }
     .lib-name { font-size: 13px; overflow-wrap: anywhere; }
@@ -603,7 +593,8 @@
     .lib-actions .btn { padding: 6px 8px; font-size: 12px; white-space: nowrap; }
 
     /* Botón continuar libro */
-    #btnContinueBook { margin-top: 8px; width: 100%; }
+    .resume-banner { width: 100%; margin-bottom: 16px; justify-content: flex-start; text-align: left; background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--text-main); }
+    .resume-banner:hover { border-color: var(--accent); }
 
     @media (max-width: 899px) {
       .sp-grid { grid-template-columns: repeat(4, 1fr); max-height: 300px; }
@@ -616,12 +607,11 @@
     input[type="text"] { width: 100%; padding: 8px 12px; font-family: inherit; font-size: 13px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: #fff; }
     input[type="text"]:focus { outline: none; border-color: var(--accent); }
     select { text-overflow: ellipsis; }
-    .steps { flex-wrap: nowrap; }
+    .steps { flex-wrap: nowrap; margin: 0 0 16px; }
     .steps li { flex: 1; min-width: 0; }
     .steps a { width: 100%; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .15s, color .15s; }
     .steps a.active { background: var(--accent); color: #fff; font-weight: 600; }
     .steps a.active::before { background: #fff; color: var(--accent); }
-    .steps-hint { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
     .step.current { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
     .group-label, .more-label { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
     .more-label { margin: 4px 2px 8px; }
@@ -652,26 +642,23 @@
     details.sub .btn { width: 100%; margin-top: 6px; }
     .hint.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
     .hint.clamp.open { display: block; }
-    .publish-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .publish-bar .btn { font-size: 12px; padding: 5px 10px; }
     details.sub.compact { margin-top: 10px; }
     details.sub.compact > summary { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
     @media (max-width: 480px) { .tools { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 899px) {
-      .actions-bar { display: grid; grid-template-columns: auto 1fr; align-items: center; }
-      .actions-bar #btnBook { grid-column: 1 / -1; }
-      .actions-bar #btnLoadRecipe, .actions-bar .dl-row .btn { min-height: 36px; padding: 4px 8px; font-size: 12px; }
-      .actions-bar .dl-row { grid-template-columns: auto repeat(4, 1fr); gap: 4px; }
       input[type="text"] { font-size: 16px; padding: 10px 12px; }
-      .steps-hint, .actions-bar .dl-label { display: none; }
-      .actions-bar .dl-row { grid-template-columns: repeat(4, 1fr); }
     }
     /* ---- Acción principal en coral (un solo destacado por pantalla) ---- */
-    #btnBook { background: var(--cta); }
-    #btnBook:hover { background: var(--cta-hover); box-shadow: 0 4px 8px -2px rgba(194, 75, 61, 0.35); }
+    #btnBook, #btnDownloadAll { background: var(--cta); }
+    #btnBook:hover, #btnDownloadAll:hover { background: var(--cta-hover); box-shadow: 0 4px 8px -2px rgba(194, 75, 61, 0.35); }
+    /* Con el libro listo manda «Descargar todo»; mientras trabaja, este botón cancela. */
+    #btnBook[data-mode="download"], .book-bar:not([hidden]) ~ #btnBook { background: #fff; color: var(--text-main); border: 1px solid var(--border-light); box-shadow: none; }
+    #btnBook[data-mode="download"]:hover, .book-bar:not([hidden]) ~ #btnBook:hover { background: var(--accent-soft); border-color: var(--accent-line); }
+    .actions-bar .book-bar { margin: 0; }
+    .book-bar:not([hidden]) ~ #btnDownloadAll { display: none; }
     /* ---- Modo Rápido / Personalizar ---- */
     body[data-mode="quick"] .adv-only, body[data-mode="custom"] .quick-only { display: none !important; }
-    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 0 0; padding: 4px; background: var(--accent-soft); border-radius: 10px; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--accent-soft); border-radius: 10px; }
     .mode-switch button { border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-muted); padding: 8px 6px; border-radius: 7px; cursor: pointer; min-height: 36px; }
     .mode-switch button small { display: block; font-size: 11px; font-weight: 400; }
     .mode-switch button[aria-pressed="true"] { background: #fff; color: var(--text-main); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border-light); }
@@ -695,11 +682,97 @@
       .preview-tools { top: 6px; left: 6px; transform: none; padding: 3px; }
       .preview-tools .btn { min-height: 36px; padding: 4px 10px; font-size: 12px; }
       .preview-tools .long { display: none; }
-      .actions-bar .dl-label { display: block; grid-column: 1 / -1; font-size: 11px; line-height: 1.2; }
-      .actions-bar .dl-row { grid-template-columns: repeat(4, 1fr); row-gap: 2px; }
-      .actions-bar .long { display: none; }
       .mode-switch button small { display: none; }
     }
+    /* ---- Fases: Elige → Revisa → Descarga ---- */
+    .brand-row { display: flex; align-items: center; gap: 4px; }
+    .brand-row h1 { flex: 1; font-size: 18px; white-space: nowrap; }
+    .brand-row .link-btn { white-space: nowrap; min-height: 32px; }
+    .panel-header { padding: 14px 20px; }
+    .phases { list-style: none; display: flex; margin: 10px 0 0; padding: 0; counter-reset: ph; }
+    .phases li { counter-increment: ph; flex: 1; display: flex; align-items: center; }
+    .phases li:last-child { flex: none; }
+    .phases li:not(:last-child)::after { content: ""; flex: 1; height: 2px; margin: 0 6px; background: var(--border-light); border-radius: 2px; }
+    .phases button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--accent-hover); cursor: pointer; padding: 4px 2px; min-height: 32px; border-radius: 6px; }
+    .phases button::before { content: counter(ph); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1.5px solid var(--accent); font-size: 12px; font-weight: 600; }
+    .phases button:disabled { color: var(--text-muted); cursor: default; }
+    .phases button:disabled::before { border-color: #cbd5e1; }
+    .phases button[aria-current] { font-weight: 700; color: var(--text-main); }
+    .phases button[aria-current]::before { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .phases button.done::before { content: "✓"; background: #166534; border-color: #166534; color: #fff; }
+    /* ---- Menús desplegables ---- */
+    details.menu { position: relative; margin: 0; border: 0; border-radius: 0; overflow: visible; background: none; }
+    details.menu > summary { list-style: none; background: #fff; font-weight: 500; }
+    details.menu > summary::-webkit-details-marker { display: none; }
+    .menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 8; min-width: 236px; padding: 6px; background: #fff; border: 1px solid var(--border-light); border-radius: 10px; box-shadow: 0 10px 28px rgb(30 41 59 / .18); display: grid; gap: 2px; }
+    .menu-list button { display: grid; gap: 1px; text-align: left; border: 0; background: none; font: inherit; font-size: 13px; line-height: 1.3; color: var(--text-main); padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+    .menu-list button:hover, .menu-list button:focus-visible { background: var(--accent-soft); }
+    .menu-list small { font-size: 11.5px; color: var(--text-muted); }
+    /* ---- Cabecera de la revisión ---- */
+    .book-review-head { flex-wrap: wrap; align-items: flex-start; padding: 14px 16px; }
+    .review-info { flex: 1 1 300px; min-width: 0; }
+    .review-info h2 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+    .review-info p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); }
+    .q-summary { color: #166534 !important; }
+    .q-summary.warn { color: #92400e !important; }
+    .book-review-actions .btn { padding: 7px 12px; font-size: 13px; min-height: 36px; white-space: nowrap; }
+    .book-review-actions .btn[aria-pressed="true"] { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    @media (min-width: 900px) { body:is([data-phase="review"], [data-phase="preparing"]) .preview-panel { padding: 24px 28px; } }
+    .status-bar { transition: opacity .4s; }
+    .status-bar.idle { opacity: 0 !important; pointer-events: none; }
+    .grid-title { margin: 22px 2px 10px; font-size: 13px; font-weight: 600; color: var(--text-muted); line-height: 1.4; }
+    .only-flagged .book-tile:not(.flagged), .only-flagged .extras-block { display: none; }
+    .book-tile figcaption { gap: 6px; }
+    .book-tile figcaption .gallery-label { flex: 1 1 auto; font-size: 12px; }
+    .book-tile .tile-btns { margin: 0; flex: 1 1 100%; }
+    .tile-btns .tile-redo { flex: 1 1 auto; }
+    /* ---- Preparación: las páginas aparecen según se dibujan ---- */
+    .prep-tile { aspect-ratio: 8.5 / 11; border-radius: 8px; border: 1px solid var(--border-light); background: rgb(255 255 255 / .55); overflow: hidden; display: grid; place-items: center; color: #94a3b8; font-size: 13px; }
+    .prep-tile img { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; animation: tile-in .25s ease-out; }
+    .prep-tile.next { border-color: var(--accent); color: var(--accent); }
+    @keyframes tile-in { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .prep-tile img { animation: none; } }
+    /* ---- Siguiente paso en KDP ---- */
+    .kdp-next { margin: 0 0 12px; padding: 14px 16px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+    .kdp-next h3 { margin: 0 0 6px; font-size: 14px; }
+    .kdp-next ol { margin: 0; padding-left: 20px; }
+    /* ---- Resumen del libro y avisos ---- */
+    .summary-box { color: var(--text-muted); }
+    .summary-box span { display: block; }
+    .summary-box .main { font-size: 13px; color: var(--text-main); }
+    .summary-box .ok { color: #15803d; font-weight: 500; }
+    .summary-box .warn { color: #b45309; font-weight: 500; }
+    details.sub { margin-top: 10px; }
+    #figureBox > summary span { color: var(--text-main); font-weight: 600; }
+    .figure-check { font-size: 12px; padding: 5px 8px; }
+    .status-bar[data-tone="error"] { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .status-bar[data-tone="warn"] { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    @media (max-width: 899px) {
+      .panel-header { padding: 10px 14px; }
+      .panel-header .link-btn { font-size: 12px; }
+      .preview-tools { gap: 4px; max-width: calc(100% - 12px); }
+      .preview-tools .btn { padding: 4px 7px; }
+      .preview-tools .menu-list { right: auto; left: 0; }
+      #pageMenu { min-width: 36px; }
+      /* Revisión: ocupa toda la pantalla; los ajustes vuelven con «← Ajustes». */
+      body:is([data-phase="review"], [data-phase="preparing"]) :is(.panel-header, .panel-scroll) { display: none; }
+      body:is([data-phase="review"], [data-phase="preparing"]) .preview-panel { position: relative; height: auto; min-height: 100vh; padding: 10px 10px 132px; overflow: visible; box-shadow: none; }
+      body:is([data-phase="review"], [data-phase="preparing"]) .actions-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; }
+      body:is([data-phase="review"], [data-phase="preparing"]) .status-bar { position: fixed; bottom: 74px; right: 8px; z-index: 29; pointer-events: none; }
+      .actions-bar:not(:has(.book-bar:not([hidden]))):has(#btnDownloadAll:not([hidden])) { grid-template-columns: 1.3fr 1fr; }
+      body:is([data-phase="review"], [data-phase="preparing"]) .controls-panel { z-index: 30; } /* la barra fija, por encima de las páginas */
+      .book-review-head { position: static; }
+      .review-info { flex: none; }
+      .viewer-bar .grow { order: -1; flex: 1 1 100%; padding-right: 92px; min-height: 38px; }
+      .viewer-bar .viewer-close { position: absolute; top: 8px; right: 12px; }
+      .viewer-bar [data-zoom="double"] { display: none; }
+      .book-review-actions { width: 100%; }
+      .book-review-actions > * { flex: 1 1 auto; }
+      details.menu > summary.btn { display: flex; }
+      .tile-btns .btn { min-height: 36px; }
+      .viewer-bar .btn { min-height: 38px; }
+    }
+    @media (max-width: 480px) { .recipe { padding: 4px; } .recipe b { font-size: 11.5px; } }
   </style>
 </head>
 
@@ -710,31 +783,47 @@
     <!-- Left Sidebar -->
     <aside class="controls-panel">
       <div class="panel-header">
-        <h1>Zentangle Creator</h1>
+        <div class="brand-row">
+          <h1>Zentangle Creator</h1>
+          <button id="btnLibrary" type="button" class="link-btn" aria-expanded="false" aria-controls="libraryPanel" title="Libros guardados en este navegador">📚 Mis libros</button>
+          <button id="btnLoadRecipe" type="button" class="link-btn" title="Abre una receta (.json) descargada antes y reconstruye el mismo libro, página por página">📂 Abrir receta</button>
+          <input type="file" id="inputRecipe" accept=".json" style="display:none">
+        </div>
+        <ol class="phases" aria-label="Pasos del libro">
+          <li><button type="button" data-phase="setup" aria-current="step">Elige</button></li>
+          <li><button type="button" data-phase="review" disabled>Revisa</button></li>
+          <li><button type="button" data-phase="download" disabled>Descarga</button></li>
+        </ol>
+      </div>
+
+      <div class="panel-scroll">
+        <button id="btnContinueBook" type="button" class="btn resume-banner" hidden>📖 Continuar último libro</button>
+        <!-- Biblioteca -->
+        <section id="libraryPanel" class="library-panel" aria-label="Mis libros" hidden>
+          <div class="library-head">
+            <strong>📚 Mis libros</strong>
+            <button id="btnCloseLibrary" type="button" class="link-btn">✕ Cerrar</button>
+          </div>
+          <div id="libraryList"></div>
+        </section>
         <div class="mode-switch" role="group" aria-label="Cuántas opciones mostrar">
           <button type="button" data-mode="quick" aria-pressed="true">⚡ Rápido<small>Tipo, título y listo</small></button>
           <button type="button" data-mode="custom" aria-pressed="false">🎛️ Personalizar<small>Todas las opciones</small></button>
         </div>
-        <ol class="steps" aria-label="Pasos">
+        <ol class="steps adv-only" aria-label="Secciones">
           <li><a href="#stepStyle" class="active">Tipo</a></li>
-          <li class="adv-only"><a href="#stepPage">Página</a></li>
+          <li><a href="#stepPage">Página</a></li>
           <li><a href="#stepBook">Tu libro</a></li>
-          <li class="adv-only"><a href="#stepSell">Vender</a></li>
+          <li><a href="#stepSell">Vender</a></li>
         </ol>
-        <p class="steps-hint" id="modeHint">Elige un tipo de libro, ponle título y pulsa <strong>Preparar libro</strong>.</p>
-      </div>
-
-      <div class="panel-scroll">
 
         <!-- ① Estilo -->
         <section class="step" id="stepStyle" aria-labelledby="stepStyleTitle">
           <div class="step-head">
             <h2 id="stepStyleTitle"><span class="step-num" aria-hidden="true"></span> ¿Qué libro quieres hacer?</h2>
           </div>
-          <div class="recipes-box">
-                        <div id="bookRecipes" class="recipes" role="group" aria-label="Tipos de libro"></div>
-            <p id="recipeHint" class="hint">Un clic fija el estilo y las opciones del libro. Prueba otros dibujos con 🎲 sobre la vista previa.</p>
-          </div>
+          <div id="bookRecipes" class="recipes" role="group" aria-label="Tipos de libro"></div>
+          <p id="recipeHint" class="hint" aria-live="polite">Elige una tarjeta: fija el estilo y las opciones del libro.</p>
           <select id="zPreset" class="visually-hidden" tabindex="-1" aria-hidden="true">
                 <optgroup label="🎲 Aleatorio">
                   <option value="best_sellers">💰 Más vendidos — mezcla de los estilos más rentables para KDP</option>
@@ -812,12 +901,12 @@
                   <option value="spiral_modern">Espiral (Template)</option>
                 </optgroup>
               </select>
-          <p id="styleCurrent" class="style-current" aria-live="polite"></p>
+          <p id="styleCurrent" class="style-current adv-only" aria-live="polite"></p>
           <details class="all-styles adv-only" id="allStyles">
             <summary>🎨 Elegir un estilo a mano (más de 50, con miniatura)</summary>
             <div id="stylePicker" class="style-picker"></div>
           </details>
-          <p id="randomHint" class="hint clamp" hidden title="Clic para ver todo"></p>
+          <p id="randomHint" class="hint clamp adv-only" hidden title="Clic para ver todo"></p>
 
           <details class="sub compact adv-only" id="customArtGroup">
             <summary>✏️ ¿Usar tus propios diseños? (silueta SVG o foto)</summary>
@@ -930,8 +1019,8 @@
                 <div style="margin-bottom: 12px;">
                   <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 8px;">Posición (Arrastra en preview)</label>
                   <div style="display: none;">
-                    <input type="range" id="imageOffsetX" min="-500" max="500" value="0" />
-                    <input type="range" id="imageOffsetY" min="-500" max="500" value="0" />
+                    <input type="range" id="imageOffsetX" aria-label="Posición horizontal de la imagen" min="-500" max="500" value="0" />
+                    <input type="range" id="imageOffsetY" aria-label="Posición vertical de la imagen" min="-500" max="500" value="0" />
                   </div>
                   <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px; font-size: 13px; color: var(--text-main);">
                     <span>X: <strong id="imageOffsetXVal">0</strong>px</span>
@@ -1018,6 +1107,12 @@
             <h2 id="stepBookTitle"><span class="step-num" aria-hidden="true"></span> Tu libro</h2>
           </div>
           <div class="form-row">
+            <div style="grid-column: span 2">
+              <label for="bookTitle">Título del libro</label>
+              <input id="bookTitle" type="text" placeholder="Libro para colorear" maxlength="80" />
+            </div>
+          </div>
+          <div class="form-row">
             <div>
               <label for="bookPages">Nº de diseños</label>
               <input id="bookPages" type="number" min="1" max="300" step="1" value="50" inputmode="numeric" />
@@ -1027,12 +1122,11 @@
               <input id="bookAuthor" type="text" placeholder="" maxlength="60" />
             </div>
           </div>
-          <div class="form-row">
-            <div style="grid-column: span 2">
-              <label for="bookTitle">Título del libro</label>
-              <input id="bookTitle" type="text" placeholder="Libro para colorear" maxlength="80" />
-            </div>
-          </div>
+          <p id="bookSummary" class="hint summary-box" aria-live="polite"></p>
+          <details class="sub compact" id="figureBox" hidden>
+            <summary>Figuras del libro: <span id="figureSummary"></span></summary>
+            <div id="figureSelector"></div>
+          </details>
           <p class="group-label adv-only">Contenido del libro</p>
           <div class="toggles adv-only">
             <label class="toggle"><input type="checkbox" id="bookProgressive" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📈 Dificultad progresiva</b><small>De fácil a difícil, con nivel y tiempo en cada página</small></span></label>
@@ -1048,31 +1142,7 @@
               <label class="toggle"><input type="checkbox" id="fillDeadSpace" checked /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>🫧 Rellenar huecos vacíos</b><small>Burbujas para colorear en espacios muy grandes</small></span></label>
             </div>
           </details>
-          <p id="bookSummary" class="hint summary-box" aria-live="polite"></p>
-          <progress id="bookBar" class="book-bar" max="1" value="0" hidden></progress>
-          <button id="btnContinueBook" type="button" class="btn btn-secondary" hidden>📖 Continuar último libro</button>
-          <p class="group-label adv-only">Herramientas</p>
-          <div class="tools adv-only">
-            <button id="btnBookReview" type="button" class="tool" hidden title="Vuelve a la revisión del libro preparado">👁<span>Ver páginas</span></button>
-            <button id="btnOpenBook" type="button" class="tool" hidden title="PDF con las páginas enfrentadas, como el libro abierto">📖<span>Libro abierto</span></button>
-            <button id="btnCover" type="button" class="tool" title="Descarga la plantilla de portada con el lomo calculado para este número de páginas">🎨<span>Portada PDF</span></button>
-            <button id="btnKdpListing" type="button" class="tool" title="Descarga la ficha KDP en español (.txt): título, descripción, palabras clave y medidas de portada">📝<span>Ficha KDP (.txt)</span></button>
-            <button id="btnSaveToLibrary" type="button" class="tool" title="Guarda este libro en «Mis libros», en este navegador">💾<span>Guardar libro</span></button>
-            <button id="btnLibrary" type="button" class="tool" title="Libros guardados en este navegador">📚<span>Mis libros</span></button>
-          </div>
-          <!-- Selector de figuras (U9) -->
-          <div id="figureSelector" class="book-extras" hidden></div>
-          <p id="figureSummary" class="hint"></p>
-          <!-- Panel de biblioteca -->
-          <div id="libraryPanel" class="library-panel" hidden>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>📚 Mis libros</strong>
-              <button id="btnCloseLibrary" type="button" class="link-btn">✕ Cerrar</button>
-            </div>
-            <div id="libraryList"></div>
-          </div>
-          <p class="hint">Al preparar el libro verás todas las páginas: cambia con «↻ Cambiar» las que no te gusten y luego descarga el PDF.</p>
-          <p class="hint quick-only">¿Quieres elegir el papel, las páginas extra o afinar el trazo? <button type="button" class="link-btn" data-set-mode="custom">🎛️ Ver todas las opciones</button></p>
+          <p class="hint quick-only">¿Otro papel, páginas extra o trazo más fino? <button type="button" class="link-btn" data-set-mode="custom">🎛️ Ver todas las opciones</button></p>
         </section>
 
         <!-- ④ Vender: ficha bilingüe y lote (opcionales) -->
@@ -1080,6 +1150,11 @@
           <div class="step-head">
             <h2 id="stepSellTitle"><span class="step-num" aria-hidden="true"></span> Vender en KDP <span class="optional">opcional</span></h2>
           </div>
+        <div class="tools">
+          <button id="btnCover" type="button" class="tool" title="Descarga la plantilla de portada con el lomo calculado para este número de páginas">🎨<span>Portada PDF</span></button>
+          <button id="btnKdpListing" type="button" class="tool" title="Descarga la ficha KDP en español (.txt): título, descripción, palabras clave y medidas de portada">📝<span>Ficha KDP (.txt)</span></button>
+          <button id="btnExportMockups" type="button" class="tool" title="Mockup 3D del libro abierto y módulos A+ (.zip). Necesita el libro preparado">🖼️<span>Mockups y A+</span></button>
+        </div>
         <details class="sub" id="stepListing">
           <summary>📝 Ficha bilingüe (título, palabras clave, categorías)</summary>
           <p class="hint">Genera título, subtítulo, 7 palabras clave, 3 categorías y tabla de regalías en español e inglés.</p>
@@ -1150,8 +1225,6 @@
           <progress id="batchBar" class="book-bar" max="1" value="0" hidden></progress>
           <p id="batchStatus" class="hint" aria-live="polite"></p>
         </details>
-        <button id="btnExportMockups" type="button" class="btn btn-secondary" style="width:100%;margin-top:4px;">🖼️ Mockups 3D y módulos A+ (.zip)</button>
-        <p class="hint">💡 Tras preparar tu libro, exporta aquí el mockup 3D de libro abierto y los módulos A+ para Amazon o Canva.</p>
         </section>
         <div class="more-head adv-only">
           <p class="more-label">Más opciones</p>
@@ -1337,16 +1410,9 @@
       </div>
 
       <div class="actions-bar">
-        <button id="btnBook" class="btn btn-primary btn-lg">▶ Preparar libro y revisar páginas</button>
-        <input type="file" id="inputRecipe" accept=".json" style="display:none">
-        <button id="btnLoadRecipe" class="btn btn-secondary" title="Abre una receta (.json) descargada antes y reconstruye el mismo libro, página por página">📂 Abrir receta<span class="long">&nbsp;(.json)</span></button>
-        <div class="dl-row" role="group" aria-label="Descargar solo la página de la vista previa">
-          <span class="dl-label">Solo esta página:</span>
-          <button id="btnDownloadPDF" class="btn btn-secondary" title="Esta página como PDF">PDF</button>
-          <button id="btnDownloadPNG" class="btn btn-secondary" title="Esta página como PNG 300 DPI">PNG</button>
-          <button id="btnDownloadSVG" class="btn btn-secondary" title="Esta página como SVG">SVG</button>
-          <button id="btnDownloadJSON" class="btn btn-secondary" title="Ajustes de esta página (.json), para repetirla luego">JSON</button>
-        </div>
+        <progress id="bookBar" class="book-bar" max="1" value="0" aria-label="Avance" hidden></progress>
+        <button id="btnDownloadAll" type="button" class="btn btn-primary btn-lg" hidden title="Un solo ZIP con el PDF del interior, la portada, las fichas de KDP y la receta">📦 Descargar todo (.zip)</button>
+        <button id="btnBook" type="button" class="btn btn-primary btn-lg">▶ Preparar mi libro</button>
       </div>
     </aside>
 
@@ -1356,6 +1422,15 @@
         <button id="btnRandomSeed" class="btn btn-secondary" type="button" title="Mismo estilo, otro dibujo al azar">🎲 Otro dibujo</button>
         <button id="btnBackToBook" class="btn btn-secondary" type="button" hidden title="Vuelve a las páginas del libro preparado">📖 Volver al libro</button>
         <button id="btnGallery" class="btn btn-secondary" type="button" title="Muestra 8 dibujos del mismo estilo para elegir uno">🖼️&nbsp;<span class="long">Ver&nbsp;</span>8 variaciones</button>
+        <details class="menu" id="pageMenu">
+          <summary class="btn btn-secondary" title="Descargar solo el dibujo de la vista previa">⬇&nbsp;<span class="long">Esta página</span></summary>
+          <div class="menu-list" role="group" aria-label="Descargar solo la página de la vista previa">
+            <button id="btnDownloadPDF" type="button">PDF<small>para imprimir</small></button>
+            <button id="btnDownloadPNG" type="button">PNG<small>imagen a 300 ppp</small></button>
+            <button id="btnDownloadSVG" type="button">SVG<small>vectorial, para editar</small></button>
+            <button id="btnDownloadJSON" type="button">JSON<small>ajustes para repetirla</small></button>
+          </div>
+        </details>
       </div>
       <div id="preview" aria-label="Vista previa del diseño">
         <div id="previewInner"></div>

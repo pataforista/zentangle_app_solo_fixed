@@ -18,10 +18,10 @@ estilo, el nº de diseños y las opciones que mejor le van:
 | 🦕 Solo origami | Dinosaurios como papel doblado (sin bípedos por ahora) | 20 |
 | 🧬 Biología | Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… | 26 |
 | 👣 Críptidos | Nessie, Mothman, kraken, alien gris, ovni, hombre rana, duende de Hopkinsville, hombre búho y Wendigo | 18 |
-| 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido radial, unos 20 patrones distintos por página. Variantes en «Ver todos los estilos»: bandas, estallido y mandala | 30 |
+| 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido radial, unos 20 patrones distintos por página. Variantes en «Elegir un estilo a mano»: bandas, estallido y mandala | 30 |
 | 🧸 Infantil | Animales tiernos con huecos amplios, de fácil a difícil | 28 |
 
-¿Quieres otro estilo? **🎨 Ver todos los estilos** los muestra con miniatura.
+¿Quieres otro estilo? En **🎛️ Personalizar**, «🎨 Elegir un estilo a mano» los muestra con miniatura.
 Después puedes ajustar cualquier cosa a mano.
 
 ### ② Página y ③ Opciones (revisa el resumen)
@@ -37,7 +37,8 @@ Después puedes ajustar cualquier cosa a mano.
 
 ### ④ Prepara, revisa y descarga
 
-1. **📖 Preparar libro**. Cada página pasa un control de calidad (zonas donde
+1. **▶ Preparar mi libro**. Las páginas aparecen según se dibujan, con el
+   tiempo que falta. Cada página pasa un control de calidad (zonas donde
    no cabe la punta de un rotulador, tinta). Con «🛠 Arreglar solas…»
    marcado (por defecto), las marcadas se rehacen solas.
 2. **Revisa**: toca una página para verla a tamaño real, con las zonas
@@ -46,11 +47,13 @@ Después puedes ajustar cualquier cosa a mano.
    real, pulsa **✓ Aceptar así** (queda anotado en la receta). El PDF no se
    descarga mientras quede alguna marcada sin arreglar, cambiar o aceptar.
    ↻ mantiene el estilo, la figura y el nivel de la página; **← Deshacer** recupera
-   hasta 5 versiones anteriores. **← Vista previa** vuelve a los ajustes sin
-   perder el libro, y **📖 Volver al libro** regresa a la revisión.
-3. **📦 Descargar todo**: baja el PDF del interior, la ficha de KDP y la
-   receta del libro. (Si prefieres, cada una tiene su botón en
-   «Para terminar: Revisar → PDF → Ficha KDP → Receta», con ✓ al hacerla.)
+   hasta 5 versiones anteriores. **← Ajustes** vuelve al dibujo suelto sin
+   perder el libro, y **2 Revisa** (arriba) regresa a la revisión.
+3. **📦 Descargar todo**: un ZIP con el PDF del interior, la portada, las dos
+   fichas y la receta del libro. Al terminar, la app resume los pasos en KDP
+   con las opciones de tu libro. Cada archivo suelto, el libro abierto y los
+   mockups están en **⬇ Por separado**. **💾 Guardar** lo añade a
+   **📚 Mis libros** (arriba, junto a «Abrir receta»).
 4. **En KDP**: sube el PDF como interior **sin sangrado** (o **con sangrado**
    si el archivo termina en `_con_sangrado`), tinta **blanco y
    negro** (o **color prémium** si el reverso es «otro diseño»), pega título,

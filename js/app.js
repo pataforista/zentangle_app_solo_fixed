@@ -54,6 +54,7 @@ import {
   syncListingTheme,
 } from "./ui/state.js";
 
+import { initPhases } from "./ui/phases.js";
 import { openViewer, closeViewer } from "./ui/viewer.js";
 
 import {
@@ -65,7 +66,8 @@ import {
   loadBookRecipe,
   handleRecipeFile,
   showLibrary,
-  saveCurrentBookToLibrary,
+  closeLibrary,
+  refreshBookTitle,
   tryRestoreAutosavedBook,
   restoreAutosavedBook
 } from "./ui/review.js";
@@ -73,7 +75,7 @@ import {
 import {
   downloadListing,
   downloadCover,
-  downloadOpenBook,
+  downloadAll,
   bindSalesListeners
 } from "./ui/bookExport.js";
 
@@ -147,6 +149,8 @@ async function render(opts = {}) {
 }
 
 async function drawPage({ forPrint = false } = {}) {
+  // Un ajuste recién tocado no tapa las páginas que se están preparando.
+  if (!forPrint && appState.bookJob && ui.previewInner.querySelector(".book-prep")) return;
   // Solo pinta la última llamada: con dos en marcha, la más lenta (y vieja)
   // terminaba después y dejaba en pantalla un dibujo que no era el elegido.
   const token = forPrint ? appState.renderToken : ++appState.renderToken;
@@ -541,10 +545,9 @@ function bind() {
 
   ui.btnRender?.addEventListener("click", () => withBusy(render));
   ui.btnBook.addEventListener("click", onBookButton);
-  $("btnBookReview")?.addEventListener("click", showBookReview);
   $("btnKdpListing")?.addEventListener("click", downloadListing);
   $("btnCover")?.addEventListener("click", downloadCover);
-  $("btnOpenBook")?.addEventListener("click", downloadOpenBook);
+  $("btnDownloadAll")?.addEventListener("click", downloadAll);
 
   $("btnLoadRecipe")?.addEventListener("click", loadBookRecipe);
   $("inputRecipe")?.addEventListener("change", (e) => {
@@ -559,7 +562,10 @@ function bind() {
   const markRecipe = () =>
     recipeBox?.querySelectorAll(".recipe").forEach((b) => {
       const r = BOOK_RECIPES.find((x) => x.id === b.dataset.id);
-      b.setAttribute("aria-pressed", String(r.style === ui.zPreset.value && int(ui.bookPages.value) === r.designs));
+      // Cuenta el estilo, no el nº de diseños: cambiar 22 por 30 no cambia el tipo.
+      const on = r.style === ui.zPreset.value;
+      b.setAttribute("aria-pressed", String(on));
+      if (on && $("recipeHint")) $("recipeHint").textContent = r.hint;
     });
 
   BOOK_RECIPES.forEach((r) => {
@@ -567,7 +573,12 @@ function bind() {
     b.type = "button";
     b.className = "recipe";
     b.dataset.id = r.id;
-    b.textContent = r.label;
+    const img = Object.assign(document.createElement("img"), { src: `./assets/recipes/${r.id}.webp`, alt: "", width: 260, height: 336, decoding: "async" });
+    const name = document.createElement("b");
+    name.textContent = r.label.replace(/^\S+\s/, "");
+    const meta = document.createElement("small");
+    meta.textContent = `${r.designs} diseños${r.progressive ? " · de fácil a difícil" : ""}`;
+    b.append(img, name, meta);
     b.title = r.hint;
     b.addEventListener("click", () => {
       ui.seed.value = String(randomSeed32());
@@ -594,9 +605,7 @@ function bind() {
       updateBookSummary();
       saveSettings();
       markRecipe();
-      const h = $("recipeHint");
-      if (h) h.textContent = `${r.label}: ${r.hint} Ahora pulsa «▶ Preparar libro».`;
-      ui.status.textContent = `✓ Libro «${r.label.replace(/^\S+\s/, "")}» configurado: ${r.designs} diseños · código ${ui.seed.value} · pulsa «Preparar libro»`;
+      ui.status.textContent = `✓ Libro «${r.label.replace(/^\S+\s/, "")}» configurado: ${r.designs} diseños · código ${ui.seed.value} · pulsa «▶ Preparar mi libro»`;
     });
     recipeBox?.append(b);
   });
@@ -622,6 +631,7 @@ function bind() {
     }
   });
   [ui.bookPages, ui.bookBlank, ui.bookTitle, ui.bookAuthor, ui.bookAutoFix, $("showcaseMode"), ...bookOptEls].forEach((el) => el && el.addEventListener("change", saveSettings));
+  [ui.bookTitle, ui.bookAuthor].forEach((el) => el?.addEventListener("change", refreshBookTitle));
   updateBookSummary();
 
   if (ui.btnGallery) ui.btnGallery.addEventListener("click", () => withBusy(() => renderGallery(8)));
@@ -752,11 +762,14 @@ function bind() {
     })
   );
 
-  $("btnLibrary")?.addEventListener("click", showLibrary);
-  $("btnSaveToLibrary")?.addEventListener("click", saveCurrentBookToLibrary);
+  $("btnLibrary")?.addEventListener("click", () => {
+    if ($("libraryPanel")?.hidden === false) return closeLibrary();
+    showLibrary();
+    $("libraryPanel")?.scrollIntoView({ block: "nearest" });
+  });
   $("btnCloseLibrary")?.addEventListener("click", () => {
-    const panel = $("libraryPanel");
-    if (panel) panel.hidden = true;
+    closeLibrary();
+    $("btnLibrary")?.focus();
   });
 
   $("btnContinueBook")?.addEventListener("click", async () => {
@@ -859,6 +872,7 @@ function bind() {
   if (Array.isArray(savedFigs)) appState.excludedFigures = new Set(savedFigs);
   renderFigureSelector();
 
+  initPhases();
   tryRestoreAutosavedBook();
 
   render();

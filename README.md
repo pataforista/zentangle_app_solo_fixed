@@ -19,13 +19,13 @@ En 4 pasos (el detalle y la lista de control están en
 
 1. **¿Qué libro quieres hacer?** Elige un tipo de libro (adultos, mezcla más
    vendida, vitral, dinosaurios, solo origami, biología, críptidos, flujo de patrones, infantil):
-   un clic fija estilo, nº de diseños y opciones. «Ver todos los estilos»
-   permite elegir uno a mano.
+   una tarjeta con miniatura fija estilo, nº de diseños y opciones. En
+   «🎛️ Personalizar» se puede elegir cualquier estilo a mano.
 2. **Página**: tamaño de papel, margen, semilla.
 3. **Opciones del libro**: nº de diseños (hasta 300), reverso en blanco o papel
    grueso, dificultad progresiva, guía de tangles y pasaporte, dobles páginas
    y páginas «Tu turno».
-4. **Preparar libro → revisar → 📦 Descargar todo**. La app revisa la calidad
+4. **▶ Preparar mi libro → revisar → 📦 Descargar todo**. La app revisa la calidad
    de cada página (✓ / ⚠) y rehace sola las marcadas; tocas una página para
    verla a tamaño real con las zonas difíciles en rojo y cambias con ↻ las
    que no te gusten. «Descargar todo» baja el PDF del interior, la ficha de
@@ -41,6 +41,7 @@ npm install
 npm test             # pruebas de generadores, libro y propiedad intelectual (Node)
 npm run e2e          # libro completo en Chromium: revisión, receta, PDF y ficha KDP
                      # (PW_EXEC=/ruta/a/chromium para usar un Chromium ya instalado)
+node _samples/recipeThumbs.mjs # miniaturas de los tipos de libro (assets/recipes)
 npm run colorability # regiones no coloreables por estilo
 npm run golden       # huellas de salida por (estilo, semilla); -- --update tras un cambio intencionado
 npm run audit:books  # libros completos de cada tipo: calidad y variedad (≈ 7 min)

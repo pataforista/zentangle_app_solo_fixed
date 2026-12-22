@@ -16,13 +16,13 @@ import { THEME_LISTING } from "../core/kdpListing.js";
 import { generateFullListingText } from "../generators/bookListing.js";
 import { generateBookRecipe, batchBookPlan, downloadBatchZip, validateBatchConfig, calculateBatchStats } from "../core/batchGenerator.js";
 import { exportPageAsImage, getBestPagesForMockup, downloadImage, getCanvaInstructions, EXPORT_PRESETS, exportAplusPackageZip } from "../core/mockupExport.js";
-import { buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
+import { showBookReview, showKdpNext, buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
 
 // Con ajustes cambiados tras preparar el libro, la ficha y la portada saldrían
 // con otros datos que el PDF.
 function staleReview() {
   if (reviewIsFresh()) return false;
-  ui.status.textContent = "⚠ Cambiaste ajustes después de preparar el libro: pulsa «📖 Preparar libro de nuevo» para que PDF, portada y ficha coincidan";
+  ui.status.textContent = "⚠ Cambiaste ajustes después de preparar el libro: pulsa «▶ Preparar de nuevo» para que PDF, portada y ficha coincidan";
   return true;
 }
 
@@ -34,6 +34,8 @@ export async function createBook() {
   const flagged = flaggedPages(bookReview);
   if (flagged.length) {
     ui.status.textContent = `⚠ Quedan ${flagged.length} página${flagged.length > 1 ? "s" : ""} marcada${flagged.length > 1 ? "s" : ""} (${flagged.slice(0, 8).map((i) => i + 1).join(", ")}${flagged.length > 8 ? "…" : ""}): pulsa «🛠 Arreglar», cámbialas con ↻ o ábrelas y pulsa «✓ Aceptar» antes de descargar el PDF.`;
+    if (!document.querySelector(".book-review")) showBookReview();
+    document.querySelector(".book-tile.flagged")?.scrollIntoView({ behavior: "smooth", block: "center" });
     return false;
   }
   const { g, n, baseSeed, pages } = bookReview;
@@ -94,7 +96,7 @@ export async function createBook() {
     updateNextSteps();
     const changed = pages.filter((p) => p.tries).length;
     const bleedNotice = g.opts.kdpBleedMm ? " · ⚠ Al subir a KDP, selecciona «Con sangrado»" : "";
-    ui.status.textContent = `✓ PDF listo (${total} páginas). Siguiente: 📝 ficha KDP y 🧾 receta, arriba en la revisión. · ${total} páginas${changed ? ` (${changed} ${changed === 1 ? "diseño cambiado" : "diseños cambiados"})` : ""} · ${name}${bleedNotice}` + kdpWarning(g.marginMm, g.opts.kdpBleedMm, total) +
+    ui.status.textContent = `✓ PDF listo (${total} páginas)${changed ? ` · ${changed} ${changed === 1 ? "diseño cambiado" : "diseños cambiados"}` : ""} · ${name}${bleedNotice}` + kdpWarning(g.marginMm, g.opts.kdpBleedMm, total) +
       (ui.bookTitle?.value?.trim() ? "" : " | ⚠ Sin título: la portadilla dice «Libro para colorear». Escribe el título y vuelve a descargar");
     return true;
   } catch (err) {
@@ -150,7 +152,12 @@ export async function downloadAll() {
   for (const f of files) zip.addFile(f.name, f.data);
   const name = `libro_${review.n}disenos_${review.g.paperKey}_seed${review.baseSeed}.zip`;
   zip.download(name);
-  ui.status.textContent = `✓ Listo: ${name} con ${files.length} archivos (PDF del interior, portada, ficha de KDP, ficha bilingüe y receta). Sube el PDF como interior y pega la ficha en KDP.`;
+  review.done.all = true;
+  if (!document.querySelector(".book-review")) showBookReview();
+  else showKdpNext();
+  updateNextSteps();
+  document.querySelector(".kdp-next")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  ui.status.textContent = `✓ Listo: ${name} con ${files.length} archivos`;
 }
 
 // Ficha de KDP con el libro tal como está configurado (o revisado), según su tema.

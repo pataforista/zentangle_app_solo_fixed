@@ -152,6 +152,8 @@ export const busyButtons = () => [
   ui.btnDownloadPDF,
   ui.btnDownloadJSON,
   $("btnLoadRecipe"),
+  $("btnLibrary"),
+  $("btnDownloadAll"),
   $("btnContinueBook")
 ];
 
