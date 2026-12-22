@@ -4,6 +4,7 @@ import { generateZentangleCells } from "./zentangleCells.js";
 import { generateSampler } from "./sampler.js";
 import { generateIconMandala, generateFacetSpiral } from "./ornaments.js";
 import { fillDeadSpace } from "./deadSpace.js";
+import { sweepCrumbs } from "./crumbs.js";
 import { generateZenFigure, generateZenScene, figureForPage, figurePalette, FIGURE_IDS, RETIRED_FIGURES } from "./figure.js";
 import { isRandomKey, resolveBookStyle } from "./randomStyle.js";
 import { hash } from "../core/prng.js";
@@ -128,6 +129,7 @@ export async function generateZentangle(doc, {
       strokeMm: Math.max(0.35, Math.min(0.6, Number(finalOpts.patternStrokeMm) || 0.45)),
     });
   }
+  if (rasterize) await sweepCrumbs(doc, { areaMm: area, rasterize, maxMm: Math.min(6, Math.max(3, 1.7 * (Number(finalOpts.minGapMm) || 1.7))) });
   return { presetName };
 }
 

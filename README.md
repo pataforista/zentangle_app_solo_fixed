@@ -27,8 +27,9 @@ En 4 pasos (el detalle y la lista de control están en
    y páginas «Tu turno».
 4. **▶ Preparar mi libro → revisar → 📦 Descargar todo**. La app revisa la calidad
    de cada página (✓ / ⚠) y rehace sola las marcadas; tocas una página para
-   verla a tamaño real con las zonas difíciles en rojo y cambias con ↻ las
-   que no te gusten. «Descargar todo» baja el PDF del interior, la ficha de
+   verla a tamaño real con las zonas difíciles en rojo. Cambias las que no te
+   gusten (↻, o 🎨 para elegir entre seis propuestas), y añades, quitas o
+   mueves páginas. «Descargar todo» baja el PDF del interior, la ficha de
    KDP (título, descripción, palabras clave, medidas de portada) y la receta
    (semillas de cada página).
 
@@ -40,6 +41,7 @@ El PDF se genera en el navegador (jsPDF cargado desde `js/vendor/`, sin necesida
 npm install
 npm test             # pruebas de generadores, libro y propiedad intelectual (Node)
 npm run e2e          # libro completo en Chromium: revisión, receta, PDF y ficha KDP
+npm run e2e:editor   # editor del libro (elegir, añadir, quitar, mover) y «foto a dibujo»
                      # (PW_EXEC=/ruta/a/chromium para usar un Chromium ya instalado)
 node _samples/recipeThumbs.mjs # miniaturas de los tipos de libro (assets/recipes)
 npm run colorability # regiones no coloreables por estilo
@@ -52,14 +54,17 @@ npm run sheet -- dino 24   # hoja de contactos de un libro (_samples/book_dino.p
 huellas golden. `npm run audit:patterns` muestra, por relleno y forma de celda, cuántas
 regiones blancas no se pueden colorear.
 
-`overrides.seedScheme: 1` conserva el reparto de semillas anterior a la semilla por celda
-(un flujo por página). No deshace las correcciones de geometría posteriores (Cadent,
-Scallops, rejillas a 0°/90°): para repetir un libro antiguo exacto hay que usar su commit.
+Si cambia el dibujo, sube `js/core/engineVersion.js` y regenera las huellas y las
+miniaturas. Una receta de otra versión se abre, pero sus páginas pueden salir distintas.
 
 ## Estructura
 
 | Carpeta / archivo | Qué hace |
 |---|---|
+| `js/ui/pageEditor.js` | Editor de páginas del libro: propuestas, añadir, quitar, mover, deshacer |
+| `js/core/lineArt.js`, `js/generators/photoPage.js` | Foto → líneas vectoriales y zonas con patrón |
+| `js/generators/patterns/refinedTangles.js` | Tangles de formas cerradas |
+| `js/generators/crumbs.js` | Borra los trocitos de línea sueltos que deja el recorte |
 | `index.html`, `js/app.js` | Interfaz, revisión del libro, descarga de PDF |
 | `js/core/bookPlan.js` | Orden de páginas, dificultad, margen interior de KDP |
 | `js/core/kdpListing.js` | Ficha de KDP, medidas de portada y términos de marca bloqueados |

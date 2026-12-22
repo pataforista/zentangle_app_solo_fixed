@@ -3,6 +3,7 @@
 //
 // Uso:  node _samples/recipeThumbs.mjs          (tras cambiar un estilo o un tipo de libro)
 import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpRaster } from "./raster.mjs";
 import { chromium } from "playwright";
 import { generateZentangle } from "../js/generators/zentangle.generator.js";
 import { createSvgDoc } from "../js/core/svgDoc.js";
@@ -25,7 +26,7 @@ const page = await browser.newPage();
 for (const r of BOOK_RECIPES) {
   const { style = r.style, seed = 1, figureName } = PICK[r.id] || {};
   const doc = createSvgDoc({ wMm: W, hMm: H, meta: { seed, generator: "patrones" } });
-  await generateZentangle(doc, { seed, presetName: style, areaMm: { x: M, y: M, w: W - 2 * M, h: H - 2 * M },
+  await generateZentangle(doc, { seed, rasterize: tmpRaster, presetName: style, areaMm: { x: M, y: M, w: W - 2 * M, h: H - 2 * M },
     overrides: { seed, ...(figureName ? { figureName, figureLayout: "center", hiddenFigures: false } : {}) } });
   const b64 = await page.evaluate(async ({ svg, w, h }) => {
     const img = new Image();

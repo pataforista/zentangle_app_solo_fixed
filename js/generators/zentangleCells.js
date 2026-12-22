@@ -108,8 +108,6 @@ export async function generateZentangleCells(doc, opts) {
   const showSafeZone = !!opts.showSafeZone;
 
   const rng = createRNG(seed >>> 0);
-  // overrides.seedScheme: 1 reproduce los libros hechos con el flujo único por página.
-  const seedScheme = opts.seedScheme === 1 ? 1 : 2;
   const renderPrefix = `z_${Math.floor(rng() * 1000000).toString(16)}_`;
 
   // --- Variabilidad por página ---
@@ -315,7 +313,7 @@ export async function generateZentangleCells(doc, opts) {
     // Esquema 2: cada celda tiene su propio flujo (hash del seed y del índice), así
     // que un patrón que gaste más o menos llamadas no reordena las celdas siguientes.
     // Esquema 1: un flujo compartido por toda la página (libros anteriores).
-    const crng = seedScheme >= 2 ? createRNG(hash(seed >>> 0, 0xce11 + i)) : rng;
+    const crng = createRNG(hash(seed >>> 0, 0xce11 + i));
 
     const rot = _pickRotation(crng, rotatePatterns, rotationSet);
     const margin = innerMarginMm + (rot !== 0 ? extraMarginWhenRotatedMm : 0);

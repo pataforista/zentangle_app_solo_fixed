@@ -24,4 +24,4 @@ export function spreadFigureFor(themeFigs, spreadFigures, baseSeed, nth) {
 // Nº de páginas simples antes del diseño i: las dobles páginas llevan sus
 // propias figuras y no deben saltarse figuras del repertorio de las simples
 // (con una doble cada 8 diseños, un libro de 40 dejaba fuera 2 de 28 figuras).
-export const singlesBefore = (units, i) => units.slice(0, i).filter((u) => u.kind !== "spread").length;
+export const singlesBefore = (units, i) => units.slice(0, i).filter((u) => u.kind !== "spread").length + Math.max(0, i - units.length);

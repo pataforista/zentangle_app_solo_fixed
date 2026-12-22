@@ -172,7 +172,7 @@ export function downloadListing() {
     trimWmm: g.paper.w,
     trimHmm: g.paper.h,
     flags: plan.flags,
-    spreads: plan.units.filter((u) => u.kind === "spread").length,
+    spreads: (fresh ? appState.bookReview.pages : plan.units).filter((u) => u.kind === "spread").length,
     turnPages: plan.turnPages,
     blank: plan.blank,
     theme: STYLE_THEME[g.zPresetKey] || null,

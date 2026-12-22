@@ -80,6 +80,7 @@ export const ui = {
   imageZoomVal: $("imageZoomVal"),
   imageBlend: $("imageBlend"),
   imageBlendVal: $("imageBlendVal"),
+  imageKeepSkin: $("imageKeepSkin"),
   imageOffsetX: $("imageOffsetX"),
   imageOffsetY: $("imageOffsetY"),
 
@@ -123,10 +124,7 @@ export const ui = {
 
 // Estado mutable de la aplicación
 export const appState = {
-  currentImage: null,
-  processedImageCanvas: null,
-  densityMapCanvas: null,
-  imageStats: null,
+  photo: null, // píxeles de la foto subida: { data, width, height }
   isDragging: false,
   dragStartX: 0,
   dragStartY: 0,

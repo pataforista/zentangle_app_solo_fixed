@@ -137,7 +137,6 @@ export function generateBookRecipe(bookData) {
     recipeVersion: 1,
     kind: "plan",
     engineVersion: ENGINE_VERSION,
-    seedScheme: 2,
     createdAt: new Date().toISOString(),
     paper: { key: bookData.paperKey, wMm: paper.w ?? null, hMm: paper.h ?? null },
     marginMm: Math.max(bookData.marginMm ?? 12.7, kdpInsideMarginMm(plan.total)),

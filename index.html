@@ -725,7 +725,35 @@
     .book-tile figcaption { gap: 6px; }
     .book-tile figcaption .gallery-label { flex: 1 1 auto; font-size: 12px; }
     .book-tile .tile-btns { margin: 0; flex: 1 1 100%; }
-    .tile-btns .tile-redo { flex: 1 1 auto; }
+    .tile-btns .tile-redo, .tile-btns .tile-pick { flex: 1 1 auto; }
+    .tile-tools { display: flex; gap: 4px; flex: 1 1 100%; }
+    .tile-tools .btn { flex: 1 1 0; padding: 4px 0; border-color: transparent; background: var(--bg, #f1f5f9); }
+    .tile-tools .btn:hover:not(:disabled) { border-color: var(--border); }
+    .tile-tools .tile-pin.active { background: var(--accent); color: #fff; }
+    .tile-tools .btn:disabled { opacity: .35; }
+    .book-tile.dragging { opacity: .4; }
+    .book-tile.drop { outline: 3px dashed var(--accent); outline-offset: 2px; }
+    .add-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 220px; border: 2px dashed #94a3b8; border-radius: 8px; background: rgba(255,255,255,.6); color: var(--text-main); font: inherit; font-size: 14px; cursor: pointer; }
+    .add-tile b { font-size: 34px; font-weight: 400; line-height: 1; }
+    .add-tile:hover, .add-tile:focus-visible { background: #fff; border-color: var(--accent); }
+    .only-flagged .add-tile { display: none; }
+    dialog.chooser { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 18px 20px; border: 0; border-radius: 12px; overflow: auto; color: var(--text-main); }
+    dialog.chooser::backdrop { background: rgba(15, 23, 42, .6); }
+    .chooser-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .chooser-head h2 { margin: 0; font-size: 20px; }
+    .chooser-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 10px 0 14px; }
+    .chooser-field { flex: 1 1 200px; font-size: 13px; }
+    .chooser-field span { display: block; margin-bottom: 4px; }
+    .chooser-field select { width: 100%; }
+    .chooser-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .chooser-item, .chooser-now { margin: 0; padding: 6px; border: 2px solid var(--border); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; text-align: center; color: inherit; }
+    .chooser-item { cursor: pointer; min-height: 200px; }
+    .chooser-item:disabled { cursor: wait; }
+    .chooser-item:hover:not(:disabled), .chooser-item:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(74, 95, 145, .2); }
+    .chooser-item img, .chooser-now img { display: block; width: 100%; margin-bottom: 4px; }
+    .chooser-now { background: #f1f5f9; border-style: dashed; }
+    .chooser-wait { color: var(--text-muted); }
+    @media (max-width: 899px) { .chooser-grid { grid-template-columns: 1fr 1fr; gap: 8px; } dialog.chooser { padding: 14px; } }
     /* ---- Preparación: las páginas aparecen según se dibujan ---- */
     .prep-tile { aspect-ratio: 8.5 / 11; border-radius: 8px; border: 1px solid var(--border-light); background: rgb(255 255 255 / .55); overflow: hidden; display: grid; place-items: center; color: #94a3b8; font-size: 13px; }
     .prep-tile img { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; animation: tile-in .25s ease-out; }
@@ -971,63 +999,61 @@
                   <span id="imageFileName" style="display: block; margin-top: 6px; font-size: 12px; color: var(--text-muted);">No hay imagen cargada</span>
                 </div>
 
-                <div style="margin-bottom: 12px; padding: 8px; background: var(--accent-soft); border-radius: var(--radius-sm); border-left: 3px solid var(--accent);">
-                  <p style="font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.4;">
-                    💡 La imagen se procesa con <strong>normalización de contraste</strong> y <strong>detección de bordes avanzada</strong> para mejorar su integración como patrón. Sirve para <strong>una página suelta</strong>: el libro completo no la incluye.
-                  </p>
-                </div>
-
+                <p class="hint" style="margin: 0 0 12px;">La foto se convierte en un dibujo de líneas limpias, con patrones en las zonas oscuras. Sirve para <strong>una página suelta</strong>: el libro completo no la incluye. La imagen no sale de tu equipo.</p>
                 <div style="margin-bottom: 12px;">
                   <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" id="useImageMode" style="cursor: pointer;" />
-                    <span style="font-size: 13px;">Integrar imagen con patrones</span>
+                    <span style="font-size: 13px;">Usar la imagen en la página</span>
                   </label>
                 </div>
-
-                <span class="control-group-title" style="margin-top: 12px;">Preprocesamiento</span>
                 <div style="margin-bottom: 12px;">
                   <label for="imageThreshold" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">
-                    <span>Sensibilidad de bordes</span>
-                    <span id="imageThresholdVal">40</span>
+                    <span>Detalle</span>
+                    <span id="imageThresholdVal">55%</span>
                   </label>
-                  <input type="range" id="imageThreshold" min="10" max="150" value="40" />
-                  <p style="font-size: 11px; color: var(--text-muted); margin: 4px 0 0 0;">Más alto = menos líneas</p>
+                  <input type="range" id="imageThreshold" min="0" max="100" step="5" value="55" />
+                  <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 0 0;">Más bajo = solo los contornos principales</p>
                 </div>
-
-                <span class="control-group-title" style="margin-top: 12px;">Composición</span>
                 <div style="margin-bottom: 12px;">
-                  <label for="imageSlices" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">
-                    <span>Repeticiones (Simetría)</span>
-                    <span id="imageSlicesVal">12</span>
+                  <label for="imageBlend" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">
+                    <span>Patrones</span>
+                    <span id="imageBlendVal">50%</span>
                   </label>
-                  <input type="range" id="imageSlices" min="4" max="32" step="2" value="12" />
+                  <input type="range" id="imageBlend" min="0" max="1" step="0.05" value="0.5" />
+                  <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 0 0;">0 % deja solo las líneas</p>
+                </div>
+                <div style="margin-bottom: 12px;">
+                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="imageKeepSkin" checked style="cursor: pointer;" />
+                    <span style="font-size: 13px;">Retrato: dejar la piel sin patrones</span>
+                  </label>
                 </div>
                 <div style="margin-bottom: 12px;">
                   <label for="imageZoom" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">
                     <span>Zoom</span>
-                    <span id="imageZoomVal">1.5x</span>
+                    <span id="imageZoomVal">1x</span>
                   </label>
-                  <input type="range" id="imageZoom" min="0.1" max="5" step="0.1" value="1.5" />
+                  <input type="range" id="imageZoom" min="0.5" max="4" step="0.1" value="1" />
                 </div>
                 <div style="margin-bottom: 12px;">
-                  <label for="imageBlend" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">
-                    <span>Intensidad Imagen</span>
-                    <span id="imageBlendVal">35%</span>
+                  <label for="imageSlices" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">
+                    <span>Simetría (caleidoscopio)</span>
+                    <span id="imageSlicesVal">Sin simetría</span>
                   </label>
-                  <input type="range" id="imageBlend" min="0" max="1" step="0.05" value="0.35" />
+                  <input type="range" id="imageSlices" min="2" max="24" step="2" value="2" />
                 </div>
                 <div style="margin-bottom: 12px;">
-                  <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 8px;">Posición (Arrastra en preview)</label>
+                  <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 8px;">Posición</label>
                   <div style="display: none;">
                     <input type="range" id="imageOffsetX" aria-label="Posición horizontal de la imagen" min="-500" max="500" value="0" />
                     <input type="range" id="imageOffsetY" aria-label="Posición vertical de la imagen" min="-500" max="500" value="0" />
                   </div>
                   <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px; font-size: 13px; color: var(--text-main);">
-                    <span>X: <strong id="imageOffsetXVal">0</strong>px</span>
-                    <span>Y: <strong id="imageOffsetYVal">0</strong>px</span>
+                    <span>X: <strong id="imageOffsetXVal">0</strong> mm</span>
+                    <span>Y: <strong id="imageOffsetYVal">0</strong> mm</span>
                     <button id="btnResetOffset" class="btn btn-secondary" style="margin-left: auto; padding: 4px 8px; font-size: 11px; border-radius: var(--radius-sm);">Restablecer</button>
                   </div>
-                  <p style="font-size: 12px; color: var(--text-muted); margin: 0;">👆 Arrastra la imagen en el preview para mover</p>
+                  <p style="font-size: 12px; color: var(--text-muted); margin: 0;">👆 Arrastra la imagen en la vista previa para moverla</p>
                 </div>
               </div>
             </details>

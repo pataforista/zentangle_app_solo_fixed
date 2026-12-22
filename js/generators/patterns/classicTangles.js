@@ -8,6 +8,7 @@
 //   box: { x0, y0, x1, y1 } a cubrir (el llamador recorta a la sección).
 //   cfg: { gap, stroke, sketchy }   gap = grosor mínimo de cualquier región
 //        coloreable (mm). Nada de lo que se dibuja deja huecos más finos.
+import { REFINED } from "./refinedTangles.js";
 import { PathBuilder } from "../../core/pathBuilder.js";
 import { rFloat, rInt } from "../../core/prng.js";
 
@@ -226,28 +227,6 @@ function bales(rng, r, cfg) {
 }
 
 // ---------------------------------------------------------------------------
-// CUBINE: cubos isométricos (rombos de tres orientaciones).
-// ---------------------------------------------------------------------------
-function cubine(rng, r, cfg) {
-  const g = cfg.gap;
-  const { w, h, cx, cy } = dims(r);
-  const s = g * rFloat(rng, 3.4, 4.4);
-  const b = mk(rng, cfg);
-  const hx = s * Math.sqrt(3), vy = s * 1.5;
-  const nx = Math.ceil(w / hx / 2) + 2, ny = Math.ceil(h / vy / 2) + 2;
-  for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) {
-    const X = cx + (i + (j & 1 ? 0.5 : 0)) * hx, Y = cy + j * vy;
-    const V = (k) => ({ x: X + Math.cos(-Math.PI / 2 + (k * Math.PI) / 3) * s, y: Y + Math.sin(-Math.PI / 2 + (k * Math.PI) / 3) * s });
-    const p = [0, 1, 2, 3, 4, 5].map(V);
-    b.moveTo(p[0].x, p[0].y);
-    for (let k = 1; k <= 6; k++) b.lineTo(p[k % 6].x, p[k % 6].y);
-    // Tres aristas desde el centro: tapa, cara izquierda y derecha.
-    b.moveTo(X, Y).lineTo(p[1].x, p[1].y).moveTo(X, Y).lineTo(p[3].x, p[3].y).moveTo(X, Y).lineTo(p[5].x, p[5].y);
-  }
-  return [{ d: b.d, fill: "none" }];
-}
-
-// ---------------------------------------------------------------------------
 // PARADOX: cuadrados en espiral (giro alterno en tablero).
 // ---------------------------------------------------------------------------
 function paradox(rng, r, cfg) {
@@ -362,7 +341,7 @@ export const CLASSIC_TANGLES = [
   { id: "purk", fn: purk },
   { id: "nzeppel", fn: nzeppel },
   { id: "bales", fn: bales },
-  { id: "cubine", fn: cubine },
+  { id: "cubine", fn: REFINED.cubine },
   { id: "paradox", fn: paradox },
   { id: "beadlines", fn: beadlines },
   { id: "keeko", fn: keeko },

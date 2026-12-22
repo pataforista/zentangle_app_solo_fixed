@@ -47,7 +47,13 @@ Después puedes ajustar cualquier cosa a mano.
    real, pulsa **✓ Aceptar así** (queda anotado en la receta). El PDF no se
    descarga mientras quede alguna marcada sin arreglar, cambiar o aceptar.
    ↻ mantiene el estilo, la figura y el nivel de la página; **← Deshacer** recupera
-   hasta 5 versiones anteriores. **← Ajustes** vuelve al dibujo suelto sin
+   hasta 5 versiones anteriores.
+   **🎨 Elegir** enseña seis propuestas y permite pedir una figura concreta (o un
+   estilo, en los libros de mezcla). **🗑** quita la página, **◀ ▶** o arrastrarla
+   la cambian de sitio y **＋ Añadir un diseño** (al final) suma una nueva donde
+   quieras. **↩ Deshacer** (arriba) revierte lo quitado, añadido o movido. La guía
+   y el número de páginas se recalculan solos.
+   **← Ajustes** vuelve al dibujo suelto sin
    perder el libro, y **2 Revisa** (arriba) regresa a la revisión.
 3. **📦 Descargar todo**: un ZIP con el PDF del interior, la portada, las dos
    fichas y la receta del libro. Al terminar, la app resume los pasos en KDP
@@ -103,3 +109,12 @@ esa versión.
 | Media | Subir el PDF a KDP | A mano; la ficha trae el texto y las medidas |
 | Baja | Palabras clave de la ficha | Son una propuesta; compruébalas en la búsqueda de Amazon |
 | Baja | Siluetas hechas a mano | Las figuras salen de código; con SVG de un ilustrador la calidad subiría (ver `MOTOR.md`) |
+
+## Una página a partir de una foto
+
+En **Personalizar → Integrar una imagen**, sube la foto: sale como dibujo de líneas
+con patrones en las zonas oscuras. **Detalle** controla cuántas líneas, **Patrones**
+cuánta superficie se rellena (0 % = solo líneas) y **Simetría** la convierte en
+caleidoscopio. En retratos, la piel queda sin patrones. Funcionan mejor las fotos con
+buena luz, fondo sencillo y el sujeto grande. Es una página suelta (PDF, PNG o SVG): no
+entra en el libro. Usa solo fotos tuyas o con licencia comercial.

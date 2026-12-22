@@ -6,13 +6,8 @@ import { createSvgDoc } from "./core/svgDoc.js";
 import { renderSvgToString } from "./core/svgRender.js";
 import { downloadTextFile, downloadPng, downloadPdf } from "./core/export.js";
 import { getStateFromURL, setStateToURL, randomSeed32 } from "./core/urlState.js";
-import {
-  applySobelEdgeDetection,
-  loadImageFromFile,
-  drawImageWithSymmetry,
-  generateDensityMap,
-  getImageStats
-} from "./core/imageProcessor.js";
+import { loadImageFromFile, imagePixels } from "./core/imageProcessor.js";
+import { drawPhotoPage } from "./generators/photoPage.js";
 
 import { ZENTANGLE_PRESETS } from "./generators/zentangle.presets.js";
 import { generateZentangle } from "./generators/zentangle.generator.js";
@@ -82,7 +77,7 @@ import {
 // Genera N variaciones (misma configuración, distintas semillas) como galería
 // clicable, para elegir el diseño que más guste e iterar rápido.
 async function renderGallery(count = 8) {
-  if (ui.useImageMode.checked && appState.processedImageCanvas) {
+  if (ui.useImageMode.checked && appState.photo) {
     return render();
   }
   const token = ++appState.renderToken;
@@ -179,7 +174,7 @@ async function drawPage({ forPrint = false } = {}) {
     h: presetPaper.h - marginMm * 2,
   };
 
-  if (ui.useImageMode.checked && appState.processedImageCanvas) {
+  if (ui.useImageMode.checked && appState.photo) {
     return await renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint, token);
   }
 
@@ -239,58 +234,25 @@ async function drawPage({ forPrint = false } = {}) {
 async function renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint, token) {
   const { opts: uiOpts, zPresetKey } = buildOptsFromUI();
   const opts = forPrint ? printSafeOpts(uiOpts) : uiOpts;
-
-  const CANVAS_SIZE = 1000;
-  const tempCanvas = document.createElement("canvas");
-  tempCanvas.width = CANVAS_SIZE;
-  tempCanvas.height = CANVAS_SIZE;
-
   const slices = parseInt(ui.imageSlices.value, 10);
-  const zoom = parseFloat(ui.imageZoom.value);
-  const offsetX = parseFloat(ui.imageOffsetX.value || 0);
-  const offsetY = parseFloat(ui.imageOffsetY.value || 0);
-
-  const resultCanvas = drawImageWithSymmetry(
-    tempCanvas,
-    appState.processedImageCanvas,
-    slices,
-    zoom,
-    offsetX,
-    offsetY
-  );
-
-  const imgDataUrl = resultCanvas.toDataURL("image/png");
-
-  tempCanvas.width = 0;
-  tempCanvas.height = 0;
-  tempCanvas.remove?.();
-  resultCanvas.width = 0;
-  resultCanvas.height = 0;
-  resultCanvas.remove?.();
-
   const doc = createSvgDoc({
     wMm: presetPaper.w,
     hMm: presetPaper.h,
-    meta: {
-      title: "Image-based Zentangle",
-      generator: "image-zentangle",
-      seed: opts.seed,
-      preset: paperKey,
-      zPreset: zPresetKey,
-      mode: "image",
-    },
+    meta: { title: "Image-based Zentangle", generator: "image-zentangle", seed: opts.seed, preset: paperKey, zPreset: zPresetKey, mode: "image" },
   });
-
   doc.body.push(`  <rect width="${presetPaper.w}" height="${presetPaper.h}" fill="white"/>`);
-  const imageOpacity = parseFloat(ui.imageBlend ? ui.imageBlend.value : 0.35);
-  doc.body.push(`  <image x="${inner.x}" y="${inner.y}" width="${inner.w}" height="${inner.h}" href="${imgDataUrl}" preserveAspectRatio="xMidYMid slice" opacity="${imageOpacity}"/>`);
-
-  await generateZentangle(doc, {
+  const made = await drawPhotoPage(doc, appState.photo, {
+    area: inner,
     seed: opts.seed,
-    presetName: zPresetKey,
-    overrides: opts,
-    areaMm: inner,
-    cellsOnly: true,
+    detail: num(ui.imageThreshold.value, 55) / 100,
+    shade: num(ui.imageBlend.value, 0.5),
+    slices: slices < 4 ? 1 : slices,
+    zoom: num(ui.imageZoom.value, 1),
+    keepSkin: ui.imageKeepSkin.checked,
+    offset: { x: num(ui.imageOffsetX.value, 0), y: num(ui.imageOffsetY.value, 0) },
+    gap: Math.min(3.2, Math.max(1.5, num(opts.minGapMm, 1.7))),
+    profile: opts.lineThicknessProfile,
+    rasterize: rasterizeSvg,
   });
 
   const svg = renderSvgToString(doc);
@@ -307,7 +269,9 @@ async function renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint,
     cellShadowEnabled: ui.cellShadowEnabled.value,
   });
 
-  ui.status.textContent = `✓ Imagen + patrones · código ${opts.seed} · ${slices} simetrías · ${PAPER_LABELS[paperKey] || paperKey}`;
+  ui.status.textContent = made.empty
+    ? "⚠ No se ven contornos en la foto: sube «Detalle» o prueba una con más contraste"
+    : `✓ Foto a dibujo · código ${opts.seed}${slices >= 4 ? ` · ${slices} simetrías` : ""} · ${PAPER_LABELS[paperKey] || paperKey} · «🎲 Otro dibujo» cambia los patrones`;
   return { svg, opts, paperKey, zPresetKey };
 }
 
@@ -316,37 +280,6 @@ const debouncedRender = debounce(async () => {
   saveSettings();
 }, 100);
 
-function cleanupCanvas(canvas) {
-  if (canvas) {
-    canvas.width = 0;
-    canvas.height = 0;
-    canvas.remove?.();
-  }
-  return null;
-}
-
-async function processImage(threshold) {
-  if (!appState.currentImage) return;
-
-  ui.status.textContent = "Procesando imagen...";
-
-  appState.processedImageCanvas = cleanupCanvas(appState.processedImageCanvas);
-  appState.densityMapCanvas = cleanupCanvas(appState.densityMapCanvas);
-  appState.imageStats = getImageStats(appState.currentImage);
-
-  appState.processedImageCanvas = applySobelEdgeDetection(
-    appState.currentImage,
-    threshold,
-    {
-      normalize: true,
-      blurPasses: 2,
-      invertEdges: false
-    }
-  );
-
-  appState.densityMapCanvas = generateDensityMap(appState.currentImage);
-  ui.status.textContent = "✓ Imagen procesada";
-}
 
 function attachRangeReadouts() {
   document.querySelectorAll('.controls-panel input[type="range"]').forEach((input) => {
@@ -414,7 +347,7 @@ function bind() {
       ui.imageOffsetX.value = 0;
       ui.imageOffsetY.value = 0;
       updateOffsetReadout();
-      if (ui.useImageMode.checked && appState.processedImageCanvas) {
+      if (ui.useImageMode.checked && appState.photo) {
         render();
       }
     });
@@ -425,73 +358,37 @@ function bind() {
     if (!file) return;
 
     try {
-      appState.currentImage = await loadImageFromFile(file);
-      const threshold = parseInt(ui.imageThreshold.value, 10);
-      await processImage(threshold);
-
-      const stats = appState.imageStats;
-      const sizeInfo = `${stats.width}×${stats.height}px (${stats.contrast})`;
-      ui.imageFileName.textContent = `✓ ${file.name} · ${sizeInfo}`;
+      appState.photo = imagePixels(await loadImageFromFile(file));
+      ui.imageFileName.textContent = `✓ ${file.name}`;
       const sec = document.getElementById("imageSection");
       if (sec) sec.open = true;
 
       ui.useImageMode.checked = true;
-      render();
+      withBusy(render);
     } catch (err) {
       ui.imageFileName.textContent = `✗ Error: ${err.message}`;
       console.error("Image load error:", err);
     }
   });
 
-  ui.imageThreshold.addEventListener("input", (e) => {
-    ui.imageThresholdVal.textContent = e.target.value;
-  });
-
-  ui.imageThreshold.addEventListener("change", async (e) => {
-    if (appState.currentImage) {
-      await processImage(parseInt(e.target.value, 10));
-      render();
-    }
-  });
-
+  // Rehacer la foto tarda 1–3 s: se espera a que el control se quede quieto.
+  const redrawPhoto = debounce(() => { if (ui.useImageMode.checked && appState.photo) withBusy(render); }, 250);
+  const slicesText = () => (Number(ui.imageSlices.value) < 4 ? "Sin simetría" : ui.imageSlices.value);
+  for (const [input, out, text] of [
+    [ui.imageThreshold, ui.imageThresholdVal, () => ui.imageThreshold.value + "%"],
+    [ui.imageBlend, ui.imageBlendVal, () => Math.round(ui.imageBlend.value * 100) + "%"],
+    [ui.imageSlices, ui.imageSlicesVal, slicesText],
+    [ui.imageZoom, ui.imageZoomVal, () => ui.imageZoom.value + "x"],
+  ]) {
+    input.addEventListener("input", () => { out.textContent = text(); redrawPhoto(); });
+    out.textContent = text();
+  }
+  ui.imageKeepSkin.addEventListener("change", redrawPhoto);
   ui.useImageMode.addEventListener("change", () => {
+    if (ui.useImageMode.checked && !appState.photo) { ui.status.textContent = "Elige primero una imagen"; ui.imageUpload.click(); }
     render();
   });
-
-  ui.imageSlices.addEventListener("input", (e) => {
-    ui.imageSlicesVal.textContent = e.target.value;
-    if (ui.useImageMode.checked && appState.processedImageCanvas) {
-      requestAnimationFrame(render);
-    }
-  });
-
-  ui.imageZoom.addEventListener("input", (e) => {
-    ui.imageZoomVal.textContent = e.target.value + "x";
-    if (ui.useImageMode.checked && appState.processedImageCanvas) {
-      requestAnimationFrame(render);
-    }
-  });
-
-  ui.imageBlend.addEventListener("input", (e) => {
-    ui.imageBlendVal.textContent = Math.round(parseFloat(e.target.value) * 100) + "%";
-    if (ui.useImageMode.checked && appState.processedImageCanvas) {
-      requestAnimationFrame(render);
-    }
-  });
-
-  ui.imageOffsetX.addEventListener("input", () => {
-    updateOffsetReadout();
-    if (ui.useImageMode.checked && appState.processedImageCanvas) {
-      requestAnimationFrame(render);
-    }
-  });
-
-  ui.imageOffsetY.addEventListener("input", () => {
-    updateOffsetReadout();
-    if (ui.useImageMode.checked && appState.processedImageCanvas) {
-      requestAnimationFrame(render);
-    }
-  });
+  for (const o of [ui.imageOffsetX, ui.imageOffsetY]) o.addEventListener("input", () => { updateOffsetReadout(); redrawPhoto(); });
 
   const preview = document.querySelector("#preview");
   if (preview) {
@@ -499,7 +396,7 @@ function bind() {
       e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
 
     const startDrag = (e) => {
-      if (!ui.useImageMode.checked || !appState.processedImageCanvas) return;
+      if (!ui.useImageMode.checked || !appState.photo) return;
       appState.isDragging = true;
       const pos = getClientPos(e);
       appState.dragStartX = pos.x;
@@ -510,7 +407,8 @@ function bind() {
       if (!appState.isDragging) return;
       e.preventDefault();
       const pos = getClientPos(e);
-      const sensitivity = 2 / parseFloat(ui.imageZoom.value);
+      // Milímetros de página por píxel de pantalla: la foto sigue al cursor.
+      const page = preview.querySelector("#previewInner svg"), sensitivity = page ? page.viewBox.baseVal.width / page.getBoundingClientRect().width : 0.3;
       ui.imageOffsetX.value = Math.max(
         -1000,
         Math.min(1000, parseFloat(ui.imageOffsetX.value || 0) + (pos.x - appState.dragStartX) * sensitivity)
@@ -522,7 +420,7 @@ function bind() {
       appState.dragStartX = pos.x;
       appState.dragStartY = pos.y;
       updateOffsetReadout();
-      requestAnimationFrame(render);
+      redrawPhoto();
     };
 
     const endDrag = () => {

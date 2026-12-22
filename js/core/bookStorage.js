@@ -58,6 +58,7 @@ export async function saveCurrentBook(review) {
         opts: review.g.opts,
       },
       n: review.n,
+      planN: review.planN ?? review.n,
       blank: review.blank,
       flags: review.flags,
       units: review.units,
@@ -85,6 +86,8 @@ export async function saveCurrentBook(review) {
         history: p.history || [],
         // Página fijada: sobrevive a «Preparar libro».
         pinned: !!p.pinned,
+        ...(p.pick ? { pick: p.pick } : {}),
+        ...(p.level != null ? { level: p.level } : {}),
         accepted: !!p.accepted,
       })),
     };

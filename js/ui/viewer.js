@@ -4,6 +4,7 @@
 
 import { appState, rasterizeSvg, QPX, styleLabel, isRandomKey } from "./state.js";
 import { analyzeColorability } from "../core/pageQuality.js";
+import { openChooser } from "./pageEditor.js";
 import { stripFooter, replaceBookPage, regenBookPage, acceptBookPage, isFlagged } from "./review.js";
 
 let viewer = null;
@@ -68,6 +69,7 @@ export function openViewer(i) {
       redo.disabled = false;
       if (viewer) showViewerPage();
     });
+    const pick = viewerButton("🎨 Elegir", "Ver 6 propuestas y elegir figura o estilo", () => { const at = viewer.i; closeViewer(); openChooser(at); });
     const accept = viewerButton("✓ Aceptar así", "La miré a tamaño real y está bien: incluirla en el libro", () => {
       acceptBookPage(viewer.i);
       if (viewer) showViewerPage();
@@ -76,7 +78,7 @@ export function openViewer(i) {
     close.classList.add("viewer-close");
     prev.setAttribute("aria-label", "Página anterior");
     next.setAttribute("aria-label", "Página siguiente");
-    bar.append(prev, next, label, ...zooms, marks, accept, redo, close);
+    bar.append(prev, next, label, ...zooms, marks, accept, redo, pick, close);
     const scroll = document.createElement("div");
     scroll.className = "viewer-scroll";
     const pageEl = document.createElement("div");
