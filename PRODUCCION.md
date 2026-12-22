@@ -45,10 +45,14 @@ Después puedes ajustar cualquier cosa a mano.
    por otra al instante. Si una página marcada (⚠) te parece bien a tamaño
    real, pulsa **✓ Aceptar así** (queda anotado en la receta). El PDF no se
    descarga mientras quede alguna marcada sin arreglar, cambiar o aceptar.
+   ↻ mantiene el estilo, la figura y el nivel de la página; **← Deshacer** recupera
+   hasta 5 versiones anteriores. **← Vista previa** vuelve a los ajustes sin
+   perder el libro, y **📖 Volver al libro** regresa a la revisión.
 3. **📦 Descargar todo**: baja el PDF del interior, la ficha de KDP y la
    receta del libro. (Si prefieres, cada una tiene su botón en
    «Para terminar: Revisar → PDF → Ficha KDP → Receta», con ✓ al hacerla.)
-4. **En KDP**: sube el PDF como interior **sin sangrado**, tinta **blanco y
+4. **En KDP**: sube el PDF como interior **sin sangrado** (o **con sangrado**
+   si el archivo termina en `_con_sangrado`), tinta **blanco y
    negro** (o **color prémium** si el reverso es «otro diseño»), pega título,
    descripción y palabras clave de la ficha, y haz la portada con las
    medidas que trae la ficha (comprueba el lomo en la calculadora de KDP).

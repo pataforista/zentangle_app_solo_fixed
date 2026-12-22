@@ -137,6 +137,38 @@ try {
   } else fail("con el umbral de prueba debía haber páginas marcadas.");
   await page.waitForFunction(() => /Descargar libro/.test(document.getElementById("btnBook").textContent));
 
+  // ↻ Cambiar conserva posición original, estilo, figura y nivel; ↶ deshace más de un cambio.
+  const pageState = () => page.evaluate(async () => { const { appState } = await import("./js/ui/state.js"); const p = appState.bookReview.pages[1]; return { seed: p.seed, slot: p.slot, figure: p.figure, preset: p.presetName }; });
+  const tileBtn = (cls) => `.book-tile[data-index="1"] .${cls}`;
+  // (waitForFunction no espera predicados asíncronos: se consulta a mano.)
+  const settled = async (old) => {
+    for (let k = 0; k < 600; k++) {
+      if ((await pageState()).seed !== old && await page.$(`${tileBtn("tile-redo")}:not([disabled])`)) return;
+      await page.waitForTimeout(200);
+    }
+    fail("la página no termina de cambiar.");
+  };
+  const v0 = await pageState();
+  await page.click(tileBtn("tile-redo")); await settled(v0.seed);
+  const v1 = await pageState();
+  await page.click(tileBtn("tile-redo")); await settled(v1.seed);
+  const v2 = await pageState();
+  for (const v of [v1, v2]) if (v.slot !== v0.slot || v.figure !== v0.figure || v.preset !== v0.preset) fail(`↻ cambia algo más que el dibujo (${JSON.stringify(v0)} → ${JSON.stringify(v)}).`);
+  await page.click(tileBtn("tile-undo")); await settled(v2.seed);
+  await page.click(tileBtn("tile-undo")); await settled(v1.seed);
+  if ((await pageState()).seed !== v0.seed) fail("deshacer dos veces no recupera la página original.");
+
+  // Las figuras desmarcadas entran en los ajustes del libro y no tocan a los estilos de mezcla.
+  const figs = await page.evaluate(async () => {
+    const { appState, allowedFigures, buildOptsFromUI } = await import("./js/ui/state.js");
+    const before = [...appState.excludedFigures];
+    appState.excludedFigures.add("trex");
+    const out = { dino: buildOptsFromUI().opts.figures, mix: allowedFigures("random") };
+    appState.excludedFigures.clear(); before.forEach((f) => appState.excludedFigures.add(f));
+    return out;
+  });
+  if (!figs.dino?.length || figs.dino.includes("trex") || figs.mix !== null) fail(`las figuras desmarcadas no se respetan (${JSON.stringify(figs).slice(0, 200)}).`);
+
   const dir = mkdtempSync(join(tmpdir(), "e2e-book-"));
   const recDl = page.waitForEvent("download");
   await page.click("#nextSteps button:has-text('Receta')");

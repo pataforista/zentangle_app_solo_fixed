@@ -17,7 +17,10 @@ export function closeViewer() {
   document.removeEventListener("keydown", viewer.onKey);
   if (viewer.url) URL.revokeObjectURL(viewer.url);
   viewer.el.remove();
+  const i = viewer.i;
   viewer = null;
+  // El foco vuelve a la página que se estaba mirando.
+  document.querySelector(`.book-tile[data-index="${i}"] img`)?.focus({ preventScroll: true });
 }
 
 function viewerButton(text, title, onClick) {
@@ -38,6 +41,7 @@ export function openViewer(i) {
     el.className = "viewer";
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", "Página a tamaño real");
     const bar = document.createElement("div");
     bar.className = "viewer-bar";
     const label = document.createElement("span");
@@ -69,6 +73,9 @@ export function openViewer(i) {
       if (viewer) showViewerPage();
     });
     const close = viewerButton("✕ Cerrar", "Cerrar (Esc)", closeViewer);
+    close.classList.add("viewer-close");
+    prev.setAttribute("aria-label", "Página anterior");
+    next.setAttribute("aria-label", "Página siguiente");
     bar.append(prev, next, label, ...zooms, marks, accept, redo, close);
     const scroll = document.createElement("div");
     scroll.className = "viewer-scroll";
@@ -84,7 +91,15 @@ export function openViewer(i) {
     el.append(bar, scroll);
     document.body.append(el);
     const onKey = (e) => {
-      if (e.key === "Escape") closeViewer();
+      if (e.key === "Tab") {
+        // El foco no sale del visor mientras está abierto.
+        const f = [...el.querySelectorAll("button, input")].filter((x) => !x.disabled && x.offsetParent);
+        const edge = e.shiftKey ? f[0] : f[f.length - 1];
+        if (document.activeElement === edge || !el.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? f[f.length - 1] : f[0])?.focus();
+        }
+      } else if (e.key === "Escape") closeViewer();
       else if (e.key === "ArrowLeft") moveViewer(-1);
       else if (e.key === "ArrowRight") moveViewer(1);
     };
@@ -93,6 +108,7 @@ export function openViewer(i) {
   }
   viewer.i = i;
   showViewerPage();
+  viewer.el.querySelector(".viewer-close")?.focus({ preventScroll: true });
 }
 
 export function moveViewer(d) {

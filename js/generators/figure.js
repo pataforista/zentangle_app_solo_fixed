@@ -3364,8 +3364,17 @@ export async function generateZenFigure(doc, opts) {
   // Se genera aquí, cuando todo el dibujo ya está hecho y el estado del rng no importa.
   const silAuditD = silCmds.map((cm) => shapeD(cm, 0)).join(" ");
   const covPct = Math.round(coverage * 1000) / 10; // 1 decimal
+  // El encaje mide la silueta; bigotes, antenas o aletas pueden pasar del marco
+  // (el bigote del koi cruzaba la línea e invadía el margen de impresión).
+  const extras = [...back, ...front, ...(def.deco ? def.deco() : []), ...(def.center ? def.center() : [])];
+  const spills = extras.some((q) => {
+    const b = bboxOf(flatten(q.cmds, tf)), pad = (q.w || strStroke * 1.1) / 2;
+    if (!Number.isFinite(b.x0)) return false;
+    const x0 = def.mirror || q.mirror ? Math.min(b.x0, 2 * fcx - b.x1) : b.x0, x1 = def.mirror || q.mirror ? Math.max(b.x1, 2 * fcx - b.x0) : b.x1;
+    return x0 - pad < frame.x0 || x1 + pad > frame.x1 || b.y0 - pad < frame.y0 || b.y1 + pad > frame.y1;
+  });
   // En «zoom» la figura sale del marco: se recorta a él.
-  body.push(layout === "zoom" || cropped
+  body.push(layout === "zoom" || cropped || spills
     ? `<g data-figure="${figName}" data-layout="${layout}"${cropped ? ' data-cropped="1"' : ""} data-bg="${themedOverlay ? `${bgKind}+themed` : bgKind}" data-coverage="${covPct}" data-sil-d="${silAuditD}"><g clip-path="url(#${frameClip})">${figure.join("")}</g></g>`
     : `<g data-figure="${figName}" data-layout="${layout}" data-bg="${themedOverlay ? `${bgKind}+themed` : bgKind}" data-coverage="${covPct}" data-sil-d="${silAuditD}">${figure.join("")}</g>`);
 

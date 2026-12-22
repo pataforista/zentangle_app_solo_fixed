@@ -18,15 +18,23 @@ import { generateBookRecipe, batchBookPlan, downloadBatchZip, validateBatchConfi
 import { exportPageAsImage, getBestPagesForMockup, downloadImage, getCanvaInstructions, EXPORT_PRESETS, exportAplusPackageZip } from "../core/mockupExport.js";
 import { buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
 
-// Genera y descarga el PDF final del interior del libro.
+// Con ajustes cambiados tras preparar el libro, la ficha y la portada saldrían
+// con otros datos que el PDF.
+function staleReview() {
+  if (reviewIsFresh()) return false;
+  ui.status.textContent = "⚠ Cambiaste ajustes después de preparar el libro: pulsa «📖 Preparar libro de nuevo» para que PDF, portada y ficha coincidan";
+  return true;
+}
+
+// Genera y descarga el PDF final del interior del libro. true = descargado.
 export async function createBook() {
-  if (appState.bookJob || !appState.bookReview) return;
+  if (appState.bookJob || !appState.bookReview || staleReview()) return false;
   const bookReview = appState.bookReview;
   // Ninguna página marcada llega al libro sin que alguien la mire.
   const flagged = flaggedPages(bookReview);
   if (flagged.length) {
     ui.status.textContent = `⚠ Quedan ${flagged.length} página${flagged.length > 1 ? "s" : ""} marcada${flagged.length > 1 ? "s" : ""} (${flagged.slice(0, 8).map((i) => i + 1).join(", ")}${flagged.length > 8 ? "…" : ""}): pulsa «🛠 Arreglar», cámbialas con ↻ o ábrelas y pulsa «✓ Aceptar» antes de descargar el PDF.`;
-    return;
+    return false;
   }
   const { g, n, baseSeed, pages } = bookReview;
   const job = (appState.bookJob = { cancelled: false });
@@ -77,7 +85,7 @@ export async function createBook() {
     });
     if (!doc) {
       ui.status.textContent = "PDF cancelado";
-      return;
+      return false;
     }
     const bleedSuffix = g.opts.kdpBleedMm ? "_con_sangrado" : "";
     const name = `libro_${n}disenos_${g.paperKey}_${g.zPresetKey}_seed${baseSeed}${bleedSuffix}.pdf`;
@@ -88,9 +96,11 @@ export async function createBook() {
     const bleedNotice = g.opts.kdpBleedMm ? " · ⚠ Al subir a KDP, selecciona «Con sangrado»" : "";
     ui.status.textContent = `✓ PDF listo (${total} páginas). Siguiente: 📝 ficha KDP y 🧾 receta, arriba en la revisión. · ${total} páginas${changed ? ` (${changed} ${changed === 1 ? "diseño cambiado" : "diseños cambiados"})` : ""} · ${name}${bleedNotice}` + kdpWarning(g.marginMm, g.opts.kdpBleedMm, total) +
       (ui.bookTitle?.value?.trim() ? "" : " | ⚠ Sin título: la portadilla dice «Libro para colorear». Escribe el título y vuelve a descargar");
+    return true;
   } catch (err) {
     ui.status.textContent = `✗ No se pudo crear el libro: ${err.message}`;
     console.error("Error al crear libro:", err);
+    return false;
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
@@ -127,8 +137,7 @@ export async function downloadAll() {
   beginCollect();
   let files = [];
   try {
-    await createBook();
-    if (appState.bookReview !== review || !review.done.pdf) return; // cancelado o con error
+    if (!(await createBook()) || appState.bookReview !== review) return; // cancelado o con error
     downloadListing();
     downloadBookRecipe();
     collect(`ficha_bilingue_${review.n}disenos.txt`, bilingualListingText());
@@ -428,8 +437,13 @@ export async function exportMockupsZip() {
   }
   try {
     ui.status.textContent = "Empaquetando mockups 3D y módulos A+...";
-    await exportAplusPackageZip(appState.bookReview, "mockups_y_aplus.zip");
-    ui.status.textContent = "✓ Mockup 3D de libro abierto y 3 módulos A+ descargados en mockups_y_aplus.zip";
+    const review = appState.bookReview;
+    await exportAplusPackageZip(review, "mockups_y_aplus.zip", {
+      title: ui.bookTitle?.value?.trim() || "Libro para colorear",
+      // Libros grandes: el SVG no se guarda, se vuelve a dibujar con su semilla.
+      getSvg: async (p, i) => p.svg || (await regenBookPage(review, i, p, { thumb: false, quality: false })).svg,
+    });
+    ui.status.textContent = "✓ Mockup 3D de libro abierto y 3 módulos A+ en PNG, en mockups_y_aplus.zip";
   } catch (err) {
     ui.status.textContent = `✗ Error exportando mockups: ${err.message}`;
     console.error("Error exportando mockups:", err);

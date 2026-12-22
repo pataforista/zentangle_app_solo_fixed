@@ -45,7 +45,7 @@ import { generateZentangle } from "../generators/zentangle.generator.js";
 import { planSequence, difficultyAt, kdpInsideMarginMm, printSafeOpts } from "../core/bookPlan.js";
 import { pageSeed, spreadFigureFor, singlesBefore } from "../core/bookSeeds.js";
 import { generateSpread, SPREAD_FIGURES } from "../generators/spread.js";
-import { figureForPage, FIGURE_IDS } from "../generators/figure.js";
+import { figureForPage } from "../generators/figure.js";
 import {
   analyzeColorability,
   qualityVerdict,
@@ -70,7 +70,6 @@ import { generateFrontMatter } from "../generators/frontMatter.js";
 import {
   saveCurrentBook,
   loadCurrentBook,
-  clearCurrentBook,
   saveBookToLibrary,
   listLibraryBooks,
   getLibraryBook,
@@ -213,7 +212,7 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
   const footer = lv ? footerSvg(geo, { text: `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
   if (kind === "spread") {
     const nth = plan.units.slice(0, pageIndex).filter((u) => u.kind === "spread").length;
-    const figureName = spreadFigureFor(ZENTANGLE_PRESETS[g.zPresetKey]?.figures, SPREAD_FIGURES, bookSeed, nth);
+    const figureName = spreadFigureFor(g.opts.figures || ZENTANGLE_PRESETS[g.zPresetKey]?.figures, SPREAD_FIGURES, bookSeed, nth);
     const sp = await generateSpread({ paper: g.paper, marginMm: g.marginMm, seed, difficulty, figureName, rasterize: rasterizeSvg });
     const right = appendToSvg(sp.right, footer);
     const url = thumb ? await thumbUrl(sp.wide, g.paper.w * 2, g.paper.h) : null;
@@ -223,10 +222,6 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
   const d = createSvgDoc({ wMm: g.paper.w, hMm: g.paper.h, meta: { seed, generator: "patrones" } });
   const overrides = { ...printSafeOpts(g.opts), seed, ...(difficulty === null ? {} : { difficulty }) };
   if (!isRandomKey(g.zPresetKey) && plan?.units) overrides.figurePage = singlesBefore(plan.units, pageIndex);
-  const filteredFigs = getFilteredFigures();
-  if (filteredFigs.length && filteredFigs.length !== (ZENTANGLE_PRESETS[g.zPresetKey]?.figures || FIGURE_IDS).length) {
-    overrides.figures = filteredFigs;
-  }
   const rerolled = isRandomKey(g.zPresetKey) && g.zPresetKey !== BESTSELLER_KEY && seed !== pageSeed(bookSeed, pageIndex, 0);
   const used = await generateZentangle(d, { seed, presetName: g.zPresetKey, overrides, areaMm: g.inner, pageIndex: rerolled ? null : pageIndex, bookSeed, rasterize: rasterizeSvg });
   const bare = renderSvgToString(d);
@@ -264,7 +259,7 @@ export async function buildBookExtras(review) {
   out.hiddenSolutions = collectHiddenSolutions(review, geo, pageNo);
 
   const usedFigs = new Set(review.pages.map((p) => p.figure).filter(Boolean));
-  const turnSet = ZENTANGLE_PRESETS[g.zPresetKey]?.figures || ZENTANGLE_PRESETS.zen_figure.figures;
+  const turnSet = g.opts.figures || ZENTANGLE_PRESETS[g.zPresetKey]?.figures || ZENTANGLE_PRESETS.zen_figure.figures;
   const freshFigs = turnSet.filter((f) => !usedFigs.has(f));
   for (let k = 0; k < turnPages; k++) {
     const seed = pageSeed(baseSeed, 1000 + k, 0);
@@ -370,11 +365,15 @@ export function updateBookButton() {
     ? `⬇ Descargar libro (PDF · ${appState.bookReview.total} págs)`
     : (appState.bookReview ? "📖 Preparar libro de nuevo (cambiaste ajustes)" : "▶ Preparar libro y revisar páginas");
   ui.btnBook.dataset.mode = fresh ? "download" : "prepare";
+  // Volver al libro desde la vista previa (también en modo rápido).
+  const back = $("btnBackToBook");
+  if (back) back.hidden = !fresh;
 }
 
 export function showBookReview() {
   const bookReview = appState.bookReview;
   if (!bookReview) return;
+  appState.renderToken++; // un render() a medias ya no pinta encima de la revisión
   ui.previewPanel?.classList.add("gallery-active");
   const wrap = document.createElement("div");
   wrap.className = "book-review";
@@ -431,6 +430,7 @@ export function showBookReview() {
     }
     $("btnBilingualListing")?.click();
   });
+  addPubBtn("← Vista previa", "Vuelve al dibujo suelto; el libro sigue listo en «📖 Volver al libro»", () => document.dispatchEvent(new CustomEvent("zt:preview")));
   titleBox.append(pubBar);
 
   head.append(titleBox, actions);
@@ -444,7 +444,7 @@ export function showBookReview() {
     const img = document.createElement("img");
     img.src = bookReview.extraUrls[k];
     img.alt = x.label;
-    img.addEventListener("click", () => tile.classList.toggle("zoomed"));
+    asButton(img, () => tile.classList.toggle("zoomed"));
     const cap = document.createElement("figcaption");
     const label = document.createElement("span");
     label.className = "gallery-label";
@@ -457,6 +457,18 @@ export function showBookReview() {
   ui.previewInner.replaceChildren(wrap);
   updateQualitySummary();
   updateNextSteps();
+}
+
+// Una imagen que se pulsa también debe funcionar con el teclado.
+function asButton(img, onActivate) {
+  img.tabIndex = 0;
+  img.setAttribute("role", "button");
+  img.addEventListener("click", onActivate);
+  img.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    onActivate();
+  });
 }
 
 export function updateNextSteps() {
@@ -531,8 +543,12 @@ export function updateQualitySummary() {
 export async function fixFlaggedPages() {
   if (!appState.bookReview || appState.bookJob) return;
   const review = appState.bookReview;
-  const flagged = flaggedPages(review);
-  if (!flagged.length) return;
+  // Las fijadas no se tocan: el usuario las eligió. Se cambian o aceptan a mano.
+  const flagged = flaggedPages(review).filter((i) => !review.pages[i].pinned);
+  if (!flagged.length) {
+    if (flaggedPages(review).length) ui.status.textContent = "Las páginas marcadas están fijadas (📌): cámbialas con ↻ o pulsa «✓ Aceptar»";
+    return;
+  }
   const job = (appState.bookJob = { cancelled: false });
   const others = busyButtons().filter((b) => b && b !== ui.btnBook);
   others.forEach((b) => (b.disabled = true));
@@ -545,7 +561,7 @@ export async function fixFlaggedPages() {
       const tile = document.querySelector(`.book-tile[data-index="${i}"]`);
       tile?.classList.add("busy");
       ui.status.textContent = `Arreglando la página ${i + 1} (${done + 1} de ${flagged.length})…`;
-      const old = review.pages[i];
+      const old = review.pages[i], slot = slotOf(old, i);
       let best = old, tries = old.tries || 0;
       const score = (p) => qualityScore(p.quality, p.quality.maxBad);
       // Hasta 6 semillas nuevas: con 3 quedaban páginas marcadas que una
@@ -553,7 +569,7 @@ export async function fixFlaggedPages() {
       // receta reproduce el libro exacto.
       for (let a = 0; a < 6 && !best.quality.ok && !job.cancelled; a++) {
         tries++;
-        const cand = await makeBookPage(review.g, pageSeed(review.baseSeed, i, tries), i, review.baseSeed, review);
+        const cand = await makeBookPage(review.g, pageSeed(review.baseSeed, slot, tries), slot, review.baseSeed, review);
         cand.tries = tries;
         if (score(cand) < score(best)) {
           if (best !== old) URL.revokeObjectURL(best.url);
@@ -568,6 +584,7 @@ export async function fixFlaggedPages() {
         break;
       }
       if (best !== old) {
+        best.history = historyWith(old, i);
         keepOrDropSvg(review, best, svgSize(old));
         review.pages[i] = best;
         URL.revokeObjectURL(old.url);
@@ -578,6 +595,7 @@ export async function fixFlaggedPages() {
       if (tile) tile.replaceWith(fresh);
       fresh.querySelector(".tile-redo").disabled = true;
     }
+    await saveCurrentBook(review); // sin esto, al recargar volvían las páginas sin arreglar
     const left = flaggedPages(review).length;
     ui.status.textContent = `✓ ${fixed} de ${flagged.length} páginas arregladas` + (left ? ` · ${left} siguen marcadas: ábrelas para ver las zonas en rojo y cámbialas con ↻ o pulsa «✓ Aceptar»` : "");
   } catch (err) {
@@ -612,6 +630,8 @@ export function bookRecipe(review) {
     blankBacks: blank,
     flags,
     baseSeed,
+    title: ui.bookTitle?.value?.trim() || null,
+    author: ui.bookAuthor?.value?.trim() || null,
     totalPages: total,
     pages: pages.map((p, i) => ({
       design: i + 1,
@@ -648,6 +668,12 @@ export function downloadBookRecipe() {
 
 export function restoreOptsToUI(opts) {
   if (!opts) return;
+  // Figuras desmarcadas: la lista del libro manda sobre la del navegador.
+  const all = ZENTANGLE_PRESETS[ui.zPreset.value]?.figures;
+  if (all && Array.isArray(opts.figures)) {
+    all.forEach((f) => (opts.figures.includes(f) ? appState.excludedFigures.delete(f) : appState.excludedFigures.add(f)));
+    renderFigureSelector();
+  }
   const set = (el, v) => { if (el && v !== undefined && v !== null) el.value = String(v); };
   const setBool = (el, v) => { if (el && v !== undefined) el.value = v ? "1" : "0"; };
   set(ui.cellCount, opts.cellCount);
@@ -687,27 +713,41 @@ export function loadBookRecipe() {
 }
 
 export async function handleRecipeFile(file) {
-  if (!file) return;
+  if (!file || jobRunning()) return;
   try {
     const text = await file.text();
-    const recipe = JSON.parse(text);
-    const problem = recipeProblem(recipe);
-    if (problem) {
-      ui.status.textContent = `✗ ${problem}`;
-      return;
-    }
-    if (recipe.kind === "plan") {
-      // Receta de partida (lote): fija estilo, papel y semilla y prepara el libro.
-      if (!applyRecipeSettings(recipe)) return;
-      ui.status.textContent = `Receta de partida: preparando ${recipe.designs} diseños con el código ${recipe.baseSeed}…`;
-      await onBookButton();
-      return;
-    }
-    await restoreBookFromRecipe(recipe);
+    let recipe;
+    try { recipe = JSON.parse(text); } catch { throw new Error("el archivo no es un JSON válido"); }
+    await openRecipe(recipe);
   } catch (err) {
     ui.status.textContent = `✗ No se pudo cargar la receta: ${err.message}`;
     console.error("Error al cargar receta:", err);
   }
+}
+
+// Con un trabajo en marcha no se abre otro libro: los dos se mezclaban.
+function jobRunning() {
+  if (!appState.bookJob) return false;
+  ui.status.textContent = "⏳ Espera a que termine el libro en curso (o cancélalo) antes de abrir otro";
+  return true;
+}
+
+// Abre una receta de libro o de partida, venga de un archivo o de «Mis libros».
+export async function openRecipe(recipe) {
+  if (jobRunning()) return;
+  const problem = recipeProblem(recipe);
+  if (problem) {
+    ui.status.textContent = `✗ ${problem}`;
+    return;
+  }
+  if (recipe.kind === "plan") {
+    // Receta de partida (lote o volumen 2): fija los ajustes y prepara el libro.
+    if (!applyRecipeSettings(recipe)) return;
+    ui.status.textContent = `Receta de partida: preparando ${recipe.designs} diseños con el código ${recipe.baseSeed}…`;
+    if (await prepareBook()) await autoFixIfNeeded();
+    return;
+  }
+  await restoreBookFromRecipe(recipe);
 }
 
 // Pasa a la interfaz los ajustes de una receta (papel, estilo, opciones del
@@ -735,19 +775,15 @@ export function applyRecipeSettings(recipe) {
   applyPresetToUI(recipe.style, { force: true });
   restoreOptsToUI(recipe.opts);
 
-  const styleIds = [
-    "cellCount", "minCellSizeMm", "cellBorderWidthMm", "patternStrokeMm",
-    "minGapMm", "whiteSpaceMm", "sketchy", "maxPatternPassesPerCell", "patternSkipProb",
-    "rotatePatterns", "rotationSet", "innerOrganicBorderEnabled", "innerOrganicBorderInsetMm",
-    "innerOrganicJitterMm", "innerOrganicRoundMm", "patternFamily", "focalStrength",
-    "rotationJitterDeg"
-  ];
-  // Solo las recetas de libro llevan ajustes finos; la de partida usa los del estilo.
-  if (recipe.opts) styleIds.forEach((id) => appState.touched.add(id));
+  // Los ajustes de la receta son de este libro, no gustos del usuario: si se
+  // marcaran como «tocados», el siguiente tipo de libro los heredaría. En las
+  // mezclas el trazo a mano solo cuenta si está marcado.
+  appState.touched.clear();
+  if (isRandomKey(recipe.style) && recipe.opts?.sketchy !== undefined) appState.touched.add("sketchy");
   if (recipe.title && ui.bookTitle) {
     ui.bookTitle.value = recipe.title;
-    ui.bookTitle.dataset.auto = recipe.title;
   }
+  if (recipe.author && ui.bookAuthor) ui.bookAuthor.value = recipe.author;
 
   appState.stylePicker?.sync();
   showCurrentStyle();
@@ -773,8 +809,8 @@ export async function restoreBookFromRecipe(recipe) {
   }
   const baseSeed = recipe.baseSeed >>> 0;
 
-  freeBookReview();
   const job = (appState.bookJob = { cancelled: false });
+  const others = lockButtons();
   const review = {
     key,
     g,
@@ -816,8 +852,10 @@ export async function restoreBookFromRecipe(recipe) {
     review.extras = await buildBookExtras(review);
     review.extraUrls = extrasList(review.extras).map((x) => URL.createObjectURL(new Blob([x.svg], { type: "image/svg+xml" })));
     review.total = bookSequence(review, review.extras).length;
+    freeBookReview(); // el libro anterior se conserva hasta que el nuevo está listo
     appState.bookReview = review;
     showBookReview();
+    await saveCurrentBook(review);
     const nFlag = flaggedPages(review).length;
     ui.status.textContent = `✓ Receta cargada: ${review.n} diseños (${review.total} páginas) restaurados` + (nFlag ? ` · ${nFlag} marcada${nFlag > 1 ? "s" : ""} por calidad: arréglalas, cámbialas o acéptalas antes del PDF` : " · puedes descargar el PDF directamente");
   } catch (err) {
@@ -827,6 +865,7 @@ export async function restoreBookFromRecipe(recipe) {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
+    others.forEach((b) => (b.disabled = false));
     updateBookButton();
     updateQualitySummary();
   }
@@ -843,7 +882,8 @@ export function bookTile(i) {
   img.src = page.url;
   img.alt = `Diseño ${i + 1}`;
   img.title = "Ver a tamaño real";
-  img.addEventListener("click", () => openViewer(i));
+  img.setAttribute("aria-label", `Ver el diseño ${i + 1} a tamaño real`);
+  asButton(img, () => openViewer(i));
   const cap = document.createElement("figcaption");
   const label = document.createElement("span");
   label.className = "gallery-label";
@@ -907,25 +947,41 @@ export function bookTile(i) {
   return tile;
 }
 
+// Versiones anteriores de una página (hasta 5) más la actual, para «← Deshacer».
+const historyWith = (old, i) => [
+  ...(old.history || []),
+  { seed: old.seed, slot: slotOf(old, i), tries: old.tries || 0, presetName: old.presetName, figure: old.figure, quality: old.quality, accepted: !!old.accepted },
+].slice(-5);
+
+// El reemplazo conserva el puesto con que se generó la página (slot): estilo,
+// figura y nivel dependen de él. Con la posición visible, en cuanto el modo
+// escaparate movía páginas, ↻ cambiaba también el estilo y repetía figuras vecinas.
+// Con la página a medio generar se bloquean todos sus botones: «Deshacer» y
+// «Fijar» seguían activos y una segunda pulsación rápida se perdía.
+const tileBusy = (tile, on) => {
+  if (!tile) return;
+  tile.classList.toggle("busy", on);
+  tile.querySelectorAll(".tile-btns button").forEach((b) => (b.disabled = on));
+};
+
 export async function replaceBookPage(i, tile) {
   if (!appState.bookReview || appState.bookJob) return;
   const review = appState.bookReview;
   const old = review.pages[i];
   const btn = tile.querySelector(".tile-redo");
-  btn.disabled = true;
   btn.textContent = "Generando…";
-  tile.classList.add("busy");
+  tileBusy(tile, true);
   try {
     const tries = (old.tries || 0) + 1;
-    const page = await makeBookPage(review.g, pageSeed(review.baseSeed, i, tries), i, review.baseSeed, review);
+    const slot = slotOf(old, i);
+    const page = await makeBookPage(review.g, pageSeed(review.baseSeed, slot, tries), slot, review.baseSeed, review);
     if (appState.bookReview !== review) {
       URL.revokeObjectURL(page.url);
       return;
     }
     page.tries = tries;
-    if (!page.history) page.history = [];
-    page.history.push({ seed: old.seed, slot: slotOf(old, i), tries: old.tries || 0, presetName: old.presetName, figure: old.figure, quality: old.quality });
-    if (page.history.length > 5) page.history.shift();
+    page.history = historyWith(old, i);
+    page.pinned = !!old.pinned;
     keepOrDropSvg(review, page, svgSize(old));
     review.pages[i] = page;
     URL.revokeObjectURL(old.url);
@@ -935,9 +991,8 @@ export async function replaceBookPage(i, tile) {
     const q = page.quality;
     ui.status.textContent = `✓ Diseño ${i + 1} reemplazado` + (q && !q.ok ? ` · sigue marcado: ${q.reasons.join(" · ")}` : "");
   } catch (err) {
-    btn.disabled = false;
     btn.textContent = "↻ Cambiar";
-    tile.classList.remove("busy");
+    tileBusy(tile, false);
     ui.status.textContent = `✗ No se pudo reemplazar el diseño ${i + 1}: ${err.message}`;
   }
 }
@@ -951,20 +1006,18 @@ export async function undoBookPage(i, tile) {
     return;
   }
   const btn = tile?.querySelector(".tile-redo");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Deshaciendo…";
-  }
-  if (tile) tile.classList.add("busy");
+  if (btn) btn.textContent = "Deshaciendo…";
+  tileBusy(tile, true);
   try {
-    const prev = page.history.pop();
+    const prev = page.history[page.history.length - 1];
     const restored = await regenBookPage(review, i, prev);
     if (appState.bookReview !== review) {
       URL.revokeObjectURL(restored.url);
       return;
     }
     restored.tries = prev.tries;
-    restored.history = page.history;
+    restored.history = page.history.slice(0, -1);
+    restored.accepted = !!prev.accepted;
     restored.pinned = page.pinned;
     keepOrDropSvg(review, restored, svgSize(page));
     review.pages[i] = restored;
@@ -976,11 +1029,8 @@ export async function undoBookPage(i, tile) {
     saveCurrentBook(review);
     ui.status.textContent = `✓ Diseño ${i + 1} restaurado a la versión anterior`;
   } catch (err) {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "↻ Cambiar";
-    }
-    if (tile) tile.classList.remove("busy");
+    if (btn) btn.textContent = "↻ Cambiar";
+    tileBusy(tile, false);
     ui.status.textContent = `✗ No se pudo deshacer el diseño ${i + 1}: ${err.message}`;
   }
 }
@@ -1004,9 +1054,9 @@ export function pageShowcaseScore(page) {
 export function applyShowcaseOrder(review) {
   if (!review?.pages?.length) return;
   if (!$("showcaseMode")?.checked) return;
-  const progressive = !!$("bookProgressive")?.checked;
+  const progressive = !!review.flags?.progressive;
   // Las dobles páginas no se mueven: la secuencia del PDF las espera en su sitio.
-  const order = showcaseOrder(review.pages.map((page) => ({ score: pageShowcaseScore(page), pinned: !!page.pinned || page.kind === "spread" })), { count: 4, windowFraction: progressive ? 1 / 3 : 1 });
+  const order = showcaseOrder(review.pages.map((page) => ({ score: pageShowcaseScore(page), pinned: !!page.pinned || page.kind === "spread" })), { count: progressive ? Math.min(4, Math.ceil(review.pages.length / 3)) : 4, windowFraction: progressive ? 1 / 3 : 1 });
   review.pages = order.map((i) => review.pages[i]);
 }
 
@@ -1030,20 +1080,27 @@ export async function distinctBookPage(g, i, baseSeed, review) {
   return best;
 }
 
+// Bloquea los botones que chocan con un trabajo de libro; devuelve la lista.
+function lockButtons() {
+  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
+  others.forEach((b) => (b.disabled = true));
+  return others;
+}
+
+// Prepara el libro con los ajustes actuales. true = quedó listo para revisar;
+// false = cancelado o con error (y el libro anterior, si había, sigue ahí).
 export async function prepareBook() {
   const plan = bookPlan();
   const { n, blank } = plan;
   const g = pageGeometry();
   const baseSeed = g.opts.seed >>> 0;
   const job = (appState.bookJob = { cancelled: false });
-  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
-  others.forEach((b) => (b.disabled = true));
+  const others = lockButtons();
 
   const oldPinned = appState.bookReview
     ? appState.bookReview.pages.map((p, idx) => ({ ...p, _origIndex: idx })).filter((p) => p.pinned)
     : [];
 
-  freeBookReview();
   const review = {
     key: bookKey(g, plan),
     g,
@@ -1067,7 +1124,7 @@ export async function prepareBook() {
       if (job.cancelled) {
         review.pages.forEach((p) => URL.revokeObjectURL(p.url));
         ui.status.textContent = "Preparación cancelada";
-        return;
+        return false;
       }
       const pinned = oldPinned.find((p) => p._origIndex === i);
       if (pinned) {
@@ -1094,10 +1151,12 @@ export async function prepareBook() {
     review.extras = await buildBookExtras(review);
     review.extraUrls = extrasList(review.extras).map((x) => URL.createObjectURL(new Blob([x.svg], { type: "image/svg+xml" })));
     review.total = bookSequence(review, review.extras).length;
+    freeBookReview(); // el libro anterior se conserva hasta que el nuevo está listo
     appState.bookReview = review;
     showBookReview();
-    await clearCurrentBook();
     await saveCurrentBook(review);
+    const cont = $("btnContinueBook");
+    if (cont) cont.hidden = true; // «último libro» ya es este
     const nFlag = flaggedPages(review).length;
     const nPinned = oldPinned.length;
     const showcaseEnabled = $("showcaseMode")?.checked;
@@ -1105,10 +1164,12 @@ export async function prepareBook() {
     const figCheck = verifyNoExcludedFigures(review);
     const figWarn = !figCheck.ok ? ` · ⚠ ${figCheck.violations.length} figura${figCheck.violations.length > 1 ? "s" : ""} excluida${figCheck.violations.length > 1 ? "s" : ""} encontrada${figCheck.violations.length > 1 ? "s" : ""}` : "";
     ui.status.textContent = `✓ ${n} diseños listos (${review.total} páginas)` + (nPinned ? ` · ${nPinned} fijad${nPinned === 1 ? "a" : "as"}` : "") + (nFlag ? ` · ${nFlag} marcada${nFlag > 1 ? "s" : ""} por calidad: pulsa «🛠 Arreglar»` : " · todas pasan el control de calidad") + showcaseMsg + figWarn + " · luego descarga el PDF";
+    return true;
   } catch (err) {
     review.pages.forEach((p) => URL.revokeObjectURL(p.url));
     ui.status.textContent = `✗ No se pudo preparar el libro: ${err.message}`;
     console.error("Error al preparar libro:", err);
+    return false;
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
@@ -1125,30 +1186,32 @@ export async function onBookButton() {
     return;
   }
   if (reviewIsFresh()) return createBook();
-  await prepareBook();
+  if (await prepareBook()) await autoFixIfNeeded();
+}
+
+async function autoFixIfNeeded() {
   if (ui.bookAutoFix?.checked && appState.bookReview && flaggedPages(appState.bookReview).length) {
     await fixFlaggedPages();
   }
-}
-
-export function getFilteredFigures() {
-  const preset = ZENTANGLE_PRESETS[ui.zPreset.value];
-  const allFigs = preset?.figures || FIGURE_IDS;
-  return allFigs.filter((f) => !appState.excludedFigures.has(f));
 }
 
 export function renderFigureSelector() {
   const container = $("figureSelector");
   if (!container) return;
   const preset = ZENTANGLE_PRESETS[ui.zPreset.value];
-  const allFigs = preset?.figures || FIGURE_IDS;
-  if (!allFigs || allFigs.length === 0 || !preset?.figures) {
+  const allFigs = preset?.figures;
+  // Páginas de patrones (flujo, mandala): no dibujan figuras.
+  if (!preset?.figures?.length || preset.flowPage) {
     container.hidden = true;
+    updateFigureSummary();
     return;
   }
   container.hidden = false;
   container.innerHTML = "";
+  container.setAttribute("role", "group");
+  container.setAttribute("aria-labelledby", "figureSelectorTitle");
   const title = document.createElement("p");
+  title.id = "figureSelectorTitle";
   title.className = "hint";
   title.style.margin = "0 0 8px";
   title.textContent = "Figuras del libro (desmarca las que no quieras):";
@@ -1165,11 +1228,20 @@ export function renderFigureSelector() {
     cb.addEventListener("change", () => {
       if (cb.checked) appState.excludedFigures.delete(figId);
       else appState.excludedFigures.add(figId);
+      if (allFigs.every((f) => appState.excludedFigures.has(f))) {
+        appState.excludedFigures.delete(figId);
+        cb.checked = true;
+        ui.status.textContent = "⚠ Deja al menos una figura marcada";
+        return;
+      }
       saveSettings();
       updateFigureSummary();
+      updateBookSummary(); // un libro ya preparado con otras figuras deja de estar al día
+      document.dispatchEvent(new CustomEvent("zt:preview"));
     });
     const span = document.createElement("span");
-    span.textContent = figId;
+    const name = figureNameEs(figId);
+    span.textContent = name.charAt(0).toUpperCase() + name.slice(1);
     label.append(cb, span);
     grid.append(label);
   });
@@ -1181,7 +1253,7 @@ export function updateFigureSummary() {
   const el = $("figureSummary");
   if (!el) return;
   const preset = ZENTANGLE_PRESETS[ui.zPreset.value];
-  const allFigs = preset?.figures || [];
+  const allFigs = preset?.flowPage ? [] : preset?.figures || [];
   if (!allFigs.length) {
     el.textContent = "";
     return;
@@ -1193,7 +1265,8 @@ export function updateFigureSummary() {
 }
 
 export function verifyNoExcludedFigures(review) {
-  if (!appState.excludedFigures.size) return { ok: true, violations: [] };
+  const allowed = review.g?.opts?.figures;
+  if (!allowed || !appState.excludedFigures.size) return { ok: true, violations: [] };
   const violations = [];
   review.pages.forEach((page, i) => {
     if (page.figure && appState.excludedFigures.has(page.figure)) {
@@ -1221,32 +1294,28 @@ export async function showLibrary() {
       return;
     }
     list.innerHTML = "";
-    const table = document.createElement("table");
-    table.className = "library-table";
-    table.innerHTML = "<thead><tr><th>Nombre</th><th>Tipo</th><th>Fecha</th><th>Estado</th><th>ASIN</th><th>Acciones</th></tr></thead>";
-    const tbody = document.createElement("tbody");
+    // Fichas, no tabla: con seis columnas en un panel de 380 px los botones de
+    // abrir, renombrar y borrar quedaban fuera de la vista.
+    const ul = document.createElement("ul");
+    ul.className = "library-list";
     books.forEach((book) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${escapeHtml(book.name)}</td>
-        <td>${escapeHtml(book.type)}</td>
-        <td>${new Date(book.date).toLocaleDateString("es")}</td>
-        <td><select class="lib-state" data-id="${book.id}">
-          <option value="draft"${book.state === "draft" ? " selected" : ""}>Borrador</option>
-          <option value="reviewed"${book.state === "reviewed" ? " selected" : ""}>Revisado</option>
-          <option value="published"${book.state === "published" ? " selected" : ""}>Publicado</option>
-        </select></td>
-        <td><input class="lib-asin" data-id="${book.id}" value="${escapeHtml(book.asin || "")}" placeholder="B0..." maxlength="10" /></td>
-        <td class="lib-actions">
-          <button class="btn btn-secondary lib-load" data-id="${book.id}" title="Cargar este libro">📂</button>
-          <button class="btn btn-secondary lib-dup" data-id="${book.id}" title="Duplicar (volumen 2)">📋</button>
-          <button class="btn btn-secondary lib-rename" data-id="${book.id}" title="Renombrar">✏️</button>
-          <button class="btn btn-secondary lib-del" data-id="${book.id}" title="Eliminar">🗑</button>
-        </td>`;
-      tbody.append(tr);
+      const li = document.createElement("li");
+      const name = escapeHtml(book.name), id = escapeHtml(book.id);
+      li.innerHTML = `
+        <strong class="lib-name">${name}</strong>
+        <span class="lib-meta">${escapeHtml(styleLabel(book.type))} · ${book.recipe?.designs || "?"} diseños · ${new Date(book.date).toLocaleDateString("es")}</span>
+        <div class="lib-fields">
+          <label>Estado <select class="lib-state" data-id="${id}">
+            ${[["draft", "Borrador"], ["reviewed", "Revisado"], ["published", "Publicado"]].map(([v, t]) => `<option value="${v}"${book.state === v ? " selected" : ""}>${t}</option>`).join("")}
+          </select></label>
+          <label title="Código del libro en Amazon, cuando esté publicado">ASIN <input class="lib-asin" data-id="${id}" value="${escapeHtml(book.asin || "")}" placeholder="B0…" maxlength="10" /></label>
+        </div>
+        <div class="lib-actions">
+          ${[["load", "📂 Abrir", "Abrir"], ["dup", "📋 Volumen 2", "Copiar con dibujos nuevos"], ["rename", "✏️", "Renombrar"], ["del", "🗑", "Eliminar"]].map(([c, t, l]) => `<button type="button" class="btn btn-secondary lib-${c}" data-id="${id}" title="${l}" aria-label="${l}: ${name}">${t}</button>`).join("")}
+        </div>`;
+      ul.append(li);
     });
-    table.append(tbody);
-    list.append(table);
+    list.append(ul);
     list.querySelectorAll(".lib-state").forEach((sel) => sel.addEventListener("change", async (e) => {
       await updateLibraryBookState(e.target.dataset.id, { state: e.target.value });
     }));
@@ -1255,12 +1324,12 @@ export async function showLibrary() {
     }));
     list.querySelectorAll(".lib-load").forEach((btn) => btn.addEventListener("click", async (e) => {
       const book = await getLibraryBook(e.target.dataset.id);
-      if (book?.recipe) await restoreBookFromRecipe(book.recipe);
+      if (book?.recipe) await openRecipe(book.recipe);
     }));
     list.querySelectorAll(".lib-dup").forEach((btn) => btn.addEventListener("click", async (e) => {
       await duplicateLibraryBook(e.target.dataset.id);
       showLibrary();
-      ui.status.textContent = "✓ Libro duplicado (volumen 2 con semilla nueva)";
+      ui.status.textContent = "✓ Libro duplicado con código nuevo: pulsa «📂 Abrir» y se preparan dibujos distintos";
     }));
     list.querySelectorAll(".lib-rename").forEach((btn) => btn.addEventListener("click", async (e) => {
       const book = await getLibraryBook(e.target.dataset.id);
@@ -1277,7 +1346,7 @@ export async function showLibrary() {
       }
     }));
   } catch (err) {
-    list.innerHTML = `<p class="hint warn">Error al cargar la biblioteca: ${err.message}</p>`;
+    list.innerHTML = `<p class="hint warn">Error al cargar la biblioteca: ${escapeHtml(err.message)}</p>`;
   }
 }
 
@@ -1288,9 +1357,13 @@ export async function saveCurrentBookToLibrary() {
   }
   const name = prompt("Nombre del libro:", ui.bookTitle?.value?.trim() || `Libro ${appState.bookReview.n} diseños`);
   if (!name) return;
-  const recipe = bookRecipe(appState.bookReview);
-  await saveBookToLibrary({ name, state: "reviewed", recipe });
-  ui.status.textContent = `✓ Libro «${name}» guardado en la biblioteca`;
+  try {
+    await saveBookToLibrary({ name, state: "reviewed", recipe: bookRecipe(appState.bookReview) });
+    ui.status.textContent = `✓ Libro «${name}» guardado en «📚 Mis libros»`;
+    if ($("libraryPanel")?.hidden === false) showLibrary();
+  } catch (err) {
+    ui.status.textContent = `✗ No se pudo guardar el libro en este navegador: ${err.message}`;
+  }
 }
 
 export async function tryRestoreAutosavedBook() {
@@ -1302,7 +1375,6 @@ export async function tryRestoreAutosavedBook() {
     if (btn) {
       btn.hidden = false;
       btn.textContent = `📖 Continuar último libro (${saved.n} diseños, ${saved.savedAt ? new Date(saved.savedAt).toLocaleString("es") : ""})`;
-      btn.onclick = () => restoreAutosavedBook(saved);
     }
     return false;
   }
@@ -1311,7 +1383,7 @@ export async function tryRestoreAutosavedBook() {
 }
 
 export async function restoreAutosavedBook(saved) {
-  if (!saved || !saved.pages?.length) return;
+  if (!saved || !saved.pages?.length || jobRunning()) return;
   if (saved.g.paperKey) ui.paper.value = saved.g.paperKey;
   ui.marginMm.value = String(saved.g.marginMm);
   if (ui.zPreset.querySelector(`option[value="${saved.g.zPresetKey}"]`) || isRandomKey(saved.g.zPresetKey)) {
@@ -1325,6 +1397,8 @@ export async function restoreAutosavedBook(saved) {
   if (ui.bookTurn) ui.bookTurn.checked = !!saved.flags?.turn;
   ui.seed.value = String(saved.baseSeed);
   syncListingTheme();
+  appState.touched.clear();
+  if (isRandomKey(saved.g.zPresetKey) && saved.g.opts?.sketchy !== undefined) appState.touched.add("sketchy");
   applyPresetToUI(saved.g.zPresetKey, { force: true });
   restoreOptsToUI(saved.g.opts);
   appState.stylePicker?.sync();
@@ -1333,8 +1407,8 @@ export async function restoreAutosavedBook(saved) {
 
   const plan = bookPlan();
   const g = pageGeometry();
-  freeBookReview();
   const job = (appState.bookJob = { cancelled: false });
+  const others = lockButtons();
   const review = {
     key: bookKey(g, plan),
     g,
@@ -1357,6 +1431,9 @@ export async function restoreAutosavedBook(saved) {
     for (let i = 0; i < saved.pages.length; i++) {
       if (job.cancelled) {
         review.pages.forEach((p) => URL.revokeObjectURL(p.url));
+        ui.status.textContent = "Restauración cancelada";
+        const again = $("btnContinueBook");
+        if (again) again.hidden = false;
         return;
       }
       const sp = saved.pages[i];
@@ -1375,6 +1452,7 @@ export async function restoreAutosavedBook(saved) {
     review.extras = await buildBookExtras(review);
     review.extraUrls = extrasList(review.extras).map((x) => URL.createObjectURL(new Blob([x.svg], { type: "image/svg+xml" })));
     review.total = bookSequence(review, review.extras).length;
+    freeBookReview(); // el libro anterior se conserva hasta que el nuevo está listo
     appState.bookReview = review;
     showBookReview();
     const nFlag = flaggedPages(review).length;
@@ -1389,6 +1467,7 @@ export async function restoreAutosavedBook(saved) {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
+    others.forEach((b) => (b.disabled = false));
     updateBookButton();
     updateQualitySummary();
   }

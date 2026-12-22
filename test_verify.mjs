@@ -1496,6 +1496,52 @@ async function runTests() {
       console.log("✓ Regalías iguales a la fórmula de KDP en 4 casos calculados a mano; color sin cifras inventadas; versión del motor única.");
     }
 
+    // -------------------------------------------------------------
+    // Prueba 25: Libro abierto, páginas anidadas, sangrado y recorte al marco
+    // -------------------------------------------------------------
+    {
+      console.log("\nPrueba 25: Libro abierto, SVG anidados, PDF con sangrado y figuras dentro del marco...");
+      const { openBookPairs, openBookSpread } = await import("./js/generators/openBookView.js");
+      const { nestSvg } = await import("./js/core/svgNest.js");
+      // La página 1 va sola a la derecha: 2-3, 4-5… se ven juntas, como en el libro impreso.
+      assert.deepStrictEqual(openBookPairs(["p1", "p2", "p3", "p4"]), [[null, "p1"], ["p2", "p3"], ["p4", null]], "ERROR: pliegos mal emparejados.");
+      assert.deepStrictEqual(openBookPairs(["p1", null, "p3"]), [[null, "p1"], [null, "p3"]], "ERROR: una hoja en blanco descoloca los pliegos.");
+      // Anidar conserva el viewBox (mitad derecha de una doble página) y separa los id.
+      const pg = (x) => `<svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm" viewBox="${x} 0 10 10"><defs><clipPath id="c1"><rect width="5" height="5"/></clipPath></defs><g clip-path="url(#c1)"><path d="M0 0"/></g></svg>`;
+      const nested = nestSvg(pg(10), { x: 20, w: 10, h: 10, prefix: "R" });
+      assert.ok(nested.includes('viewBox="10 0 10 10"') && nested.includes('id="R-c1"') && nested.includes("url(#R-c1)"), "ERROR: nestSvg pierde el viewBox o no separa los id.");
+      const spreadIds = [...openBookSpread(pg(0), pg(10), { w: 10, h: 10 }).matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+      assert.strictEqual(new Set(spreadIds).size, spreadIds.length, "ERROR: el pliego repite id de recorte.");
+      // PDF con sangrado: +0.125" de ancho (sin sangrado en el lomo) y +0.25" de alto.
+      {
+        const { buildBookPdf } = await import("./js/core/export.js");
+        const sizes = [];
+        const prevWindow = globalThis.window;
+        globalThis.window = { jspdf: { jsPDF: class { constructor(o) { sizes.push(o.format); } setProperties() {} addPage(f) { sizes.push(f); } } } };
+        try {
+          await buildBookPdf({ widthMm: 215.9, heightMm: 279.4, sequence: [null, null], getEntrySvg: async () => "", bleedMm: 3.175 });
+        } finally { if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow; }
+        assert.strictEqual(sizes.length, 2, "ERROR: el PDF de prueba debía tener 2 páginas.");
+        for (const [w, h] of sizes) assert.ok(Math.abs(w / 25.4 - 8.625) < 1e-6 && Math.abs(h / 25.4 - 11.25) < 1e-6, `ERROR: PDF con sangrado de ${w / 25.4}×${h / 25.4} in (KDP pide 8.625×11.25).`);
+      }
+      // Los bigotes del koi no forman parte de la silueta: si pasan del marco, se recortan.
+      {
+        const { generateZenFigure } = await import("./js/generators/figure.js");
+        let clipped = 0;
+        for (let k = 0; k < 12; k++) {
+          const d = { body: [], defs: [] };
+          await generateZenFigure(d, { seed: 5000 + k * 77, areaMm: { x: 12, y: 12, w: 184, h: 248 }, figureName: "koi", figureLayout: "center", figureBackground: "none", hiddenFigures: false });
+          const g = d.body.find((x) => x.includes('data-figure="koi"'));
+          const top = Math.min(...[...g.matchAll(/<path d="([^"]+)" fill="none"/g)].slice(-1).flatMap((m) => [...m[1].matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((q) => +q[1])));
+          const isClipped = /data-sil-d="[^"]*"><g clip-path=/.test(g);
+          if (isClipped) clipped++;
+          assert.ok(top >= 12 || isClipped, `ERROR: los bigotes del koi @${k} salen del marco (y = ${top}).`);
+        }
+        assert.ok(clipped > 0, "ERROR: la muestra ya no contiene ningún koi que toque el marco: elige otras semillas.");
+      }
+      console.log("✓ Pliegos como en el libro impreso, id sin choques, medidas de sangrado de KDP y nada fuera del marco.");
+    }
+
     console.log("\n==============================================");
     console.log("🎉 TODAS LAS PRUEBAS PASARON EXITOSAMENTE! 🎉");
     console.log("==============================================");

@@ -201,7 +201,10 @@ export async function updateLibraryBookState(id, { state, asin }) {
 export async function duplicateLibraryBook(id) {
   const original = await getLibraryBook(id);
   if (!original) throw new Error("Libro no encontrado");
-  const newRecipe = { ...original.recipe };
+  // Receta de partida (sin páginas): con las semillas de página del original,
+  // la «copia con semilla nueva» se abría con los mismos dibujos.
+  const { pages, totalPages, ...base } = original.recipe;
+  const newRecipe = { ...base, kind: "plan" };
   // Semilla nueva: el volumen 2 tiene diseños distintos.
   newRecipe.baseSeed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
   newRecipe.createdAt = new Date().toISOString();

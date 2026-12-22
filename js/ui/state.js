@@ -136,10 +136,10 @@ export const appState = {
   bookReview: null,
   bookJob: null,
   excludedFigures: new Set(),
-  pinnedPages: new Set(),
-  pageHistory: new Map(),
+  renderToken: 0, // el último render() que empezó es el único que pinta
   touched: new Set(),
   stylePicker: null,
+  previewFigure: null, // silueta importada que se enseña en la vista previa
 };
 
 export const busyButtons = () => [
@@ -150,7 +150,9 @@ export const busyButtons = () => [
   ui.btnDownloadSVG,
   ui.btnDownloadPNG,
   ui.btnDownloadPDF,
-  ui.btnDownloadJSON
+  ui.btnDownloadJSON,
+  $("btnLoadRecipe"),
+  $("btnContinueBook")
 ];
 
 export async function withBusy(fn) {
@@ -212,6 +214,22 @@ export const styleLabel = (key) => (ui.zPreset?.querySelector(`option[value="${k
 
 export const needsWideMargin = (key) => key === "commercial_print" || key === "bold_easy" || isRandomKey(key);
 
+// Figuras del estilo sin las que el usuario desmarcó. null = el estilo no tiene
+// lista propia (mezclas y aleatorios) y las exclusiones no aplican: antes, haber
+// desmarcado una figura en Dinosaurios metía en «Mezcla» las 101 figuras,
+// incluidas las infantiles y las retiradas.
+export function allowedFigures(zPresetKey = ui.zPreset.value) {
+  const p = ZENTANGLE_PRESETS[zPresetKey];
+  if (!p?.figures || p.flowPage) return null;
+  const left = p.figures.filter((f) => !appState.excludedFigures.has(f));
+  return left.length ? left : [...p.figures];
+}
+
+// Límites de los campos numéricos (los mismos que declara el HTML): un margen
+// de 200 mm o un libro de 0 diseños no deben llegar al motor.
+export const MAX_MARGIN_MM = 25;
+export const marginFromUI = () => Math.min(MAX_MARGIN_MM, Math.max(0, ui.marginMm.value === "" ? 12.7 : num(ui.marginMm.value, 12.7)));
+
 export function buildOptsFromUI() {
   const zPresetKey = String(ui.zPreset.value || "editorial_airy");
 
@@ -271,6 +289,9 @@ export function buildOptsFromUI() {
     opts.samplerIconMode = String(ui.samplerIconMode?.value || "single");
   }
 
+  const figs = allowedFigures(zPresetKey);
+  if (figs) opts.figures = figs;
+
   const famVal = String(ui.patternFamily.value || "");
   if (famVal) opts.patternFamily = famVal;
 
@@ -279,6 +300,11 @@ export function buildOptsFromUI() {
 
 export function applyPresetToUI(presetKey, { force = false } = {}) {
   const isRandom = isRandomKey(presetKey);
+  // El perfil de grosor es del estilo («grueso» solo en Bold & Easy) salvo que se
+  // haya elegido a mano: antes, pasar por Bold & Easy dejaba gruesos todos los demás.
+  if (ui.lineThicknessProfile && (force || !appState.touched.has("lineThicknessProfile"))) {
+    ui.lineThicknessProfile.value = presetKey === "bold_easy" ? "bold" : "standard";
+  }
   if (ui.randomHint) {
     ui.randomHint.hidden = !isRandom;
     ui.randomHint.textContent = presetKey === BESTSELLER_KEY ? RANDOM_HINT_BEST : presetKey === RANDOM_COLOR_KEY ? RANDOM_HINT_COLOR : RANDOM_HINT_ALL;
@@ -314,11 +340,6 @@ export function applyPresetToUI(presetKey, { force = false } = {}) {
   if (ui.samplerLayoutRow) ui.samplerLayoutRow.hidden = p.cellLayout !== "sampler";
   set(ui.focalStrength, p.focalStrength != null ? p.focalStrength : 0.3);
   set(ui.rotationJitterDeg, p.rotationJitterDeg != null ? p.rotationJitterDeg : 2.5);
-
-  if (presetKey === "bold_easy" && ui.lineThicknessProfile && !keep(ui.lineThicknessProfile)) {
-    ui.lineThicknessProfile.value = "bold";
-    appState.touched.add("lineThicknessProfile");
-  }
 }
 
 export function kdpWarning(marginMm, bleedMm = 0, pages = KDP_MIN_PAGES) {
@@ -371,7 +392,7 @@ export const QPX = 6;
 export function pageGeometry() {
   const paperKey = String(ui.paper.value || "LETTER");
   const paper = PAPER_SIZES_MM[paperKey] ?? PAPER_SIZES_MM.LETTER;
-  let marginMm = Math.max(0, num(ui.marginMm.value, 12.7));
+  let marginMm = marginFromUI();
   const { opts, zPresetKey } = buildOptsFromUI();
   if (needsWideMargin(zPresetKey)) marginMm = Math.max(marginMm, 12.5);
   const inner = { x: marginMm, y: marginMm, w: paper.w - marginMm * 2, h: paper.h - marginMm * 2 };
@@ -398,7 +419,7 @@ export const bookKey = (g, plan) => JSON.stringify({ p: g.paperKey, i: g.inner, 
 // IDs que se recuerdan en localStorage
 export const PERSIST_IDS = [
   "paper", "marginMm", "zPreset", "samplerLayout", "samplerEdge", "samplerIconMode",
-  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix",
+  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
   "showSafeZone", "paperTextureEnabled", "cellShadowEnabled", "fillDeadSpace", "kdpBleedMm", "lineThicknessProfile"
 ];
 
@@ -414,6 +435,8 @@ export function saveSettings() {
       if (!el) return;
       s[id] = el.type === "checkbox" ? el.checked : el.value;
     });
+    // Ajustes finos movidos a mano: sin esto se perdían al recargar.
+    s.touched = Object.fromEntries([...appState.touched].map((id) => [id, $(id)?.value]).filter(([, v]) => v !== undefined));
     s.excludedFigures = Array.from(appState.excludedFigures);
     localStorage.setItem("zentangle_settings", JSON.stringify(s));
   } catch { /* ignore quota / storage disabled */ }

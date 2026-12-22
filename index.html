@@ -249,6 +249,7 @@
     }
 
     .btn {
+      font-family: inherit;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -570,9 +571,9 @@
     /* Botones de tile: undo, pin */
     .tile-btns { display: flex; gap: 4px; flex-wrap: wrap; }
     .tile-btns .btn { padding: 4px 8px; font-size: 12px; min-width: 28px; }
-    .tile-pin.active { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .tile-pin.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-hover); }
     .book-tile .tile-accept { flex: none; white-space: nowrap; padding: 4px 8px; font-size: 12px; background: #ecfdf5; border-color: #10b981; color: #065f46; }
-    .book-tile.pinned { outline: 2px solid #f59e0b; outline-offset: -2px; border-radius: 8px; }
+    .book-tile.pinned { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
 
     /* Selector de figuras */
     .figure-grid { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -580,15 +581,26 @@
     .figure-check input { margin: 0; }
     .figure-check:has(input:not(:checked)) { opacity: 0.5; text-decoration: line-through; }
 
+    body:has(.book-review) .dl-row { display: none; } /* en la revisión, «esta página» no está a la vista */
+    /* El aviso de estado no se va con el desplazamiento de la revisión. */
+    @media (min-width: 900px) { .preview-panel:has(.gallery-grid) .status-bar { position: fixed; max-width: calc(100vw - 440px); border-radius: 12px; } }
+    @media (max-width: 899px) {
+      .preview-panel:has(.gallery-grid) .status-bar { position: fixed; bottom: auto; top: calc(64vh - 6px); transform: translateY(-100%); }
+      .preview-panel .status-bar { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; border-radius: 10px; }
+    }
+    #btnBackToBook { color: var(--accent); border-color: var(--accent-line); font-weight: 600; }
+
     /* Biblioteca */
     .library-panel { margin-top: 16px; padding: 12px; border: 1px solid var(--border-light); border-radius: 8px; background: #f8fafc; }
-    .library-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .library-table th, .library-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border-light); }
-    .library-table th { font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
-    .library-table .lib-actions { display: flex; gap: 4px; }
-    .library-table .lib-actions .btn { padding: 4px 6px; font-size: 11px; }
-    .lib-state, .lib-asin { font-size: 11px; padding: 3px 6px; border: 1px solid var(--border-light); border-radius: 4px; }
-    .lib-asin { width: 80px; }
+    .library-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .library-list li { display: grid; gap: 6px; padding: 10px; background: #fff; border: 1px solid var(--border-light); border-radius: 8px; min-width: 0; }
+    .lib-name { font-size: 13px; overflow-wrap: anywhere; }
+    .lib-meta { font-size: 12px; color: var(--text-muted); }
+    .lib-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lib-fields label { margin: 0; font-size: 11.5px; font-weight: 500; }
+    .library-list .lib-state, .library-list .lib-asin { display: block; width: 100%; margin-top: 2px; font: inherit; font-size: 12px; padding: 6px 8px; border: 1px solid var(--border-light); border-radius: 4px; }
+    .lib-actions { display: grid; grid-template-columns: 1fr 1.4fr auto auto; gap: 4px; }
+    .lib-actions .btn { padding: 6px 8px; font-size: 12px; white-space: nowrap; }
 
     /* Botón continuar libro */
     #btnContinueBook { margin-top: 8px; width: 100%; }
@@ -720,8 +732,7 @@
             <h2 id="stepStyleTitle"><span class="step-num" aria-hidden="true"></span> ¿Qué libro quieres hacer?</h2>
           </div>
           <div class="recipes-box">
-            <p class="recipes-title">Elige un tipo de libro</p>
-            <div id="bookRecipes" class="recipes" role="group" aria-label="Tipos de libro"></div>
+                        <div id="bookRecipes" class="recipes" role="group" aria-label="Tipos de libro"></div>
             <p id="recipeHint" class="hint">Un clic fija el estilo y las opciones del libro. Prueba otros dibujos con 🎲 sobre la vista previa.</p>
           </div>
           <select id="zPreset" class="visually-hidden" tabindex="-1" aria-hidden="true">
@@ -820,20 +831,20 @@
                   </p>
                 </div>
                 <div style="margin-bottom: 10px;">
-                  <label style="display: block; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 4px;">Archivo SVG de silueta</label>
+                  <label for="svgFigureUpload" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 4px;">Archivo SVG de silueta</label>
                   <input type="file" id="svgFigureUpload" accept=".svg" style="display: block; width: 100%; padding: 6px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); font-size: 12px;" />
                 </div>
                 <div style="margin-bottom: 10px;">
-                  <label style="display: block; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 4px;">Ficha JSON (opcional)</label>
+                  <label for="jsonFigureUpload" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 4px;">Ficha JSON (opcional)</label>
                   <input type="file" id="jsonFigureUpload" accept=".json" style="display: block; width: 100%; padding: 6px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); font-size: 12px;" />
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
                   <div>
-                    <label style="display:block; font-size:11px; color:var(--text-muted);">ID de figura</label>
+                    <label for="svgFigId" style="display:block; font-size:11px; color:var(--text-muted);">Nombre de la figura</label>
                     <input type="text" id="svgFigId" placeholder="ej. lechuza" style="width:100%; padding:5px; border:1px solid var(--border-light); border-radius:4px; font-size:12px;" />
                   </div>
                   <div>
-                    <label style="display:block; font-size:11px; color:var(--text-muted);">Tema</label>
+                    <label for="svgFigTheme" style="display:block; font-size:11px; color:var(--text-muted);">Tema</label>
                     <select id="svgFigTheme" style="width:100%; padding:5px; border:1px solid var(--border-light); border-radius:4px; font-size:12px;">
                       <option value="adult">Adultos</option>
                       <option value="kids">Infantil</option>
@@ -847,11 +858,11 @@
                   </div>
                 </div>
                 <div style="margin-bottom: 10px;">
-                  <label style="display:block; font-size:11px; color:var(--text-muted);">Licencia (obligatoria)</label>
+                  <label for="svgFigLicense" style="display:block; font-size:11px; color:var(--text-muted);">Licencia (obligatoria)</label>
                   <input type="text" id="svgFigLicense" placeholder="ej. Cesión comercial exclusiva / CC0" value="Cesión comercial exclusiva / CC0" style="width:100%; padding:5px; border:1px solid var(--border-light); border-radius:4px; font-size:12px;" />
                 </div>
                 <div style="margin-bottom: 10px;">
-                  <label style="display:block; font-size:11px; color:var(--text-muted);">Origen (declaración obligatoria)</label>
+                  <label for="svgFigOrigin" style="display:block; font-size:11px; color:var(--text-muted);">Origen (declaración obligatoria)</label>
                   <input type="text" id="svgFigOrigin" placeholder="ej. Dibujo original vectorial" value="Dibujo original vectorial" style="width:100%; padding:5px; border:1px solid var(--border-light); border-radius:4px; font-size:12px;" />
                 </div>
                 <button type="button" id="btnImportSvgFigure" class="btn btn-secondary" style="width:100%; margin-top:6px; cursor:pointer;">
@@ -866,21 +877,21 @@
               <summary>🖼️ Integrar una imagen (foto o dibujo)</summary>
               <div class="control-group" style="margin:0; border:0; border-radius:0;">
                 <div style="margin-bottom: 12px;">
-                  <label style="display: block; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">Subir imagen</label>
+                  <label for="imageUpload" style="display: block; font-size: 13px; font-weight: 500; color: var(--text-main); margin-bottom: 6px;">Subir imagen</label>
                   <input type="file" id="imageUpload" accept="image/*" style="display: block; width: 100%; padding: 8px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px;" />
                   <span id="imageFileName" style="display: block; margin-top: 6px; font-size: 12px; color: var(--text-muted);">No hay imagen cargada</span>
                 </div>
 
                 <div style="margin-bottom: 12px; padding: 8px; background: var(--accent-soft); border-radius: var(--radius-sm); border-left: 3px solid var(--accent);">
                   <p style="font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.4;">
-                    💡 La imagen se procesa con <strong>normalización de contraste</strong> y <strong>detección de bordes avanzada</strong> para mejorar su integración como patrón.
+                    💡 La imagen se procesa con <strong>normalización de contraste</strong> y <strong>detección de bordes avanzada</strong> para mejorar su integración como patrón. Sirve para <strong>una página suelta</strong>: el libro completo no la incluye.
                   </p>
                 </div>
 
                 <div style="margin-bottom: 12px;">
                   <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" id="useImageMode" style="cursor: pointer;" />
-                    <span style="font-size: 13px;">Integrar imagen con zentangle</span>
+                    <span style="font-size: 13px;">Integrar imagen con patrones</span>
                   </label>
                 </div>
 
@@ -1343,6 +1354,7 @@
     <main class="preview-panel">
       <div class="preview-tools" role="toolbar" aria-label="Probar otros dibujos">
         <button id="btnRandomSeed" class="btn btn-secondary" type="button" title="Mismo estilo, otro dibujo al azar">🎲 Otro dibujo</button>
+        <button id="btnBackToBook" class="btn btn-secondary" type="button" hidden title="Vuelve a las páginas del libro preparado">📖 Volver al libro</button>
         <button id="btnGallery" class="btn btn-secondary" type="button" title="Muestra 8 dibujos del mismo estilo para elegir uno">🖼️&nbsp;<span class="long">Ver&nbsp;</span>8 variaciones</button>
       </div>
       <div id="preview" aria-label="Vista previa del diseño">

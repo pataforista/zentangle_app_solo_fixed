@@ -33,6 +33,8 @@ import {
   DEFAULT_STATE,
   num,
   int,
+  marginFromUI,
+  PERSIST_IDS,
   rasterizeSvg,
   debounce,
   buildOptsFromUI,
@@ -81,11 +83,12 @@ async function renderGallery(count = 8) {
   if (ui.useImageMode.checked && appState.processedImageCanvas) {
     return render();
   }
+  const token = ++appState.renderToken;
   ui.status.textContent = "Generando variaciones...";
 
   const paperKey = String(ui.paper.value || "A4");
   const presetPaper = PAPER_SIZES_MM[paperKey] ?? PAPER_SIZES_MM.A4;
-  let marginMm = Math.max(0, num(ui.marginMm.value, 12.7));
+  let marginMm = marginFromUI();
   const { opts, zPresetKey } = buildOptsFromUI();
   if (needsWideMargin(zPresetKey)) {
     marginMm = Math.max(marginMm, 12.5);
@@ -108,6 +111,7 @@ async function renderGallery(count = 8) {
     const seed = seeds[i];
     const doc = createSvgDoc({ wMm: presetPaper.w, hMm: presetPaper.h, meta: { seed, generator: "patrones" } });
     const used = await generateZentangle(doc, { seed, presetName: zPresetKey, overrides: opts, areaMm: inner, rasterize: rasterizeSvg });
+    if (token !== appState.renderToken) return; // se pidió otra cosa mientras tanto
     const innerSvg = renderSvgToString(doc);
     const styleTag = isRandomKey(zPresetKey) ? ` · ${styleLabel(used.presetName)}` : "";
 
@@ -132,18 +136,33 @@ async function renderGallery(count = 8) {
 
 // forPrint: genera la página para descargar (sin guías de zona segura, textura
 // ni sombreado) y no toca la vista previa.
-async function render({ forPrint = false } = {}) {
+async function render(opts = {}) {
+  try {
+    return await drawPage(opts);
+  } catch (err) {
+    if (opts.forPrint) throw err; // la descarga da su propio aviso
+    ui.status.textContent = `✗ No se pudo dibujar la página: ${err.message}. Prueba con «🎲 Otro dibujo».`;
+    console.error("Error al dibujar:", err);
+  }
+}
+
+async function drawPage({ forPrint = false } = {}) {
+  // Solo pinta la última llamada: con dos en marcha, la más lenta (y vieja)
+  // terminaba después y dejaba en pantalla un dibujo que no era el elegido.
+  const token = forPrint ? appState.renderToken : ++appState.renderToken;
   updateBookButton();
-  ui.status.textContent = "Renderizando...";
-  if (ui.previewPanel) ui.previewPanel.classList.remove("gallery-active");
+  ui.status.textContent = forPrint ? "Preparando descarga…" : "Dibujando…";
   const paperKey = String(ui.paper.value || "A4");
   const presetPaper = PAPER_SIZES_MM[paperKey] ?? PAPER_SIZES_MM.A4;
 
-  let marginMm = Math.max(0, num(ui.marginMm.value, 12.7));
+  let marginMm = marginFromUI();
 
   const built = buildOptsFromUI();
   const zPresetKey = built.zPresetKey;
   const opts = forPrint ? printSafeOpts(built.opts) : built.opts;
+  // Silueta recién importada: la vista previa la enseña mientras siga este estilo y código.
+  const pf = appState.previewFigure;
+  if (pf && opts.figures?.includes(pf)) opts.figureName = pf;
 
   if (needsWideMargin(zPresetKey)) {
     marginMm = Math.max(marginMm, 12.5);
@@ -157,7 +176,7 @@ async function render({ forPrint = false } = {}) {
   };
 
   if (ui.useImageMode.checked && appState.processedImageCanvas) {
-    return await renderImageMode(presetPaper, marginMm, inner, paperKey);
+    return await renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint, token);
   }
 
   const doc = createSvgDoc({
@@ -182,10 +201,8 @@ async function render({ forPrint = false } = {}) {
   const shownKey = isRandomKey(zPresetKey) ? used.presetName : zPresetKey;
 
   const svg = renderSvgToString(doc);
-  if (forPrint) {
-    ui.status.textContent = "Preparando descarga…";
-    return { svg, opts, paperKey, zPresetKey: shownKey };
-  }
+  if (forPrint || token !== appState.renderToken) return { svg, opts, paperKey, zPresetKey: shownKey };
+  ui.previewPanel?.classList.remove("gallery-active");
   ui.previewInner.innerHTML = svg;
 
   setStateToURL({
@@ -215,8 +232,9 @@ async function render({ forPrint = false } = {}) {
   return { svg, opts, paperKey, zPresetKey: shownKey };
 }
 
-async function renderImageMode(presetPaper, marginMm, inner, paperKey) {
-  const { opts, zPresetKey } = buildOptsFromUI();
+async function renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint, token) {
+  const { opts: uiOpts, zPresetKey } = buildOptsFromUI();
+  const opts = forPrint ? printSafeOpts(uiOpts) : uiOpts;
 
   const CANVAS_SIZE = 1000;
   const tempCanvas = document.createElement("canvas");
@@ -272,6 +290,8 @@ async function renderImageMode(presetPaper, marginMm, inner, paperKey) {
   });
 
   const svg = renderSvgToString(doc);
+  if (forPrint || token !== appState.renderToken) return { svg, opts, paperKey, zPresetKey };
+  ui.previewPanel?.classList.remove("gallery-active");
   ui.previewInner.innerHTML = svg;
 
   setStateToURL({
@@ -345,11 +365,7 @@ function bind() {
 
   const saved = loadSettings();
   const urlHas = (k) => new URL(location.href).searchParams.has(k);
-  [
-    "paper", "marginMm", "zPreset", "samplerLayout", "samplerEdge", "samplerIconMode",
-    "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix",
-    "showSafeZone", "paperTextureEnabled", "cellShadowEnabled", "fillDeadSpace", "kdpBleedMm", "lineThicknessProfile"
-  ].forEach((id) => {
+  PERSIST_IDS.forEach((id) => {
     const el = $(id);
     if (!el || saved[id] === undefined) return;
     if ((id === "paper" && urlHas("preset")) || (id === "zPreset" && urlHas("zPreset"))) return;
@@ -366,6 +382,9 @@ function bind() {
   ui.zPreset.value = st.zPreset;
   if (ui.zPreset.selectedIndex < 0) ui.zPreset.value = DEFAULT_STATE.zPreset;
 
+  // Ajustes guardados por versiones anteriores: el perfil de grosor elegido a
+  // mano no llevaba marca y el estilo lo pisaría.
+  if (!saved.touched && saved.lineThicknessProfile && saved.lineThicknessProfile !== "standard" && ui.zPreset.value !== "bold_easy") appState.touched.add("lineThicknessProfile");
   applyPresetToUI(ui.zPreset.value);
 
   Object.entries(saved.touched || {}).forEach(([id, v]) => {
@@ -516,6 +535,7 @@ function bind() {
 
   ui.btnRandomSeed.addEventListener("click", () => {
     ui.seed.value = String(randomSeed32());
+    appState.previewFigure = null;
     withBusy(render);
   });
 
@@ -552,6 +572,10 @@ function bind() {
     b.addEventListener("click", () => {
       ui.seed.value = String(randomSeed32());
       ui.zPreset.value = r.style;
+      // Libro nuevo = valores del estilo. Los ajustes finos del libro anterior
+      // (o de una receta abierta) no deben colarse aquí.
+      appState.touched.clear();
+      applyPresetToUI(r.style, { force: true });
       ui.bookPages.value = String(r.designs);
       ui.bookProgressive.checked = r.progressive;
       ui.bookGuide.checked = r.guide;
@@ -559,19 +583,19 @@ function bind() {
       ui.bookTurn.checked = r.turn;
       // Título del tema si el campo está vacío o lo puso la app: sin título el
       // libro se imprimiría con «Libro para colorear».
+      // Un título propuesto por otro tipo de libro también se cambia (antes
+      // «Mezcla» conservaba el de Dinosaurios si se pasaba por ahí primero).
       const t = ui.bookTitle;
-      const suggested = THEME_LISTING[STYLE_THEME[r.style]]?.titles?.[0];
-      if (t && suggested && (!t.value.trim() || t.dataset.auto === t.value)) {
-        t.value = suggested;
-        t.dataset.auto = suggested;
-      }
+      const suggested = (THEME_LISTING[STYLE_THEME[r.style]] || THEME_LISTING.adult).titles[0];
+      const isSuggested = Object.values(THEME_LISTING).some((x) => x.titles[0] === t.value.trim());
+      if (!t.value.trim() || isSuggested) t.value = suggested;
       ui.zPreset.dispatchEvent(new Event("change"));
       appState.stylePicker?.sync();
       updateBookSummary();
       saveSettings();
       markRecipe();
       const h = $("recipeHint");
-      if (h) h.textContent = `${r.label}: ${r.hint} Ahora pulsa «📖 Preparar libro».`;
+      if (h) h.textContent = `${r.label}: ${r.hint} Ahora pulsa «▶ Preparar libro».`;
       ui.status.textContent = `✓ Libro «${r.label.replace(/^\S+\s/, "")}» configurado: ${r.designs} diseños · código ${ui.seed.value} · pulsa «Preparar libro»`;
     });
     recipeBox?.append(b);
@@ -580,6 +604,16 @@ function bind() {
   [ui.zPreset, ui.bookPages].forEach((el) => el?.addEventListener("change", markRecipe));
   markRecipe();
 
+  // Un número fuera de rango se corrige a la vista, no en silencio.
+  [ui.bookPages, ui.marginMm, $("batchCount"), $("batchPages")].forEach((el) => el?.addEventListener("change", () => {
+    const v = Number(el.value), fixed = Math.min(Number(el.max), Math.max(Number(el.min), v));
+    if (el.value === "") el.value = el.defaultValue;
+    else if (v !== fixed) {
+      el.value = String(fixed);
+      ui.status.textContent = `⚠ «${document.querySelector(`label[for="${el.id}"]`)?.textContent.trim()}» va de ${el.min} a ${el.max}: ajustado a ${fixed}`;
+    }
+  }, { capture: true }));
+
   const bookOptEls = [ui.bookProgressive, ui.bookGuide, ui.bookSpreads, ui.bookTurn];
   [ui.bookPages, ui.bookBlank, ui.paper, ui.marginMm, ui.kdpBleedMm, ui.zPreset, ...bookOptEls].forEach((el) => {
     if (el) {
@@ -587,7 +621,7 @@ function bind() {
       el.addEventListener("change", updateBookSummary);
     }
   });
-  [ui.bookPages, ui.bookBlank, ...bookOptEls].forEach((el) => el && el.addEventListener("change", saveSettings));
+  [ui.bookPages, ui.bookBlank, ui.bookTitle, ui.bookAuthor, ui.bookAutoFix, $("showcaseMode"), ...bookOptEls].forEach((el) => el && el.addEventListener("change", saveSettings));
   updateBookSummary();
 
   if (ui.btnGallery) ui.btnGallery.addEventListener("click", () => withBusy(() => renderGallery(8)));
@@ -597,6 +631,10 @@ function bind() {
     showCurrentStyle();
     debouncedRender();
   });
+
+  // Pedidos de la revisión y del selector de figuras: volver al dibujo suelto.
+  document.addEventListener("zt:preview", debouncedRender);
+  $("btnBackToBook")?.addEventListener("click", showBookReview);
 
   const pickerRoot = $("stylePicker");
   if (pickerRoot) {
@@ -704,7 +742,7 @@ function bind() {
     withBusy(async () => {
       try {
         ui.status.innerText = "Preparando JSON...";
-        const { opts, paperKey, zPresetKey } = await render();
+        const { opts, paperKey, zPresetKey } = await render({ forPrint: true });
         downloadTextFile(`diseno_${paperKey}_${zPresetKey}_opts.json`, JSON.stringify(opts, null, 2));
         ui.status.innerText = "✓ Descargado JSON";
       } catch (err) {
@@ -783,17 +821,22 @@ function bind() {
 
         registerImportedFigure(compiled, FIGURES, FIGURE_IDS, FIGURE_SETS);
 
-        if (ui.zPreset) {
-          ui.zPreset.value = "zen_figure";
-        }
-        renderFigureSelector();
-        render();
+        // Estilo del tema elegido, con la silueta en su repertorio (el de adultos
+        // es una copia de la lista y no se enteraba del registro).
+        const style = { kids: "zen_figure_kids", dino: "zen_figure_dino", bio: "zen_figure_bio", cryptids: "zen_figure_cryptids", ocean: "zen_figure_ocean", birds: "zen_figure_birds", cats: "zen_figure_cats" }[meta.theme] || "zen_figure";
+        const list = ZENTANGLE_PRESETS[style].figures;
+        if (!list.includes(meta.id)) list.push(meta.id);
+        appState.excludedFigures.delete(meta.id);
+        ui.zPreset.value = style;
+        appState.previewFigure = meta.id;
+        ui.zPreset.dispatchEvent(new Event("change"));
+        appState.stylePicker?.sync();
 
         if (feedback) {
           feedback.style.display = "block";
           feedback.style.background = "#dcfce7";
           feedback.style.color = "#166534";
-          feedback.textContent = `✓ Silueta '${meta.id}' importada y validada correctamente con ${compiled.figureDef.parts.length} partes. ¡Previsualizando ahora!`;
+          feedback.textContent = `✓ Silueta '${meta.id}' importada y validada (${compiled.figureDef.parts.length} partes). La ves en la vista previa y entrará en los libros de este estilo hasta que recargues la página.`;
         }
       } catch (err) {
         if (feedback) {
