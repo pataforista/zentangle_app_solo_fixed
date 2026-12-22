@@ -42,6 +42,7 @@ npm install
 npm test             # pruebas de generadores, libro y propiedad intelectual (Node)
 npm run e2e          # libro completo en Chromium: revisión, receta, PDF y ficha KDP
 npm run e2e:editor   # editor del libro (elegir, añadir, quitar, mover) y «foto a dibujo»
+npm run e2e:buttons  # pulsa todos los botones de cada pantalla (MOBILE=1 en tamaño móvil)
                      # (PW_EXEC=/ruta/a/chromium para usar un Chromium ya instalado)
 node _samples/recipeThumbs.mjs # miniaturas de los tipos de libro (assets/recipes)
 npm run colorability # regiones no coloreables por estilo

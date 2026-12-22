@@ -56,6 +56,7 @@ export function initPhases() {
   document.querySelector('.phases [data-phase="download"]')?.addEventListener("click", () => {
     if (currentPhase() !== "review") showBookReview();
     $("btnDownloadAll")?.focus();
+    ui.status.textContent = "Pulsa «📦 Descargar todo (.zip)»: PDF, portada, fichas y receta juntos";
   });
   if (ui.previewInner) new MutationObserver(refreshPhases).observe(ui.previewInner, { childList: true });
   document.addEventListener("zt:book", refreshPhases);

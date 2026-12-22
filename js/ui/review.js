@@ -8,7 +8,11 @@ import {
   $,
   ui,
   appState,
-  busyButtons,
+  lockButtons,
+  sayBusy,
+  exclusive,
+  pageWork,
+  pagesSettled,
   rasterizeSvg,
   pageGeometry,
   bookPlan,
@@ -519,10 +523,10 @@ export function refreshExtras(review) {
   review.total = bookSequence(review, review.extras).length;
   renderBookGridInfo(review);
   clearTimeout(extrasTimer);
-  extrasTimer = setTimeout(async () => {
+  const mine = (extrasTimer = setTimeout(async () => {
     try {
       const extras = await buildBookExtras(review);
-      if (appState.bookReview !== review) return;
+      if (appState.bookReview !== review || extrasTimer !== mine) return;
       review.extraUrls.forEach((u) => URL.revokeObjectURL(u));
       review.extras = extras;
       review.extraUrls = extrasList(extras).map((x) => URL.createObjectURL(new Blob([x.svg], { type: "image/svg+xml" })));
@@ -534,7 +538,7 @@ export function refreshExtras(review) {
     } catch (err) {
       console.error("No se pudieron rehacer las páginas extra:", err);
     }
-  }, 500);
+  }, 500));
 }
 
 function renderBookGridInfo(review) {
@@ -622,12 +626,12 @@ export function updateNextSteps() {
   const d = bookReview.done, flagged = flaggedPages(bookReview).length;
   const items = [
     ["PDF del interior", flagged ? `faltan ${flagged} por revisar` : `${bookReview.total} páginas`, d.pdf, () => createBook()],
-    ["Portada PDF", "con el lomo calculado", false, downloadCover],
+    ["Portada PDF", "con el lomo calculado", d.cover, () => exclusive(downloadCover)],
     ["Ficha KDP", "título, descripción y palabras clave", d.listing, downloadListing],
     ["Ficha bilingüe", "español e inglés, con regalías", false, openBilingualListing],
     ["Receta", "para rehacer este mismo libro", d.recipe, downloadBookRecipe],
     ["Libro abierto", "PDF con páginas enfrentadas", false, downloadOpenBook],
-    ["Mockups y A+", "imágenes para Amazon", false, exportMockupsZip],
+    ["Mockups y A+", "imágenes para Amazon", false, () => exclusive(exportMockupsZip)],
   ];
   el.replaceChildren(...items.map(([label, sub, done, fn]) => {
     const b = document.createElement("button");
@@ -693,6 +697,7 @@ export function updateQualitySummary() {
 }
 
 export async function fixFlaggedPages() {
+  await pagesSettled();
   if (!appState.bookReview || appState.bookJob) return;
   const review = appState.bookReview;
   // Las fijadas no se tocan: el usuario las eligió. Se cambian o aceptan a mano.
@@ -702,9 +707,7 @@ export async function fixFlaggedPages() {
     return;
   }
   const job = (appState.bookJob = { cancelled: false });
-  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
-  others.forEach((b) => (b.disabled = true));
-  document.querySelectorAll(".tile-redo, #btnFixFlagged").forEach((b) => (b.disabled = true));
+  const release = lockButtons();
   ui.btnBook.textContent = "✖ Detener";
   let fixed = 0, done = 0;
   try {
@@ -743,9 +746,7 @@ export async function fixFlaggedPages() {
       }
       if (best.quality.ok) fixed++;
       done++;
-      const fresh = bookTile(i);
-      if (tile) tile.replaceWith(fresh);
-      fresh.querySelector(".tile-redo").disabled = true;
+      refreshTile(i);
     }
     await saveCurrentBook(review); // sin esto, al recargar volvían las páginas sin arreglar
     const left = flaggedPages(review).length;
@@ -755,8 +756,7 @@ export async function fixFlaggedPages() {
     console.error("Error al arreglar páginas:", err);
   } finally {
     appState.bookJob = null;
-    others.forEach((b) => (b.disabled = false));
-    document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
     updateQualitySummary();
   }
@@ -881,8 +881,8 @@ export async function handleRecipeFile(file) {
 
 // Con un trabajo en marcha no se abre otro libro: los dos se mezclaban.
 function jobRunning() {
-  if (!appState.bookJob) return false;
-  ui.status.textContent = "⏳ Espera a que termine el libro en curso (o cancélalo) antes de abrir otro";
+  if (!appState.bookJob && !appState.exporting) return false;
+  sayBusy();
   return true;
 }
 
@@ -959,7 +959,7 @@ export async function restoreBookFromRecipe(recipe) {
   const baseSeed = recipe.baseSeed >>> 0;
 
   const job = (appState.bookJob = { cancelled: false });
-  const others = lockButtons();
+  const release = lockButtons();
   const review = {
     key,
     g,
@@ -1019,7 +1019,7 @@ export async function restoreBookFromRecipe(recipe) {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
-    others.forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
     updateQualitySummary();
   }
@@ -1053,7 +1053,7 @@ export function bookTile(i) {
   redo.textContent = "↻ Cambiar";
   redo.title = "Otra versión del mismo dibujo, al instante";
   redo.setAttribute("aria-label", `Cambiar el diseño ${i + 1} por otro`);
-  redo.addEventListener("click", () => replaceBookPage(i, tile));
+  redo.addEventListener("click", () => replaceBookPage(i));
   const choose = document.createElement("button");
   choose.type = "button";
   choose.className = "btn btn-secondary tile-pick";
@@ -1070,7 +1070,7 @@ export function bookTile(i) {
     undo.textContent = "← Deshacer";
     undo.setAttribute("aria-label", `Deshacer el cambio del diseño ${i + 1}`);
     undo.title = `Deshacer cambio (quedan ${page.history.length} versión${page.history.length > 1 ? "es" : ""})`;
-    undo.addEventListener("click", () => undoBookPage(i, tile));
+    undo.addEventListener("click", () => undoBookPage(i));
     btns.append(undo);
   }
 
@@ -1099,6 +1099,7 @@ export function bookTile(i) {
     cap.append(label, btns);
   }
   tile.append(img, cap);
+  if (pageWork.has(page)) tileBusy(tile, pageWork.get(page).text);
   return tile;
 }
 
@@ -1113,83 +1114,74 @@ export const historyWith = (old, i) => [
 // escaparate movía páginas, ↻ cambiaba también el estilo y repetía figuras vecinas.
 // Con la página a medio generar se bloquean todos sus botones: «Deshacer» y
 // «Fijar» seguían activos y una segunda pulsación rápida se perdía.
-const tileBusy = (tile, on) => {
-  if (!tile) return;
-  tile.classList.toggle("busy", on);
-  tile.querySelectorAll(".tile-btns button").forEach((b) => (b.disabled = on));
+const tileBusy = (tile, text) => {
+  tile.classList.add("busy");
+  tile.querySelectorAll(".tile-btns button").forEach((b) => (b.disabled = true));
+  tile.querySelector(".tile-redo").textContent = text;
 };
+const tileAt = (i) => document.querySelector(`#bookGrid .book-tile[data-index="${i}"]`);
+const refreshTile = (i) => { if (i >= 0) tileAt(i)?.replaceWith(bookTile(i)); };
 
-export async function replaceBookPage(i, tile) {
-  if (!appState.bookReview || appState.bookJob) return;
-  const review = appState.bookReview;
-  const old = review.pages[i];
-  const btn = tile.querySelector(".tile-redo");
-  btn.textContent = "Generando…";
-  tileBusy(tile, true);
-  try {
-    const tries = (old.tries || 0) + 1;
-    const slot = slotOf(old, i);
-    const page = await makeBookPage(review.g, pageSeed(review.baseSeed, slot, tries), slot, review.baseSeed, review, { pick: old.pick, level: old.level });
-    if (appState.bookReview !== review) {
-      URL.revokeObjectURL(page.url);
-      return;
-    }
-    page.tries = tries;
-    page.history = historyWith(old, i);
-    page.pinned = !!old.pinned;
+// Redibuja la página i. Mientras tanto se pueden quitar o mover otras: al acabar
+// se busca la página por lo que es, no por el puesto que tenía (el dibujo nuevo
+// caía sobre su vecina). done(nueva, vieja) la completa.
+async function redrawPage(i, text, draw, done) {
+  const review = appState.bookReview, old = review?.pages[i];
+  if (!old || appState.bookJob || pageWork.has(old)) return;
+  const work = (async () => {
+    const page = await draw(review, old);
+    const at = appState.bookReview === review ? review.pages.indexOf(old) : -1;
+    if (at < 0) { URL.revokeObjectURL(page.url); return; } // la quitaron o hay otro libro
+    done(page, old, at);
     keepOrDropSvg(review, page, svgSize(old));
-    review.pages[i] = page;
+    review.pages[at] = page;
     URL.revokeObjectURL(old.url);
-    tile.replaceWith(bookTile(i));
-    refreshExtras(review);
-    updateQualitySummary();
-    saveCurrentBook(review);
-    const q = page.quality;
-    ui.status.textContent = `✓ Diseño ${i + 1} reemplazado` + (q && !q.ok ? ` · sigue marcado: ${q.reasons.join(" · ")}` : "");
-  } catch (err) {
-    btn.textContent = "↻ Cambiar";
-    tileBusy(tile, false);
-    ui.status.textContent = `✗ No se pudo reemplazar el diseño ${i + 1}: ${err.message}`;
-  }
-}
-
-export async function undoBookPage(i, tile) {
-  if (!appState.bookReview || appState.bookJob) return;
-  const review = appState.bookReview;
-  const page = review.pages[i];
-  if (!page.history || !page.history.length) {
-    ui.status.textContent = `✗ No hay versión anterior para el diseño ${i + 1}`;
+    return { page, at };
+  })();
+  pageWork.set(old, work);
+  work.text = text;
+  if (tileAt(i)) tileBusy(tileAt(i), text);
+  let made = null, error = null;
+  try { made = await work; } catch (err) { error = err; console.error("Error al redibujar la página:", err); }
+  pageWork.delete(old);
+  if (appState.bookReview !== review) return;
+  if (error) {
+    refreshTile(review.pages.indexOf(old));
+    ui.status.textContent = `✗ No se pudo redibujar el diseño ${review.pages.indexOf(old) + 1}: ${error.message}`;
     return;
   }
-  const btn = tile?.querySelector(".tile-redo");
-  if (btn) btn.textContent = "Deshaciendo…";
-  tileBusy(tile, true);
-  try {
-    const prev = page.history[page.history.length - 1];
-    const restored = await regenBookPage(review, i, prev);
-    if (appState.bookReview !== review) {
-      URL.revokeObjectURL(restored.url);
-      return;
-    }
-    restored.tries = prev.tries;
-    restored.history = page.history.slice(0, -1);
-    restored.accepted = !!prev.accepted;
-    restored.pinned = page.pinned;
-    keepOrDropSvg(review, restored, svgSize(page));
-    review.pages[i] = restored;
-    URL.revokeObjectURL(page.url);
-    const freshTile = bookTile(i);
-    if (tile) tile.replaceWith(freshTile);
-    else showBookReview();
-    refreshExtras(review);
-    updateQualitySummary();
-    saveCurrentBook(review);
-    ui.status.textContent = `✓ Diseño ${i + 1} restaurado a la versión anterior`;
-  } catch (err) {
-    if (btn) btn.textContent = "↻ Cambiar";
-    tileBusy(tile, false);
-    ui.status.textContent = `✗ No se pudo deshacer el diseño ${i + 1}: ${err.message}`;
-  }
+  if (!made) return;
+  review.done = {};
+  refreshTile(made.at);
+  refreshExtras(review);
+  updateQualitySummary();
+  saveCurrentBook(review);
+  return made;
+}
+
+export async function replaceBookPage(i) {
+  const made = await redrawPage(i, "Generando…", (review, old) => {
+    const slot = slotOf(old, i);
+    return makeBookPage(review.g, pageSeed(review.baseSeed, slot, (old.tries || 0) + 1), slot, review.baseSeed, review, { pick: old.pick, level: old.level });
+  }, (page, old, at) => {
+    page.tries = (old.tries || 0) + 1;
+    page.history = historyWith(old, at);
+    page.pinned = !!old.pinned;
+  });
+  const q = made?.page.quality;
+  if (made) ui.status.textContent = `✓ Diseño ${made.at + 1} reemplazado` + (q && !q.ok ? ` · sigue marcado: ${q.reasons.join(" · ")}` : "");
+}
+
+export async function undoBookPage(i) {
+  const prev = appState.bookReview?.pages[i]?.history?.at(-1);
+  if (!prev) return;
+  const made = await redrawPage(i, "Deshaciendo…", (review) => regenBookPage(review, i, prev), (page, old) => {
+    page.tries = prev.tries;
+    page.history = old.history.slice(0, -1);
+    page.accepted = !!prev.accepted;
+    page.pinned = old.pinned;
+  });
+  if (made) ui.status.textContent = `✓ Diseño ${made.at + 1} restaurado a la versión anterior`;
 }
 
 export function togglePinPage(i) {
@@ -1237,13 +1229,6 @@ export async function distinctBookPage(g, i, baseSeed, review) {
   return best;
 }
 
-// Bloquea los botones que chocan con un trabajo de libro; devuelve la lista.
-function lockButtons() {
-  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
-  others.forEach((b) => (b.disabled = true));
-  return others;
-}
-
 // Prepara el libro con los ajustes actuales. true = quedó listo para revisar;
 // false = cancelado o con error (y el libro anterior, si había, sigue ahí).
 export async function prepareBook() {
@@ -1252,7 +1237,7 @@ export async function prepareBook() {
   const g = pageGeometry();
   const baseSeed = g.opts.seed >>> 0;
   const job = (appState.bookJob = { cancelled: false });
-  const others = lockButtons();
+  const release = lockButtons();
 
   const oldPinned = appState.bookReview
     ? appState.bookReview.pages.map((p, idx) => ({ ...p, _origIndex: idx })).filter((p) => p.pinned)
@@ -1338,7 +1323,7 @@ export async function prepareBook() {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
-    others.forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
     updateQualitySummary();
   }
@@ -1486,37 +1471,38 @@ export async function showLibrary() {
       ul.append(li);
     });
     list.append(ul);
-    list.querySelectorAll(".lib-state").forEach((sel) => sel.addEventListener("change", async (e) => {
-      await updateLibraryBookState(e.target.dataset.id, { state: e.target.value });
+    const on = (sel, event, fn) => list.querySelectorAll(sel).forEach((x) => x.addEventListener(event, async () => {
+      try { await fn(x.dataset.id, x.value); } catch (err) {
+        ui.status.textContent = `✗ No se pudo completar en «Mis libros»: ${err.message}`;
+        console.error("Error en la biblioteca:", err);
+      }
     }));
-    list.querySelectorAll(".lib-asin").forEach((inp) => inp.addEventListener("change", async (e) => {
-      await updateLibraryBookState(e.target.dataset.id, { asin: e.target.value });
-    }));
-    list.querySelectorAll(".lib-load").forEach((btn) => btn.addEventListener("click", async (e) => {
-      const book = await getLibraryBook(e.target.dataset.id);
-      if (!book?.recipe) return;
+    on(".lib-state", "change", async (id, state) => { await updateLibraryBookState(id, { state }); ui.status.textContent = "✓ Estado guardado"; });
+    on(".lib-asin", "change", async (id, asin) => { await updateLibraryBookState(id, { asin: asin.trim() }); ui.status.textContent = "✓ ASIN guardado"; });
+    on(".lib-load", "click", async (id) => {
+      const book = await getLibraryBook(id);
+      if (!book?.recipe) throw new Error("este libro no tiene receta guardada");
       closeLibrary();
       await openRecipe(book.recipe);
-    }));
-    list.querySelectorAll(".lib-dup").forEach((btn) => btn.addEventListener("click", async (e) => {
-      await duplicateLibraryBook(e.target.dataset.id);
-      showLibrary();
+    });
+    on(".lib-dup", "click", async (id) => {
+      await duplicateLibraryBook(id);
+      await showLibrary();
       ui.status.textContent = "✓ Libro duplicado con código nuevo: pulsa «📂 Abrir» y se preparan dibujos distintos";
-    }));
-    list.querySelectorAll(".lib-rename").forEach((btn) => btn.addEventListener("click", async (e) => {
-      const book = await getLibraryBook(e.target.dataset.id);
-      const newName = prompt("Nuevo nombre:", book?.name || "");
-      if (newName) {
-        await renameLibraryBook(e.target.dataset.id, newName);
-        showLibrary();
-      }
-    }));
-    list.querySelectorAll(".lib-del").forEach((btn) => btn.addEventListener("click", async (e) => {
-      if (confirm("¿Eliminar este libro de la biblioteca?")) {
-        await deleteLibraryBook(e.target.dataset.id);
-        showLibrary();
-      }
-    }));
+    });
+    on(".lib-rename", "click", async (id) => {
+      const newName = prompt("Nuevo nombre:", (await getLibraryBook(id))?.name || "")?.trim();
+      if (!newName) return;
+      await renameLibraryBook(id, newName);
+      await showLibrary();
+      ui.status.textContent = `✓ Ahora se llama «${newName}»`;
+    });
+    on(".lib-del", "click", async (id) => {
+      if (!confirm("¿Eliminar este libro de la biblioteca?")) return;
+      await deleteLibraryBook(id);
+      await showLibrary();
+      ui.status.textContent = "✓ Libro eliminado de «Mis libros»";
+    });
   } catch (err) {
     list.innerHTML = `<p class="hint warn">Error al cargar la biblioteca: ${escapeHtml(err.message)}</p>`;
   }
@@ -1580,7 +1566,7 @@ export async function restoreAutosavedBook(saved) {
   const plan = bookPlan();
   const g = pageGeometry();
   const job = (appState.bookJob = { cancelled: false });
-  const others = lockButtons();
+  const release = lockButtons();
   const review = {
     key: bookKey(g, plan),
     g,
@@ -1644,7 +1630,7 @@ export async function restoreAutosavedBook(saved) {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
-    others.forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
     updateQualitySummary();
   }

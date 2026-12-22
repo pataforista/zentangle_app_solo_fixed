@@ -62,11 +62,12 @@ export function openViewer(i) {
     const prev = viewerButton("‹", "Página anterior (←)", () => moveViewer(-1));
     const next = viewerButton("›", "Página siguiente (→)", () => moveViewer(1));
     const redo = viewerButton("↻ Cambiar", "Cambiar este diseño por otro", async () => {
-      const tile = document.querySelector(`.book-tile[data-index="${viewer.i}"]`);
-      if (!tile || appState.bookJob) return;
-      redo.disabled = true;
-      await replaceBookPage(viewer.i, tile);
-      redo.disabled = false;
+      const parts = [redo, pick, accept];
+      parts.forEach((b) => (b.disabled = true));
+      redo.textContent = "Generando…";
+      await replaceBookPage(viewer.i);
+      parts.forEach((b) => (b.disabled = false));
+      redo.textContent = "↻ Cambiar";
       if (viewer) showViewerPage();
     });
     const pick = viewerButton("🎨 Elegir", "Ver 6 propuestas y elegir figura o estilo", () => { const at = viewer.i; closeViewer(); openChooser(at); });
@@ -74,6 +75,7 @@ export function openViewer(i) {
       acceptBookPage(viewer.i);
       if (viewer) showViewerPage();
     });
+    [redo, pick, accept].forEach((b) => (b.dataset.edit = ""));
     const close = viewerButton("✕ Cerrar", "Cerrar (Esc)", closeViewer);
     close.classList.add("viewer-close");
     prev.setAttribute("aria-label", "Página anterior");

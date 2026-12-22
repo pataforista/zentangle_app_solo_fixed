@@ -1455,6 +1455,12 @@ async function runTests() {
           if (/clip-rule="evenodd"/.test(defs)) radial++; else bands++;
         }
         assert.ok(radial >= 1 && bands >= 1, `ERROR: el flujo mixto debe alternar estallido (${radial}) y bandas (${bands}).`);
+        // Un sector fuera del marco no deja un trazo inválido («M Z») en el SVG.
+        {
+          const d = { body: [], defs: [] };
+          await generateZentangle(d, { seed: 8, presetName: "zen_figure_birds", areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { figureName: "owl" } });
+          assert.ok(!/d="M\s*Z"/.test(d.defs.join("") + d.body.join("")), "ERROR: trazo vacío «M Z» en una página.");
+        }
         // Las figuras también usan los patrones de forma cerrada: más variedad por libro.
         const inFigures = new Set();
         for (let k = 0; k < 8; k++) {

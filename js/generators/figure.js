@@ -455,7 +455,8 @@ function clipToRect(poly, r) {
   return out;
 }
 
-const polyD = (pts) => `M ${pts.map((p) => `${fmt(p.x)} ${fmt(p.y)}`).join(" L ")} Z`;
+// Un sector que cae fuera del marco no tiene puntos: sin trazo («M Z» no es válido).
+const polyD = (pts) => !pts.length ? "" : `M ${pts.map((p) => `${fmt(p.x)} ${fmt(p.y)}`).join(" L ")} Z`;
 
 // Elipse/círculo como comandos (unidades de figura).
 const ell = (cx, cy, rx, ry = rx) => {

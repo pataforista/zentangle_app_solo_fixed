@@ -41,8 +41,8 @@ import {
   showCurrentStyle,
   loadSettings,
   saveSettings,
-  busyButtons,
   withBusy,
+  exclusive,
   PAPER_SIZES_MM,
   PAPER_LABELS,
   isRandomKey,
@@ -74,61 +74,79 @@ import {
   bindSalesListeners
 } from "./ui/bookExport.js";
 
-// Genera N variaciones (misma configuración, distintas semillas) como galería
-// clicable, para elegir el diseño que más guste e iterar rápido.
+const photoOn = () => ui.useImageMode.checked && !!appState.photo;
+
+// Hasta 8 variaciones como galería clicable: mismo ajuste con otros códigos; en
+// las fotos cambia también el detalle, que es lo que más altera el dibujo.
 async function renderGallery(count = 8) {
-  if (ui.useImageMode.checked && appState.photo) {
-    return render();
-  }
   const token = ++appState.renderToken;
   ui.status.textContent = "Generando variaciones...";
+  try {
+    const { opts, zPresetKey } = buildOptsFromUI();
+    const pf = appState.previewFigure;
+    if (pf && opts.figures?.includes(pf)) opts.figureName = pf;
+    const seeds = [opts.seed >>> 0];
+    while (seeds.length < count) {
+      const s = randomSeed32();
+      if (!seeds.includes(s)) seeds.push(s);
+    }
+    let variants = seeds.map((seed) => ({ seed }));
+    if (photoOn()) {
+      const now = int(ui.imageThreshold.value, 55), lo = Number(ui.imageThreshold.min), hi = Number(ui.imageThreshold.max);
+      // Sin patrones, el código no cambia nada: solo cuenta el detalle.
+      const levels = Number(ui.imageBlend.value) > 0 ? [now, now - 25, now - 10, now + 20] : [now, now - 45, now - 30, now - 15, now + 10, now + 20, now + 30, now + 40];
+      const fits = [...new Set(levels.map((d) => Math.min(hi, Math.max(lo, d))))], each = Number(ui.imageBlend.value) > 0 ? Math.ceil(count / fits.length) : 1;
+      variants = fits.flatMap((detail, a) => seeds.slice(a * each, (a + 1) * each).map((seed) => ({ seed, detail })));
+    }
 
-  const paperKey = String(ui.paper.value || "A4");
-  const presetPaper = PAPER_SIZES_MM[paperKey] ?? PAPER_SIZES_MM.A4;
-  let marginMm = marginFromUI();
-  const { opts, zPresetKey } = buildOptsFromUI();
-  if (needsWideMargin(zPresetKey)) {
-    marginMm = Math.max(marginMm, 12.5);
+    ui.previewPanel?.classList.add("gallery-active");
+    const grid = document.createElement("div");
+    grid.className = "gallery-grid";
+    ui.previewInner.replaceChildren(grid);
+    for (const [i, v] of variants.entries()) {
+      let svg, tag = "";
+      if (v.detail != null) {
+        ({ svg } = await photoSvg({ ...opts, seed: v.seed }, zPresetKey, v.detail));
+        tag = ` · detalle ${v.detail} %`;
+      } else {
+        const { paper, inner } = pageBox(zPresetKey);
+        const doc = createSvgDoc({ wMm: paper.w, hMm: paper.h, meta: { seed: v.seed, generator: "patrones" } });
+        const used = await generateZentangle(doc, { seed: v.seed, presetName: zPresetKey, overrides: { ...opts, seed: v.seed }, areaMm: inner, rasterize: rasterizeSvg });
+        svg = renderSvgToString(doc);
+        if (isRandomKey(zPresetKey)) tag = ` · ${styleLabel(used.presetName)}`;
+      }
+      if (token !== appState.renderToken) return; // se pidió otra cosa mientras tanto
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "gallery-item";
+      item.title = `Usar el código ${v.seed}`;
+      item.innerHTML = `<div class="gallery-thumb"><div style="background:#fff">${svg}</div></div><span class="gallery-label">código ${v.seed}${tag}</span>`;
+      item.addEventListener("click", () => {
+        ui.seed.value = String(v.seed);
+        if (v.detail != null) {
+          ui.imageThreshold.value = String(v.detail);
+          ui.imageThresholdVal.textContent = `${v.detail}%`;
+        }
+        withBusy(render);
+      });
+      grid.appendChild(item);
+      ui.status.textContent = `Generando variaciones… ${i + 1}/${variants.length}`;
+      await new Promise((r) => setTimeout(r, 0));
+      if (token !== appState.renderToken) return;
+    }
+    ui.status.textContent = `✓ ${variants.length} variaciones · haz clic en una para usarla`;
+  } catch (err) {
+    if (token !== appState.renderToken) return;
+    ui.status.textContent = `✗ No se pudieron dibujar las variaciones: ${err.message}. Prueba con «🎲 Otro dibujo».`;
+    console.error("Error en las variaciones:", err);
   }
-  const inner = { x: marginMm, y: marginMm, w: presetPaper.w - marginMm * 2, h: presetPaper.h - marginMm * 2 };
+}
 
-  const seeds = [opts.seed >>> 0];
-  while (seeds.length < count) {
-    const s = randomSeed32();
-    if (!seeds.includes(s)) seeds.push(s);
-  }
-
-  if (ui.previewPanel) ui.previewPanel.classList.add("gallery-active");
-  const grid = document.createElement("div");
-  grid.className = "gallery-grid";
-  ui.previewInner.innerHTML = "";
-  ui.previewInner.appendChild(grid);
-
-  for (let i = 0; i < seeds.length; i++) {
-    const seed = seeds[i];
-    const doc = createSvgDoc({ wMm: presetPaper.w, hMm: presetPaper.h, meta: { seed, generator: "patrones" } });
-    const used = await generateZentangle(doc, { seed, presetName: zPresetKey, overrides: opts, areaMm: inner, rasterize: rasterizeSvg });
-    if (token !== appState.renderToken) return; // se pidió otra cosa mientras tanto
-    const innerSvg = renderSvgToString(doc);
-    const styleTag = isRandomKey(zPresetKey) ? ` · ${styleLabel(used.presetName)}` : "";
-
-    const item = document.createElement("button");
-    item.type = "button";
-    item.className = "gallery-item";
-    item.title = `Usar el código ${seed}`;
-    item.innerHTML =
-      `<div class="gallery-thumb"><div style="background:#fff">${innerSvg}</div></div>` +
-      `<span class="gallery-label">código ${seed}${styleTag}</span>`;
-    item.addEventListener("click", () => {
-      ui.seed.value = String(seed);
-      render();
-    });
-    grid.appendChild(item);
-    await new Promise((r) => setTimeout(r, 0));
-    ui.status.textContent = `Generando variaciones… ${i + 1}/${seeds.length}`;
-  }
-
-  ui.status.textContent = `✓ ${seeds.length} variaciones · haz clic en una para usarla`;
+// Papel, margen y zona de dibujo de la página suelta.
+function pageBox(zPresetKey) {
+  const paperKey = String(ui.paper.value || "A4"), paper = PAPER_SIZES_MM[paperKey] ?? PAPER_SIZES_MM.A4;
+  const marginMm = Math.max(marginFromUI(), needsWideMargin(zPresetKey) ? 12.5 : 0);
+  return { paperKey, paper, marginMm, inner: { x: marginMm, y: marginMm, w: paper.w - marginMm * 2, h: paper.h - marginMm * 2 } };
 }
 
 // forPrint: genera la página para descargar (sin guías de zona segura, textura
@@ -151,11 +169,6 @@ async function drawPage({ forPrint = false } = {}) {
   const token = forPrint ? appState.renderToken : ++appState.renderToken;
   updateBookButton();
   ui.status.textContent = forPrint ? "Preparando descarga…" : "Dibujando…";
-  const paperKey = String(ui.paper.value || "A4");
-  const presetPaper = PAPER_SIZES_MM[paperKey] ?? PAPER_SIZES_MM.A4;
-
-  let marginMm = marginFromUI();
-
   const built = buildOptsFromUI();
   const zPresetKey = built.zPresetKey;
   const opts = forPrint ? printSafeOpts(built.opts) : built.opts;
@@ -163,20 +176,8 @@ async function drawPage({ forPrint = false } = {}) {
   const pf = appState.previewFigure;
   if (pf && opts.figures?.includes(pf)) opts.figureName = pf;
 
-  if (needsWideMargin(zPresetKey)) {
-    marginMm = Math.max(marginMm, 12.5);
-  }
-
-  const inner = {
-    x: marginMm,
-    y: marginMm,
-    w: presetPaper.w - marginMm * 2,
-    h: presetPaper.h - marginMm * 2,
-  };
-
-  if (ui.useImageMode.checked && appState.photo) {
-    return await renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint, token);
-  }
+  const { paperKey, paper: presetPaper, marginMm, inner } = pageBox(zPresetKey);
+  if (photoOn()) return await renderImageMode(paperKey, forPrint, token);
 
   const doc = createSvgDoc({
     wMm: presetPaper.w,
@@ -231,20 +232,19 @@ async function drawPage({ forPrint = false } = {}) {
   return { svg, opts, paperKey, zPresetKey: shownKey };
 }
 
-async function renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint, token) {
-  const { opts: uiOpts, zPresetKey } = buildOptsFromUI();
-  const opts = forPrint ? printSafeOpts(uiOpts) : uiOpts;
-  const slices = parseInt(ui.imageSlices.value, 10);
+// La foto convertida en página, con el detalle pedido.
+async function photoSvg(opts, zPresetKey, detail) {
+  const { paperKey, paper, inner } = pageBox(zPresetKey), slices = parseInt(ui.imageSlices.value, 10);
   const doc = createSvgDoc({
-    wMm: presetPaper.w,
-    hMm: presetPaper.h,
+    wMm: paper.w,
+    hMm: paper.h,
     meta: { title: "Image-based Zentangle", generator: "image-zentangle", seed: opts.seed, preset: paperKey, zPreset: zPresetKey, mode: "image" },
   });
-  doc.body.push(`  <rect width="${presetPaper.w}" height="${presetPaper.h}" fill="white"/>`);
+  doc.body.push(`  <rect width="${paper.w}" height="${paper.h}" fill="white"/>`);
   const made = await drawPhotoPage(doc, appState.photo, {
     area: inner,
     seed: opts.seed,
-    detail: num(ui.imageThreshold.value, 55) / 100,
+    detail: detail / 100,
     shade: num(ui.imageBlend.value, 0.5),
     slices: slices < 4 ? 1 : slices,
     zoom: num(ui.imageZoom.value, 1),
@@ -255,7 +255,13 @@ async function renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint,
     rasterize: rasterizeSvg,
   });
 
-  const svg = renderSvgToString(doc);
+  return { svg: renderSvgToString(doc), made, slices };
+}
+
+async function renderImageMode(paperKey, forPrint, token) {
+  const { opts: uiOpts, zPresetKey } = buildOptsFromUI();
+  const opts = forPrint ? printSafeOpts(uiOpts) : uiOpts;
+  const { svg, made, slices } = await photoSvg(opts, zPresetKey, num(ui.imageThreshold.value, 55));
   if (forPrint || token !== appState.renderToken) return { svg, opts, paperKey, zPresetKey };
   ui.previewPanel?.classList.remove("gallery-active");
   ui.previewInner.innerHTML = svg;
@@ -271,7 +277,7 @@ async function renderImageMode(presetPaper, marginMm, inner, paperKey, forPrint,
 
   ui.status.textContent = made.empty
     ? "⚠ No se ven contornos en la foto: sube «Detalle» o prueba una con más contraste"
-    : `✓ Foto a dibujo · código ${opts.seed}${slices >= 4 ? ` · ${slices} simetrías` : ""} · ${PAPER_LABELS[paperKey] || paperKey} · «🎲 Otro dibujo» cambia los patrones`;
+    : `✓ Foto a dibujo · código ${opts.seed}${slices >= 4 ? ` · ${slices} simetrías` : ""} · ${PAPER_LABELS[paperKey] || paperKey} · ${Number(ui.imageBlend.value) > 0 ? "«🎲 Otro dibujo» cambia los patrones" : "sin patrones: mueve «Detalle» o sube «Patrones» para cambiarla"}`;
   return { svg, opts, paperKey, zPresetKey };
 }
 
@@ -347,12 +353,12 @@ function bind() {
       ui.imageOffsetX.value = 0;
       ui.imageOffsetY.value = 0;
       updateOffsetReadout();
-      if (ui.useImageMode.checked && appState.photo) {
-        render();
-      }
+      if (photoOn()) withBusy(render);
     });
   }
 
+  // Volver a elegir la misma foto también cuenta como cambio.
+  ui.imageUpload.addEventListener("click", () => { ui.imageUpload.value = ""; });
   ui.imageUpload.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -367,12 +373,13 @@ function bind() {
       withBusy(render);
     } catch (err) {
       ui.imageFileName.textContent = `✗ Error: ${err.message}`;
+      ui.status.textContent = `✗ No se pudo abrir la imagen: ${err.message}`;
       console.error("Image load error:", err);
     }
   });
 
   // Rehacer la foto tarda 1–3 s: se espera a que el control se quede quieto.
-  const redrawPhoto = debounce(() => { if (ui.useImageMode.checked && appState.photo) withBusy(render); }, 250);
+  const redrawPhoto = debounce(() => { if (photoOn()) withBusy(render); }, 250);
   const slicesText = () => (Number(ui.imageSlices.value) < 4 ? "Sin simetría" : ui.imageSlices.value);
   for (const [input, out, text] of [
     [ui.imageThreshold, ui.imageThresholdVal, () => ui.imageThreshold.value + "%"],
@@ -385,8 +392,14 @@ function bind() {
   }
   ui.imageKeepSkin.addEventListener("change", redrawPhoto);
   ui.useImageMode.addEventListener("change", () => {
-    if (ui.useImageMode.checked && !appState.photo) { ui.status.textContent = "Elige primero una imagen"; ui.imageUpload.click(); }
-    render();
+    // Sin foto cargada no hay nada que activar: se abre el selector y, al elegirla, se marca sola.
+    if (ui.useImageMode.checked && !appState.photo) {
+      ui.useImageMode.checked = false;
+      ui.status.textContent = "Elige primero una imagen";
+      ui.imageUpload.click();
+      return;
+    }
+    withBusy(render);
   });
   for (const o of [ui.imageOffsetX, ui.imageOffsetY]) o.addEventListener("input", () => { updateOffsetReadout(); redrawPhoto(); });
 
@@ -396,7 +409,7 @@ function bind() {
       e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
 
     const startDrag = (e) => {
-      if (!ui.useImageMode.checked || !appState.photo) return;
+      if (!photoOn()) return;
       appState.isDragging = true;
       const pos = getClientPos(e);
       appState.dragStartX = pos.x;
@@ -444,7 +457,7 @@ function bind() {
   ui.btnRender?.addEventListener("click", () => withBusy(render));
   ui.btnBook.addEventListener("click", onBookButton);
   $("btnKdpListing")?.addEventListener("click", downloadListing);
-  $("btnCover")?.addEventListener("click", downloadCover);
+  $("btnCover")?.addEventListener("click", () => exclusive(downloadCover));
   $("btnDownloadAll")?.addEventListener("click", downloadAll);
 
   $("btnLoadRecipe")?.addEventListener("click", loadBookRecipe);
@@ -535,6 +548,7 @@ function bind() {
   if (ui.btnGallery) ui.btnGallery.addEventListener("click", () => withBusy(() => renderGallery(8)));
 
   ui.zPreset.addEventListener("change", () => {
+    ui.useImageMode.checked = false; // elegir un estilo es dejar la foto: si no, la vista no cambiaba
     applyPresetToUI(ui.zPreset.value);
     showCurrentStyle();
     debouncedRender();
@@ -672,7 +686,9 @@ function bind() {
 
   $("btnContinueBook")?.addEventListener("click", async () => {
     const savedBook = await loadCurrentBook();
-    if (savedBook) await restoreAutosavedBook(savedBook);
+    if (savedBook?.pages?.length) return restoreAutosavedBook(savedBook);
+    $("btnContinueBook").hidden = true;
+    ui.status.textContent = "⚠ El último libro ya no está guardado en este navegador";
   });
 
   const btnImportSvg = $("btnImportSvgFigure");

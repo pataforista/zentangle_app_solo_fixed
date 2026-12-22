@@ -121,7 +121,6 @@ export function createStylePicker({ select, root, renderThumb, onPick }) {
       }
       if (/tinta/i.test(opt.textContent)) card.classList.add("ink");
       card.addEventListener("click", () => {
-        if (select.value === key) return;
         select.value = key;
         markSelected();
         onPick?.(key);

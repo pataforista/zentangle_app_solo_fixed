@@ -155,15 +155,59 @@ export const busyButtons = () => [
   $("btnContinueBook")
 ];
 
+// Bloqueo único: cuenta cuántas tareas están en marcha, así la que termina
+// primero no reactiva los botones de la que sigue. «Cancelar» (btnBook) queda
+// libre mientras haya un trabajo de libro.
+let locks = 0;
+const applyLocks = () => {
+  busyButtons().forEach((b) => { if (b) b.disabled = locks > 0 && !(b === ui.btnBook && appState.bookJob); });
+  document.body.toggleAttribute("data-job", !!(appState.bookJob || appState.exporting));
+};
+export function lockButtons() {
+  locks++;
+  applyLocks();
+  let open = true;
+  return () => { if (open) { open = false; locks--; applyLocks(); } };
+}
+
 export async function withBusy(fn) {
-  const btns = busyButtons().filter(Boolean);
-  btns.forEach((b) => (b.disabled = true));
+  const release = lockButtons();
   try {
     return await fn();
   } finally {
-    btns.forEach((b) => (b.disabled = false));
+    release();
   }
 }
+
+// Descargas largas (portada, mockups, lote, ZIP): una a la vez.
+export async function exclusive(fn) {
+  if (appState.exporting || appState.bookJob) return sayBusy();
+  appState.exporting = true;
+  try {
+    return await withBusy(fn);
+  } finally {
+    appState.exporting = false;
+    applyLocks();
+  }
+}
+
+export const sayBusy = () => {
+  ui.status.textContent = appState.bookJob ? "⏳ Hay un libro en marcha: espera a que termine o pulsa «✖ Cancelar»" : "⏳ Espera a que termine la descarga en curso";
+};
+
+// Lo que no se puede tocar con un trabajo en marcha: se ve atenuado (CSS, body[data-job])
+// y, si se pulsa, dice por qué. Vale también para botones creados a media tarea.
+const JOB_LOCKED = ".tile-btns button, #btnAddPage, .book-review-actions > button:not(#btnOnlyFlagged), #nextSteps button, .viewer [data-edit], .recipe, .sp-card, .tool, #btnGenerateBatch, #btnResetPreset, #btnImportSvgFigure, .lib-load, #btnBackToBook";
+document.addEventListener("click", (e) => {
+  if (!(appState.bookJob || appState.exporting) || !e.target.closest?.(JOB_LOCKED)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  sayBusy();
+}, true);
+
+// Páginas que se están redibujando con ↻ o «Deshacer»: el PDF las espera.
+export const pageWork = new Map(); // página -> promesa
+export const pagesSettled = () => Promise.allSettled([...pageWork.values()]);
 
 export function num(v, fallback = 0) {
   const x = Number(v);

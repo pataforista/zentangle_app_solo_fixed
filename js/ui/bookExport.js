@@ -2,7 +2,7 @@
 // Exportación de libros (PDF de interior, cubierta KDP, vista abierta, ficha y lote de venta).
 // Módulo extraído de app.js (Fase 0.3).
 
-import { $, ui, appState, busyButtons, pageGeometry, bookPlan, kdpWarning, isRandomKey, int, num, PAPER_LABELS, PAPER_SIZES_MM, GUIDE_PAGES_EST } from "./state.js";
+import { $, ui, appState, lockButtons, exclusive, pagesSettled, pageGeometry, bookPlan, kdpWarning, isRandomKey, int, num, PAPER_LABELS, PAPER_SIZES_MM, GUIDE_PAGES_EST } from "./state.js";
 import { buildBookPdf, downloadTextFile } from "../core/export.js";
 import { beginCollect, endCollect, collect, savePdf } from "../core/collector.js";
 import { SimpleZip } from "../core/zip.js";
@@ -28,6 +28,7 @@ function staleReview() {
 
 // Genera y descarga el PDF final del interior del libro. true = descargado.
 export async function createBook() {
+  await pagesSettled(); // una página a medio cambiar con ↻ entra ya cambiada
   if (appState.bookJob || !appState.bookReview || staleReview()) return false;
   const bookReview = appState.bookReview;
   // Ninguna página marcada llega al libro sin que alguien la mire.
@@ -40,9 +41,7 @@ export async function createBook() {
   }
   const { g, n, baseSeed, pages } = bookReview;
   const job = (appState.bookJob = { cancelled: false });
-  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
-  others.forEach((b) => (b.disabled = true));
-  document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = true));
+  const release = lockButtons();
   ui.btnBook.textContent = "✖ Cancelar";
   ui.bookBar.hidden = false;
   ui.bookBar.value = 0;
@@ -106,8 +105,7 @@ export async function createBook() {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
-    others.forEach((b) => (b.disabled = false));
-    document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
     updateQualitySummary();
   }
@@ -133,17 +131,18 @@ export function bilingualListingText() {
 // Todo en un clic, en un solo ZIP: PDF del interior, portada, ficha de KDP
 // (español y bilingüe) y receta (R21). Los botones sueltos siguen para quien
 // quiera una sola pieza.
-export async function downloadAll() {
-  if (appState.bookJob || !appState.bookReview) return;
+export const downloadAll = () => exclusive(zipEverything);
+async function zipEverything() {
+  if (!appState.bookReview) return;
   const review = appState.bookReview;
   beginCollect();
-  let files = [];
+  let files = [], cover = false;
   try {
     if (!(await createBook()) || appState.bookReview !== review) return; // cancelado o con error
     downloadListing();
     downloadBookRecipe();
     collect(`ficha_bilingue_${review.n}disenos.txt`, bilingualListingText());
-    await downloadCover();
+    cover = await downloadCover();
   } finally {
     files = endCollect();
   }
@@ -157,7 +156,7 @@ export async function downloadAll() {
   else showKdpNext();
   updateNextSteps();
   document.querySelector(".kdp-next")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  ui.status.textContent = `✓ Listo: ${name} con ${files.length} archivos`;
+  ui.status.textContent = cover ? `✓ Listo: ${name} con ${files.length} archivos` : `⚠ ${name} descargado sin la portada, que falló: prueba «⬇ Por separado» → «Portada PDF»`;
 }
 
 // Ficha de KDP con el libro tal como está configurado (o revisado), según su tema.
@@ -212,9 +211,11 @@ export async function downloadCover() {
       updateNextSteps();
     }
     ui.status.textContent = `✓ Portada lista: ${spec.widthMm} × ${spec.heightMm} mm · lomo ${spec.spineMm} mm · ${filename}`;
+    return true;
   } catch (err) {
     ui.status.textContent = `✗ No se pudo generar la portada: ${err.message}`;
     console.error("Error al generar portada:", err);
+    return false;
   }
 }
 
@@ -224,12 +225,11 @@ export async function downloadOpenBook() {
     ui.status.textContent = "⚠ Primero prepara el libro";
     return;
   }
+  await pagesSettled();
   if (appState.bookJob) return;
   // Con avance y cancelación, como el PDF del interior (R22).
   const job = (appState.bookJob = { cancelled: false });
-  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
-  others.forEach((b) => (b.disabled = true));
-  document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = true));
+  const release = lockButtons();
   ui.btnBook.textContent = "✖ Cancelar";
   ui.bookBar.hidden = false;
   ui.bookBar.value = 0;
@@ -275,8 +275,7 @@ export async function downloadOpenBook() {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
-    others.forEach((b) => (b.disabled = false));
-    document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
   }
 }
@@ -351,7 +350,7 @@ export function bindSalesListeners() {
     ui.status.textContent = "✓ Ficha bilingüe descargada como TXT";
   });
 
-  $("btnGenerateBatch")?.addEventListener("click", async () => {
+  $("btnGenerateBatch")?.addEventListener("click", () => exclusive(async () => {
     const count = int($("batchCount")?.value, 5);
     const baseName = $("batchBaseName")?.value?.trim() || "libro";
     const designs = int($("batchPages")?.value, 30);
@@ -429,15 +428,17 @@ export function bindSalesListeners() {
     } catch (err) {
       ui.status.textContent = `✗ Error generando lote: ${err.message}`;
       console.error("Error generando lote:", err);
+      if (batchStatus) batchStatus.textContent = "";
       if (batchBar) batchBar.hidden = true;
     }
-  });
+  }));
 
-  $("btnExportMockups")?.addEventListener("click", exportMockupsZip);
+  $("btnExportMockups")?.addEventListener("click", () => exclusive(exportMockupsZip));
 }
 
 // Exporta el mockup 3D de libro abierto y los 3 módulos A+ en un único ZIP.
 export async function exportMockupsZip() {
+  await pagesSettled();
   if (!appState.bookReview) {
     ui.status.textContent = "⚠ Primero prepara un libro para exportar sus mockups y A+";
     return;
