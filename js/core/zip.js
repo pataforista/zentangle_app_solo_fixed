@@ -1,3 +1,4 @@
+import { saveBlob } from "./saveBlob.js";
 // zip.js
 // Generador de archivos ZIP estándar (PKZIP 2.0 / Store) sin dependencias externas.
 // Compatible con navegador (Blob y descarga directa) y Node.js (Uint8Array).
@@ -178,14 +179,6 @@ export class SimpleZip {
    */
   download(filename = "archivo.zip") {
     if (typeof document === "undefined") return;
-    const blob = this.toBlob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    saveBlob(this.toBlob(), filename);
   }
 }

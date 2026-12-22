@@ -1,3 +1,4 @@
+import { saveBlob } from "./saveBlob.js";
 import { SimpleZip } from "./zip.js";
 // batchGenerator.js
 // Generador de lotes de libros para producción en serie.
@@ -136,7 +137,6 @@ export function generateBookRecipe(bookData) {
     recipeVersion: 1,
     kind: "plan",
     engineVersion: ENGINE_VERSION,
-    seedScheme: 2,
     createdAt: new Date().toISOString(),
     paper: { key: bookData.paperKey, wMm: paper.w ?? null, hMm: paper.h ?? null },
     marginMm: Math.max(bookData.marginMm ?? 12.7, kdpInsideMarginMm(plan.total)),
@@ -163,14 +163,7 @@ export function generateBookRecipe(bookData) {
  */
 export function downloadTextFile(filename, content, mimeType = "text/plain;charset=utf-8") {
   const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  saveBlob(blob, filename);
 }
 
 /**

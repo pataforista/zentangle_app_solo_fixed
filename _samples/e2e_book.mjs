@@ -81,7 +81,9 @@ try {
   }, { n: N, blank: BLANK });
 
   await page.click("#btnBook");
-  await page.waitForFunction(() => /Descargar libro/.test(document.getElementById("btnBook").textContent), null, { timeout: 600000 });
+  // Las páginas aparecen según se dibujan, sin esperar al libro entero.
+  await page.waitForFunction(() => document.querySelectorAll(".prep-tile img").length >= 2 && document.body.dataset.phase === "preparing", null, { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById("btnBook").dataset.mode === "download" && !document.getElementById("btnBook").textContent.includes("✖"), null, { timeout: 600000 });
   const expected = Number((await page.textContent("#btnBook")).match(/(\d+) págs/)[1]);
   const tiles = await page.$$eval(".book-tile .gallery-label", (els) => els.map((e) => e.textContent));
   if (tiles.filter((t) => /^Guía/.test(t)).length < 3) fail("la revisión no muestra la guía.");
@@ -130,22 +132,55 @@ try {
   // «Arreglar»: cambia las marcadas y se queda con el mejor intento.
   if (flagged0) {
     await page.click("#btnFixFlagged");
-    await page.waitForFunction(() => /arregladas/.test(document.getElementById("status").textContent), null, { timeout: 600000 });
+    await page.waitForFunction(() => /arreglada/.test(document.getElementById("status").textContent), null, { timeout: 600000 });
     const flagged1 = (await page.$$eval(".book-tile .q-badge.bad", (els) => els.length));
     if (flagged1 > flagged0) fail(`«Arreglar» empeoró el libro (${flagged0} → ${flagged1}).`);
     console.log(`  calidad: ${flagged0} marcadas → ${flagged1} tras «Arreglar» (umbral de prueba)`);
   } else fail("con el umbral de prueba debía haber páginas marcadas.");
-  await page.waitForFunction(() => /Descargar libro/.test(document.getElementById("btnBook").textContent));
+  await page.waitForFunction(() => document.getElementById("btnBook").dataset.mode === "download" && !document.getElementById("btnBook").textContent.includes("✖"));
+
+  // ↻ Cambiar conserva posición original, estilo, figura y nivel; ↶ deshace más de un cambio.
+  const pageState = () => page.evaluate(async () => { const { appState } = await import("./js/ui/state.js"); const p = appState.bookReview.pages[1]; return { seed: p.seed, slot: p.slot, figure: p.figure, preset: p.presetName }; });
+  const tileBtn = (cls) => `.book-tile[data-index="1"] .${cls}`;
+  // (waitForFunction no espera predicados asíncronos: se consulta a mano.)
+  const settled = async (old) => {
+    for (let k = 0; k < 600; k++) {
+      if ((await pageState()).seed !== old && await page.$(`${tileBtn("tile-redo")}:not([disabled])`)) return;
+      await page.waitForTimeout(200);
+    }
+    fail("la página no termina de cambiar.");
+  };
+  const v0 = await pageState();
+  await page.click(tileBtn("tile-redo")); await settled(v0.seed);
+  const v1 = await pageState();
+  await page.click(tileBtn("tile-redo")); await settled(v1.seed);
+  const v2 = await pageState();
+  for (const v of [v1, v2]) if (v.slot !== v0.slot || v.figure !== v0.figure || v.preset !== v0.preset) fail(`↻ cambia algo más que el dibujo (${JSON.stringify(v0)} → ${JSON.stringify(v)}).`);
+  await page.click(tileBtn("tile-undo")); await settled(v2.seed);
+  await page.click(tileBtn("tile-undo")); await settled(v1.seed);
+  if ((await pageState()).seed !== v0.seed) fail("deshacer dos veces no recupera la página original.");
+
+  // Las figuras desmarcadas entran en los ajustes del libro y no tocan a los estilos de mezcla.
+  const figs = await page.evaluate(async () => {
+    const { appState, allowedFigures, buildOptsFromUI } = await import("./js/ui/state.js");
+    const before = [...appState.excludedFigures];
+    appState.excludedFigures.add("trex");
+    const out = { dino: buildOptsFromUI().opts.figures, mix: allowedFigures("random") };
+    appState.excludedFigures.clear(); before.forEach((f) => appState.excludedFigures.add(f));
+    return out;
+  });
+  if (!figs.dino?.length || figs.dino.includes("trex") || figs.mix !== null) fail(`las figuras desmarcadas no se respetan (${JSON.stringify(figs).slice(0, 200)}).`);
 
   const dir = mkdtempSync(join(tmpdir(), "e2e-book-"));
   const recDl = page.waitForEvent("download");
-  await page.click("#nextSteps button:has-text('Receta')");
+  const menuItem = async (text) => { await page.click(".book-review-actions details.menu > summary"); await page.click(`#nextSteps button:has-text('${text}')`); };
+  await menuItem("Receta");
   const recPath = join(dir, "receta.json");
   await (await recDl).saveAs(recPath);
   const rec = JSON.parse(readFileSync(recPath, "utf8"));
   if (rec.pages?.length !== N || rec.totalPages !== expected) fail("la receta no recoge todas las páginas del libro.");
   if (rec.opts?.showSafeZone !== false) fail("la receta (y el libro) llevan las guías de zona segura.");
-  if (rec.engineVersion !== "2.3.0" || rec.seedScheme !== 2) fail("la receta no incluye engineVersion o seedScheme.");
+  if (rec.engineVersion !== "3.0.0") fail("la receta no incluye la versión del motor.");
   // Con páginas marcadas el PDF no se descarga: hay que arreglarlas o aceptarlas.
   const stillFlagged = await page.$$eval(".book-tile .q-badge.bad", (els) => els.length);
   if (stillFlagged) {
@@ -178,11 +213,11 @@ try {
   if (!/Lomo: [\d.]+ in/.test(txt)) fail("la ficha de KDP no trae las medidas de la portada.");
   if (!/Dinosaurios/.test(title)) fail("la ficha de KDP no usa el tema del libro (dinosaurios).");
   const next = await page.textContent("#nextSteps");
-  if (!/✓ ⬇ PDF/.test(next) || !/✓ 📝 Ficha KDP/.test(next) || !/✓ 🧾 Receta/.test(next)) fail(`los pasos para terminar no se marcan (${next}).`);
+  if (!/✓ PDF del interior/.test(next) || !/✓ Ficha KDP/.test(next) || !/✓ Receta/.test(next)) fail(`las descargas hechas no se marcan (${next}).`);
 
   // Libro abierto con avance por pliego y la página sigue respondiendo (R22).
   await page.evaluate(() => { window.__seen = new Set(); new MutationObserver(() => window.__seen.add(document.getElementById("status").textContent)).observe(document.getElementById("status"), { childList: true, characterData: true, subtree: true }); });
-  await page.click("#btnOpenBook");
+  await menuItem("Libro abierto");
   await page.waitForFunction(() => /Vista de libro abierta lista/.test(document.getElementById("status").textContent), null, { timeout: 600000 });
   const seen = await page.evaluate(() => [...window.__seen]);
   const steps = seen.filter((t) => /pliego \d+ de \d+/.test(t));
@@ -191,13 +226,22 @@ try {
   // «Descargar todo»: un solo ZIP con interior, portada, ficha, ficha bilingüe y receta (R21).
   const got = [];
   let zipPath = null;
-  page.on("download", async (d) => { got.push(d.suggestedFilename()); if (/\.zip$/.test(d.suggestedFilename())) { zipPath = join(mkdtempSync(join(tmpdir(), "zt-")), d.suggestedFilename()); await d.saveAs(zipPath); } });
+  page.on("download", async (d) => { got.push(d.suggestedFilename()); if (/\.zip$/.test(d.suggestedFilename())) { const to = join(mkdtempSync(join(tmpdir(), "zt-")), d.suggestedFilename()); await d.saveAs(to); zipPath = to; } });
   await page.click("#btnDownloadAll");
   await page.waitForFunction(() => /✓ Listo: .*\.zip con \d+ archivos/.test(document.getElementById("status").textContent), null, { timeout: 1800000 });
   for (let k = 0; k < 80 && !zipPath; k++) await new Promise((r) => setTimeout(r, 250));
   const zips = got.filter((n) => /\.zip$/.test(n));
   // Sin PDF ni textos sueltos de «Descargar todo»: solo el ZIP (el libro abierto de arriba es otra descarga).
   const loose = got.filter((n) => !/\.zip$/.test(n) && !/^libro_abierto_/.test(n));
+  if (!(await page.$(".kdp-next"))) fail("tras «Descargar todo» no se explican los pasos en KDP.");
+  // Móvil: la revisión ocupa la pantalla, sin desbordar, y la barra de descarga queda encima.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mob = await page.evaluate(() => {
+    const b = document.getElementById("btnDownloadAll").getBoundingClientRect();
+    return { top: document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id, over: document.documentElement.scrollWidth - innerWidth, panel: document.querySelector(".panel-scroll").getClientRects().length };
+  });
+  if (mob.top !== "btnDownloadAll" || mob.over > 0 || mob.panel) fail(`la revisión en móvil no se puede usar bien (${JSON.stringify(mob)}).`);
+  await page.setViewportSize({ width: 1280, height: 900 });
   if (zips.length !== 1 || !zipPath || loose.length) fail(`«Descargar todo» debía bajar un solo ZIP, sin archivos sueltos (${got.join(", ")}).`);
   else {
     // ZIP sin compresión (método «store»): se leen las cabeceras locales.

@@ -58,6 +58,7 @@ export async function saveCurrentBook(review) {
         opts: review.g.opts,
       },
       n: review.n,
+      planN: review.planN ?? review.n,
       blank: review.blank,
       flags: review.flags,
       units: review.units,
@@ -85,6 +86,8 @@ export async function saveCurrentBook(review) {
         history: p.history || [],
         // Página fijada: sobrevive a «Preparar libro».
         pinned: !!p.pinned,
+        ...(p.pick ? { pick: p.pick } : {}),
+        ...(p.level != null ? { level: p.level } : {}),
         accepted: !!p.accepted,
       })),
     };
@@ -201,7 +204,10 @@ export async function updateLibraryBookState(id, { state, asin }) {
 export async function duplicateLibraryBook(id) {
   const original = await getLibraryBook(id);
   if (!original) throw new Error("Libro no encontrado");
-  const newRecipe = { ...original.recipe };
+  // Receta de partida (sin páginas): con las semillas de página del original,
+  // la «copia con semilla nueva» se abría con los mismos dibujos.
+  const { pages, totalPages, ...base } = original.recipe;
+  const newRecipe = { ...base, kind: "plan" };
   // Semilla nueva: el volumen 2 tiene diseños distintos.
   newRecipe.baseSeed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
   newRecipe.createdAt = new Date().toISOString();

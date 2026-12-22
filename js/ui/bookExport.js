@@ -2,7 +2,7 @@
 // Exportación de libros (PDF de interior, cubierta KDP, vista abierta, ficha y lote de venta).
 // Módulo extraído de app.js (Fase 0.3).
 
-import { $, ui, appState, busyButtons, pageGeometry, bookPlan, kdpWarning, isRandomKey, int, num, PAPER_LABELS, PAPER_SIZES_MM, GUIDE_PAGES_EST } from "./state.js";
+import { $, ui, appState, lockButtons, exclusive, pagesSettled, pageGeometry, bookPlan, kdpWarning, isRandomKey, int, num, PAPER_LABELS, PAPER_SIZES_MM, GUIDE_PAGES_EST } from "./state.js";
 import { buildBookPdf, downloadTextFile } from "../core/export.js";
 import { beginCollect, endCollect, collect, savePdf } from "../core/collector.js";
 import { SimpleZip } from "../core/zip.js";
@@ -16,23 +16,32 @@ import { THEME_LISTING } from "../core/kdpListing.js";
 import { generateFullListingText } from "../generators/bookListing.js";
 import { generateBookRecipe, batchBookPlan, downloadBatchZip, validateBatchConfig, calculateBatchStats } from "../core/batchGenerator.js";
 import { exportPageAsImage, getBestPagesForMockup, downloadImage, getCanvaInstructions, EXPORT_PRESETS, exportAplusPackageZip } from "../core/mockupExport.js";
-import { buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
+import { showBookReview, showKdpNext, buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
 
-// Genera y descarga el PDF final del interior del libro.
+// Con ajustes cambiados tras preparar el libro, la ficha y la portada saldrían
+// con otros datos que el PDF.
+function staleReview() {
+  if (reviewIsFresh()) return false;
+  ui.status.textContent = "⚠ Cambiaste ajustes después de preparar el libro: pulsa «▶ Preparar de nuevo» para que PDF, portada y ficha coincidan";
+  return true;
+}
+
+// Genera y descarga el PDF final del interior del libro. true = descargado.
 export async function createBook() {
-  if (appState.bookJob || !appState.bookReview) return;
+  await pagesSettled(); // una página a medio cambiar con ↻ entra ya cambiada
+  if (appState.bookJob || !appState.bookReview || staleReview()) return false;
   const bookReview = appState.bookReview;
   // Ninguna página marcada llega al libro sin que alguien la mire.
   const flagged = flaggedPages(bookReview);
   if (flagged.length) {
     ui.status.textContent = `⚠ Quedan ${flagged.length} página${flagged.length > 1 ? "s" : ""} marcada${flagged.length > 1 ? "s" : ""} (${flagged.slice(0, 8).map((i) => i + 1).join(", ")}${flagged.length > 8 ? "…" : ""}): pulsa «🛠 Arreglar», cámbialas con ↻ o ábrelas y pulsa «✓ Aceptar» antes de descargar el PDF.`;
-    return;
+    if (!document.querySelector(".book-review")) showBookReview();
+    document.querySelector(".book-tile.flagged")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
   }
   const { g, n, baseSeed, pages } = bookReview;
   const job = (appState.bookJob = { cancelled: false });
-  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
-  others.forEach((b) => (b.disabled = true));
-  document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = true));
+  const release = lockButtons();
   ui.btnBook.textContent = "✖ Cancelar";
   ui.bookBar.hidden = false;
   ui.bookBar.value = 0;
@@ -77,7 +86,7 @@ export async function createBook() {
     });
     if (!doc) {
       ui.status.textContent = "PDF cancelado";
-      return;
+      return false;
     }
     const bleedSuffix = g.opts.kdpBleedMm ? "_con_sangrado" : "";
     const name = `libro_${n}disenos_${g.paperKey}_${g.zPresetKey}_seed${baseSeed}${bleedSuffix}.pdf`;
@@ -86,16 +95,17 @@ export async function createBook() {
     updateNextSteps();
     const changed = pages.filter((p) => p.tries).length;
     const bleedNotice = g.opts.kdpBleedMm ? " · ⚠ Al subir a KDP, selecciona «Con sangrado»" : "";
-    ui.status.textContent = `✓ PDF listo (${total} páginas). Siguiente: 📝 ficha KDP y 🧾 receta, arriba en la revisión. · ${total} páginas${changed ? ` (${changed} ${changed === 1 ? "diseño cambiado" : "diseños cambiados"})` : ""} · ${name}${bleedNotice}` + kdpWarning(g.marginMm, g.opts.kdpBleedMm, total) +
+    ui.status.textContent = `✓ PDF listo (${total} páginas)${changed ? ` · ${changed} ${changed === 1 ? "diseño cambiado" : "diseños cambiados"}` : ""} · ${name}${bleedNotice}` + kdpWarning(g.marginMm, g.opts.kdpBleedMm, total) +
       (ui.bookTitle?.value?.trim() ? "" : " | ⚠ Sin título: la portadilla dice «Libro para colorear». Escribe el título y vuelve a descargar");
+    return true;
   } catch (err) {
     ui.status.textContent = `✗ No se pudo crear el libro: ${err.message}`;
     console.error("Error al crear libro:", err);
+    return false;
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
-    others.forEach((b) => (b.disabled = false));
-    document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
     updateQualitySummary();
   }
@@ -121,18 +131,18 @@ export function bilingualListingText() {
 // Todo en un clic, en un solo ZIP: PDF del interior, portada, ficha de KDP
 // (español y bilingüe) y receta (R21). Los botones sueltos siguen para quien
 // quiera una sola pieza.
-export async function downloadAll() {
-  if (appState.bookJob || !appState.bookReview) return;
+export const downloadAll = () => exclusive(zipEverything);
+async function zipEverything() {
+  if (!appState.bookReview) return;
   const review = appState.bookReview;
   beginCollect();
-  let files = [];
+  let files = [], cover = false;
   try {
-    await createBook();
-    if (appState.bookReview !== review || !review.done.pdf) return; // cancelado o con error
+    if (!(await createBook()) || appState.bookReview !== review) return; // cancelado o con error
     downloadListing();
     downloadBookRecipe();
     collect(`ficha_bilingue_${review.n}disenos.txt`, bilingualListingText());
-    await downloadCover();
+    cover = await downloadCover();
   } finally {
     files = endCollect();
   }
@@ -141,7 +151,12 @@ export async function downloadAll() {
   for (const f of files) zip.addFile(f.name, f.data);
   const name = `libro_${review.n}disenos_${review.g.paperKey}_seed${review.baseSeed}.zip`;
   zip.download(name);
-  ui.status.textContent = `✓ Listo: ${name} con ${files.length} archivos (PDF del interior, portada, ficha de KDP, ficha bilingüe y receta). Sube el PDF como interior y pega la ficha en KDP.`;
+  review.done.all = true;
+  if (!document.querySelector(".book-review")) showBookReview();
+  else showKdpNext();
+  updateNextSteps();
+  document.querySelector(".kdp-next")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  ui.status.textContent = cover ? `✓ Listo: ${name} con ${files.length} archivos` : `⚠ ${name} descargado sin la portada, que falló: prueba «⬇ Por separado» → «Portada PDF»`;
 }
 
 // Ficha de KDP con el libro tal como está configurado (o revisado), según su tema.
@@ -156,7 +171,7 @@ export function downloadListing() {
     trimWmm: g.paper.w,
     trimHmm: g.paper.h,
     flags: plan.flags,
-    spreads: plan.units.filter((u) => u.kind === "spread").length,
+    spreads: (fresh ? appState.bookReview.pages : plan.units).filter((u) => u.kind === "spread").length,
     turnPages: plan.turnPages,
     blank: plan.blank,
     theme: STYLE_THEME[g.zPresetKey] || null,
@@ -196,9 +211,11 @@ export async function downloadCover() {
       updateNextSteps();
     }
     ui.status.textContent = `✓ Portada lista: ${spec.widthMm} × ${spec.heightMm} mm · lomo ${spec.spineMm} mm · ${filename}`;
+    return true;
   } catch (err) {
     ui.status.textContent = `✗ No se pudo generar la portada: ${err.message}`;
     console.error("Error al generar portada:", err);
+    return false;
   }
 }
 
@@ -208,12 +225,11 @@ export async function downloadOpenBook() {
     ui.status.textContent = "⚠ Primero prepara el libro";
     return;
   }
+  await pagesSettled();
   if (appState.bookJob) return;
   // Con avance y cancelación, como el PDF del interior (R22).
   const job = (appState.bookJob = { cancelled: false });
-  const others = busyButtons().filter((b) => b && b !== ui.btnBook);
-  others.forEach((b) => (b.disabled = true));
-  document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = true));
+  const release = lockButtons();
   ui.btnBook.textContent = "✖ Cancelar";
   ui.bookBar.hidden = false;
   ui.bookBar.value = 0;
@@ -259,8 +275,7 @@ export async function downloadOpenBook() {
   } finally {
     appState.bookJob = null;
     ui.bookBar.hidden = true;
-    others.forEach((b) => (b.disabled = false));
-    document.querySelectorAll(".tile-redo").forEach((b) => (b.disabled = false));
+    release();
     updateBookButton();
   }
 }
@@ -335,7 +350,7 @@ export function bindSalesListeners() {
     ui.status.textContent = "✓ Ficha bilingüe descargada como TXT";
   });
 
-  $("btnGenerateBatch")?.addEventListener("click", async () => {
+  $("btnGenerateBatch")?.addEventListener("click", () => exclusive(async () => {
     const count = int($("batchCount")?.value, 5);
     const baseName = $("batchBaseName")?.value?.trim() || "libro";
     const designs = int($("batchPages")?.value, 30);
@@ -413,23 +428,30 @@ export function bindSalesListeners() {
     } catch (err) {
       ui.status.textContent = `✗ Error generando lote: ${err.message}`;
       console.error("Error generando lote:", err);
+      if (batchStatus) batchStatus.textContent = "";
       if (batchBar) batchBar.hidden = true;
     }
-  });
+  }));
 
-  $("btnExportMockups")?.addEventListener("click", exportMockupsZip);
+  $("btnExportMockups")?.addEventListener("click", () => exclusive(exportMockupsZip));
 }
 
 // Exporta el mockup 3D de libro abierto y los 3 módulos A+ en un único ZIP.
 export async function exportMockupsZip() {
+  await pagesSettled();
   if (!appState.bookReview) {
     ui.status.textContent = "⚠ Primero prepara un libro para exportar sus mockups y A+";
     return;
   }
   try {
     ui.status.textContent = "Empaquetando mockups 3D y módulos A+...";
-    await exportAplusPackageZip(appState.bookReview, "mockups_y_aplus.zip");
-    ui.status.textContent = "✓ Mockup 3D de libro abierto y 3 módulos A+ descargados en mockups_y_aplus.zip";
+    const review = appState.bookReview;
+    await exportAplusPackageZip(review, "mockups_y_aplus.zip", {
+      title: ui.bookTitle?.value?.trim() || "Libro para colorear",
+      // Libros grandes: el SVG no se guarda, se vuelve a dibujar con su semilla.
+      getSvg: async (p, i) => p.svg || (await regenBookPage(review, i, p, { thumb: false, quality: false })).svg,
+    });
+    ui.status.textContent = "✓ Mockup 3D de libro abierto y 3 módulos A+ en PNG, en mockups_y_aplus.zip";
   } catch (err) {
     ui.status.textContent = `✗ Error exportando mockups: ${err.message}`;
     console.error("Error exportando mockups:", err);

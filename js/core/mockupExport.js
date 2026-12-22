@@ -1,4 +1,9 @@
+import { saveBlob } from "./saveBlob.js";
 import { SimpleZip } from "./zip.js";
+import { nestSvg } from "./svgNest.js";
+import { wrapText } from "../generators/frontMatter.js";
+
+const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // mockupExport.js
 // Helper para exportar páginas como imágenes de alta resolución para mockups.
 // Útil para crear contenido A+ de Amazon y mockups en Canva.
@@ -129,14 +134,7 @@ export async function exportMultiplePages(svgs, opts = {}, onProgress = null) {
  * Descarga una imagen con el nombre especificado.
  */
 export function downloadImage(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  saveBlob(blob, filename);
 }
 
 // ===================== PÁGINAS DESTACADAS =====================
@@ -306,8 +304,6 @@ export const EXPORT_PRESETS = {
  * Genera mockup en perspectiva 3D de libro abierto.
  */
 export function generate3DOpenBookSvg(leftSvg, rightSvg, { width = 1200, height = 800, title = "Libro de Arte Zen" } = {}) {
-  const cleanLeft = (leftSvg || "").replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "");
-  const cleanRight = (rightSvg || "").replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
   <defs>
@@ -330,15 +326,11 @@ export function generate3DOpenBookSvg(leftSvg, rightSvg, { width = 1200, height 
     <path d="M -430 -290 L 430 -290 L 435 295 L -435 295 Z" fill="#1e293b"/>
     <g transform="translate(-10, 0)">
       <path d="M -410 -280 Q -210 -285 0 -275 L 0 275 Q -210 285 -410 280 Z" fill="url(#pageCurl)"/>
-      <g transform="translate(-390, -260) scale(1.75)">
-        ${cleanLeft}
-      </g>
+      ${nestSvg(leftSvg, { x: -400, y: -262, w: 385, h: 524, prefix: "L" })}
     </g>
     <g transform="translate(10, 0)">
       <path d="M 0 -275 Q 210 -285 410 -280 L 410 280 Q 210 285 0 275 Z" fill="url(#pageCurl)"/>
-      <g transform="translate(30, -260) scale(1.75)">
-        ${cleanRight}
-      </g>
+      ${nestSvg(rightSvg, { x: 15, y: -262, w: 385, h: 524, prefix: "R" })}
     </g>
     <rect x="-25" y="-280" width="50" height="560" fill="url(#spineShadow)" pointer-events="none"/>
   </g>
@@ -348,8 +340,11 @@ export function generate3DOpenBookSvg(leftSvg, rightSvg, { width = 1200, height 
 /**
  * Módulo 1 A+ Content: Cabecera Hero (970 × 600 px).
  */
-export function generateAplusHeaderSvg(bookTitle = "Libro de Arte y Relajación", sampleSvg = "") {
-  const cleanSample = (sampleSvg || "").replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "");
+export function generateAplusHeaderSvg(bookTitle = "Libro de Arte y Relajación", sampleSvg = "", { designs = 0, blank = false } = {}) {
+  // Título partido en líneas: no debe pisar la página de muestra (x = 560).
+  let size = 44, lines = wrapText(bookTitle, 460, size);
+  while (lines.length > 4 && size > 24) { size -= 2; lines = wrapText(bookTitle, 460, size); }
+  const lh = size * 1.15, afterTitle = 130 + (lines.length - 1) * lh;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 600" width="970" height="600">
   <defs>
     <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -364,19 +359,17 @@ export function generateAplusHeaderSvg(bookTitle = "Libro de Arte y Relajación"
   <circle cx="900" cy="100" r="250" fill="#6366f1" opacity="0.15"/>
   <circle cx="100" cy="500" r="180" fill="#a855f7" opacity="0.1"/>
   
-  <text x="70" y="160" font-family="'Space Grotesk', sans-serif" font-size="44" font-weight="700" fill="#ffffff">${bookTitle}</text>
-  <text x="70" y="220" font-family="'Outfit', sans-serif" font-size="22" font-weight="400" fill="#cbd5e1">Arte meditativo de alta precisión con tecnología anti-traspaso</text>
+  ${lines.map((l, k) => `<text x="70" y="${130 + k * lh}" font-family="'Space Grotesk', sans-serif" font-size="${size}" font-weight="700" fill="#ffffff">${esc(l)}</text>`).join("")}
+  <text x="70" y="${afterTitle + 50}" font-family="'Outfit', sans-serif" font-size="22" font-weight="400" fill="#cbd5e1">${blank ? "Una cara por hoja, con el reverso en blanco" : "Diseños originales de línea para colorear"}</text>
   
-  <g transform="translate(70, 290)">
+  ${designs ? `<g transform="translate(70, ${afterTitle + 90})">
     <rect width="210" height="42" rx="21" fill="#6366f1"/>
-    <text x="105" y="27" font-family="'Outfit', sans-serif" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle">✓ KDP READY</text>
-  </g>
+    <text x="105" y="27" font-family="'Outfit', sans-serif" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle">${designs} diseños</text>
+  </g>` : ""}
 
   <g transform="translate(560, 80)" filter="url(#cardShadow)">
     <rect width="340" height="440" rx="12" fill="#ffffff"/>
-    <g transform="translate(20, 20) scale(1.4)">
-      ${cleanSample}
-    </g>
+    ${nestSvg(sampleSvg, { x: 12, y: 12, w: 316, h: 416, prefix: "S" })}
   </g>
 </svg>`;
 }
@@ -385,9 +378,6 @@ export function generateAplusHeaderSvg(bookTitle = "Libro de Arte y Relajación"
  * Módulo 2 A+ Content: Muestrario de 3 páginas (970 × 300 px).
  */
 export function generateAplusGridSvg(svgList = []) {
-  const s1 = (svgList[0] || "").replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "");
-  const s2 = (svgList[1] || "").replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "");
-  const s3 = (svgList[2] || "").replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 300" width="970" height="300">
   <defs>
@@ -399,82 +389,83 @@ export function generateAplusGridSvg(svgList = []) {
   
   <g transform="translate(45, 25)" filter="url(#tileShadow)">
     <rect width="260" height="250" rx="8" fill="#ffffff"/>
-    <g transform="translate(15, 15) scale(1.05)">${s1}</g>
+    ${nestSvg(svgList[0], { x: 8, y: 8, w: 244, h: 234, prefix: "P1" })}
   </g>
 
   <g transform="translate(355, 25)" filter="url(#tileShadow)">
     <rect width="260" height="250" rx="8" fill="#ffffff"/>
-    <g transform="translate(15, 15) scale(1.05)">${s2}</g>
+    ${nestSvg(svgList[1], { x: 8, y: 8, w: 244, h: 234, prefix: "P2" })}
   </g>
 
   <g transform="translate(665, 25)" filter="url(#tileShadow)">
     <rect width="260" height="250" rx="8" fill="#ffffff"/>
-    <g transform="translate(15, 15) scale(1.05)">${s3}</g>
+    ${nestSvg(svgList[2], { x: 8, y: 8, w: 244, h: 234, prefix: "P3" })}
   </g>
 </svg>`;
 }
 
 /**
  * Módulo 3 A+ Content: Beneficios clave (970 × 600 px).
+ * Solo promete lo que lleva este libro: el reverso en blanco y la dificultad
+ * progresiva son opciones, no todos los libros las tienen.
  */
-export function generateAplusFeatureSvg(bookTitle = "Libro de Arte Zen") {
+export function generateAplusFeatureSvg(bookTitle = "Libro para colorear", { blank = true, progressive = false, guide = false } = {}) {
+  const cards = [
+    blank ? ["📄 Reverso en blanco", "Cada diseño va en su propia hoja: la tinta", "no estropea el dibujo siguiente."]
+      : ["📄 Más diseños por libro", "Dibujos en las dos caras de cada hoja.", "Recomendado: lápices de colores."],
+    ["🎯 Zonas fáciles de colorear", "Cada página se revisa para que quepa", "la punta de lápices y rotuladores."],
+    ["📐 Márgenes amplios", "Ningún dibujo se pierde en el lomo:", "se colorea con comodidad."],
+    progressive ? ["📈 De fácil a difícil", "Cada página indica su nivel y un tiempo", "aproximado para completarla."]
+      : guide ? ["📘 Guía paso a paso", "Aprende a dibujar los patrones que", "aparecen en el libro."]
+      : ["🧘 Para desconectar", "Diseños variados para colorear", "a tu ritmo."],
+  ];
+  const at = [[80, 160], [520, 160], [80, 370], [520, 370]];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 600" width="970" height="600">
+  <title>${esc(bookTitle)}</title>
   <rect width="970" height="600" fill="#ffffff"/>
   <rect x="0" y="0" width="970" height="100" fill="#f1f5f9"/>
   <text x="485" y="60" font-family="'Space Grotesk', sans-serif" font-size="28" font-weight="700" fill="#0f172a" text-anchor="middle">¿POR QUÉ ELEGIR NUESTROS LIBROS?</text>
-
-  <g transform="translate(80, 160)">
+${cards.map(([t, a, b], k) => `  <g transform="translate(${at[k].join(", ")})">
     <rect width="370" height="170" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="30" y="50" font-family="'Space Grotesk', sans-serif" font-size="20" font-weight="700" fill="#6366f1">📄 Dorso en Blanco</text>
-    <text x="30" y="90" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">Cada diseño cuenta con su reverso en</text>
-    <text x="30" y="115" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">blanco para evitar traspasos de tinta.</text>
-  </g>
-
-  <g transform="translate(520, 160)">
-    <rect width="370" height="170" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="30" y="50" font-family="'Space Grotesk', sans-serif" font-size="20" font-weight="700" fill="#6366f1">🎯 Calidad Algorítmica</text>
-    <text x="30" y="90" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">Superficies calculadas para que quepa</text>
-    <text x="30" y="115" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">la punta de rotuladores y lápices.</text>
-  </g>
-
-  <g transform="translate(80, 370)">
-    <rect width="370" height="170" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="30" y="50" font-family="'Space Grotesk', sans-serif" font-size="20" font-weight="700" fill="#6366f1">📐 Medidas KDP Exactas</text>
-    <text x="30" y="90" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">Márgenes interiores dinámicos para</text>
-    <text x="30" y="115" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">colorear cómodamente cerca del lomo.</text>
-  </g>
-
-  <g transform="translate(520, 370)">
-    <rect width="370" height="170" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="30" y="50" font-family="'Space Grotesk', sans-serif" font-size="20" font-weight="700" fill="#6366f1">🧘 Relajación Progresiva</text>
-    <text x="30" y="90" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">Dificultad de trazos ordenada para</text>
-    <text x="30" y="115" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">una experiencia meditativa fluida.</text>
-  </g>
+    <text x="30" y="50" font-family="'Space Grotesk', sans-serif" font-size="20" font-weight="700" fill="#6366f1">${t}</text>
+    <text x="30" y="90" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">${a}</text>
+    <text x="30" y="115" font-family="'Outfit', sans-serif" font-size="15" fill="#475569">${b}</text>
+  </g>`).join("\n")}
 </svg>`;
 }
 
 /**
- * Empaqueta todos los mockups 3D y módulos A+ en un ZIP con un solo clic.
+ * Empaqueta el mockup 3D, los módulos A+ y las mejores páginas en un ZIP.
+ * Amazon solo admite JPG/PNG en el contenido A+: en el navegador todo sale en
+ * PNG (el SVG queda solo para pruebas en Node, sin canvas).
+ * getSvg(página, i): SVG de una página; en libros grandes hay que regenerarlo.
  */
-export async function exportAplusPackageZip(review, zipFilename = "mockups_y_aplus.zip") {
-  const best = getBestPagesForMockup(review, 6);
-  const svgs = best.map((b) => b.page.svg).filter(Boolean);
-  const title = review?.g?.zPresetKey || "Libro Zentangle";
+export async function exportAplusPackageZip(review, zipFilename = "mockups_y_aplus.zip", { title = "Libro para colorear", getSvg = async (p) => p.svg } = {}) {
+  const picks = [];
+  for (const b of getBestPagesForMockup({ pages: review.pages }, 6)) {
+    if (b.page.kind === "spread") continue; // una doble página no cabe en el hueco de una
+    const svg = await getSvg(b.page, b.pageIndex);
+    if (svg) picks.push({ i: b.pageIndex, svg });
+  }
+  if (!picks.length) throw new Error("este libro no tiene páginas sueltas para el mockup");
+  const svgs = picks.map((p) => p.svg);
+  const info = { designs: review.n, blank: !!review.blank, progressive: !!review.flags?.progressive, guide: !!review.flags?.guide };
 
   const zip = new SimpleZip();
-  const mockup3d = generate3DOpenBookSvg(svgs[0], svgs[1], { title });
-  zip.addFile("mockup_3d_libro_abierto.svg", mockup3d);
-
-  zip.addFile("aplus_modulo_1_hero.svg", generateAplusHeaderSvg(title, svgs[0]));
-  zip.addFile("aplus_modulo_2_grid.svg", generateAplusGridSvg([svgs[0], svgs[1], svgs[2]]));
-  zip.addFile("aplus_modulo_3_caracteristicas.svg", generateAplusFeatureSvg(title));
-
-  for (let i = 0; i < svgs.length; i++) {
-    zip.addFile(`paginas_destacadas/pagina_${best[i].pageIndex + 1}.svg`, svgs[i]);
-  }
+  const canPng = typeof document !== "undefined";
+  const add = async (name, svg, width, height) => {
+    if (!canPng) return zip.addFile(`${name}.svg`, svg);
+    const png = await exportPageAsImage(svg, { width, height });
+    zip.addFile(`${name}.png`, new Uint8Array(await png.arrayBuffer()));
+  };
+  await add("mockup_3d_libro_abierto", generate3DOpenBookSvg(svgs[0], svgs[1] || svgs[0], { title }), 2400, 1600);
+  await add("aplus_modulo_1_hero", generateAplusHeaderSvg(title, svgs[0], info), 970, 600);
+  await add("aplus_modulo_2_grid", generateAplusGridSvg([0, 1, 2].map((k) => svgs[k % svgs.length])), 970, 300);
+  await add("aplus_modulo_3_caracteristicas", generateAplusFeatureSvg(title, info), 970, 600);
+  const ratio = review.g?.paper ? review.g.paper.h / review.g.paper.w : 11 / 8.5;
+  for (const p of picks) await add(`paginas_destacadas/pagina_${p.i + 1}`, p.svg, 1700, Math.round(1700 * ratio));
 
   zip.addFile("INSTRUCCIONES_A_PLUS_AMAZON.txt", getCanvaInstructions());
-
   zip.download(zipFilename);
   return zip;
 }

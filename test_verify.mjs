@@ -723,9 +723,8 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "2.3.0", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.0.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
-      assert.strictEqual(bRec.seedScheme, 2, "ERROR: seedScheme en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
       const { batchBookPlan, validateBatchConfig } = await import("./js/core/batchGenerator.js");
@@ -917,24 +916,43 @@ async function runTests() {
       console.log(`✓ ${pages} páginas en 20 libros: sin estilo ni layout repetido en vecinas, sin 3 hexagonales seguidas, figuras sin repetir y secuencia estable.`);
     }
 
-    console.log("\nPrueba 17: Semilla por celda (esquema 2) frente al flujo compartido (esquema 1)...");
+    console.log("\nPrueba 17: Semilla por celda...");
     {
       const area17 = { x: 10, y: 10, w: 190, h: 260 };
-      const run = async (scheme, family) => {
+      const flow = async (family) => {
         const d = { body: [], defs: [] };
-        await generateZentangle(d, { seed: 21, presetName: "editorial_airy", areaMm: area17, overrides: { flowLinesEnabled: true, patternFamily: family, ...(scheme ? { seedScheme: scheme } : {}) } });
-        const body = d.body.join("");
-        return { body, flow: (body.match(/<path d="[^"]+"[^>]*stroke-dasharray="3,3"[^>]*\/>/g) || []).join("|") };
+        await generateZentangle(d, { seed: 21, presetName: "editorial_airy", areaMm: area17, overrides: { flowLinesEnabled: true, patternFamily: family } });
+        return (d.body.join("").match(/<path d="[^"]+"[^>]*stroke-dasharray="3,3"[^>]*\/>/g) || []).join("|");
       };
-      // Las líneas de flujo se dibujan tras las celdas con el rng de la página. Con el esquema 2 las
-      // celdas no lo consumen, así que no dependen de qué tangles se dibujaron; con el 1 sí.
-      const [g2, o2, g1, o1, def] = [await run(2, "geometric"), await run(2, "organic"), await run(1, "geometric"), await run(1, "organic"), await run(0, "geometric")];
-      assert.ok(g2.flow && g1.flow, "ERROR: no se dibujaron las líneas de flujo de la prueba.");
-      assert.strictEqual(g2.flow, o2.flow, "ERROR: con el esquema 2 las celdas siguen consumiendo el rng de la página.");
-      assert.notStrictEqual(g1.flow, o1.flow, "ERROR: el esquema 1 ya no comparte el flujo de la página (los libros antiguos no se reproducirían).");
-      assert.notStrictEqual(g2.body, g1.body, "ERROR: los esquemas 1 y 2 producen la misma página.");
-      assert.strictEqual(def.body, g2.body, "ERROR: el esquema por defecto ya no es el 2.");
-      console.log("✓ Esquema 2 por defecto: celdas con flujo propio (no reordenan la página); esquema 1 reproduce el flujo compartido.");
+      // Las líneas de flujo se dibujan tras las celdas con el rng de la página: no
+      // deben depender de qué tangles se dibujaron en ellas.
+      const a = await flow("geometric");
+      assert.ok(a, "ERROR: no se dibujaron las líneas de flujo de la prueba.");
+      assert.strictEqual(a, await flow("organic"), "ERROR: las celdas consumen el rng de la página.");
+      console.log("✓ Cada celda tiene su propio flujo de azar: cambiar un relleno no reordena la página.");
+    }
+
+    console.log("\nPrueba 17b: Limpieza de migas y foto a dibujo...");
+    {
+      const { sweepCrumbs } = await import("./js/generators/crumbs.js");
+      const { photoToLineArt } = await import("./js/core/lineArt.js");
+      const { tmpRaster } = await import("./_samples/raster.mjs");
+      if (tmpRaster) {
+        const doc = { defs: [], body: ['<path d="M10 10h1.5" stroke="#000" stroke-width=".4"/><circle cx="20" cy="20" r="1" fill="none" stroke="#000" stroke-width=".3"/><circle cx="30" cy="20" r="1" fill="#000"/><path d="M5 35h40" stroke="#000" stroke-width=".4"/>'] };
+        const { crumbs } = await sweepCrumbs(doc, { areaMm: { x: 0, y: 0, w: 50, h: 40 }, rasterize: tmpRaster });
+        assert.strictEqual(crumbs, 1, `ERROR: la limpieza debe borrar solo el trocito suelto, no perlas, ojos ni líneas (${crumbs}).`);
+      }
+      const w = 200, h = 200, data = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const on = Math.hypot(x - 100, y - 100) < 60; data.set(y > 170 ? [16, 16, 24, 255] : on ? [192, 80, 60, 255] : [74, 138, 74, 255], (y * w + x) * 4); }
+      const art = photoToLineArt({ data, width: w, height: h }, { shade: 0 });
+      assert.ok(art.strokes.length > 50 && art.strokes.split("M").some((d) => d.length > 200 && /Z$/.test(d)) && !art.zones.length, "ERROR: el contorno de un disco del mismo brillo que el fondo debe salir cerrado.");
+      const inkImg = new Uint8ClampedArray(w * h * 4).fill(255);
+      for (let y = 40; y < 160; y++) for (let x = 98; x < 102; x++) inkImg.set([0, 0, 0, 255], (y * w + x) * 4);
+      const drawn = photoToLineArt({ data: inkImg, width: w, height: h }, { shade: 0 });
+      assert.ok(drawn.lines && !drawn.strokes, "ERROR: un dibujo a tinta se calca, no se le trazan dos bordes.");
+      const flat = photoToLineArt({ data: new Uint8ClampedArray(w * h * 4).fill(200), width: w, height: h }, { shade: 0 });
+      assert.ok(!flat.strokes && !flat.lines, "ERROR: una imagen lisa no debe producir líneas.");
+      console.log("✓ Solo se borran los trocitos sueltos; los contornos de color se cierran y lo liso queda en blanco.");
     }
 
     console.log("\nPrueba 18: Compuerta de colorabilidad por relleno de celda...");
@@ -1350,7 +1368,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "2.3.0", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.0.0", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");
@@ -1437,13 +1455,20 @@ async function runTests() {
           if (/clip-rule="evenodd"/.test(defs)) radial++; else bands++;
         }
         assert.ok(radial >= 1 && bands >= 1, `ERROR: el flujo mixto debe alternar estallido (${radial}) y bandas (${bands}).`);
-        // Aislamiento: los libros de figura no usan los patrones nuevos.
+        // Un sector fuera del marco no deja un trazo inválido («M Z») en el SVG.
+        {
+          const d = { body: [], defs: [] };
+          await generateZentangle(d, { seed: 8, presetName: "zen_figure_birds", areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { figureName: "owl" } });
+          assert.ok(!/d="M\s*Z"/.test(d.defs.join("") + d.body.join("")), "ERROR: trazo vacío «M Z» en una página.");
+        }
+        // Las figuras también usan los patrones de forma cerrada: más variedad por libro.
+        const inFigures = new Set();
         for (let k = 0; k < 8; k++) {
           const d = { body: [], defs: [] };
           await generateZentangle(d, { seed: 40 + k, presetName: "zen_figure", areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, pageIndex: k, bookSeed: 5 });
-          const used = [...d.body.join("").matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1]).filter((x) => BOLD_IDS.includes(x));
-          assert.deepStrictEqual(used, [], `ERROR: una figura usa patrones de flujo: ${used.join(", ")}.`);
+          for (const m of d.body.join("").matchAll(/data-tangle="([^"]+)"/g)) if (BOLD_IDS.includes(m[1])) inFigures.add(m[1]);
         }
+        assert.ok(inFigures.size >= 5, `ERROR: 8 páginas de figura solo usan ${inFigures.size} de los patrones de forma cerrada.`);
         // Variante mandala: 5 anillos y 16–20 cuñas; la página sigue sin figura.
         {
           const d = { body: [], defs: [] };
@@ -1494,6 +1519,52 @@ async function runTests() {
         assert.ok(score({ coverage: 0.4, contrast: 0.3 }) > score({ coverage: 0.1, contrast: 0.0 }), "ERROR: la puntuación del escaparate no premia cobertura y contraste.");
       }
       console.log("✓ Regalías iguales a la fórmula de KDP en 4 casos calculados a mano; color sin cifras inventadas; versión del motor única.");
+    }
+
+    // -------------------------------------------------------------
+    // Prueba 25: Libro abierto, páginas anidadas, sangrado y recorte al marco
+    // -------------------------------------------------------------
+    {
+      console.log("\nPrueba 25: Libro abierto, SVG anidados, PDF con sangrado y figuras dentro del marco...");
+      const { openBookPairs, openBookSpread } = await import("./js/generators/openBookView.js");
+      const { nestSvg } = await import("./js/core/svgNest.js");
+      // La página 1 va sola a la derecha: 2-3, 4-5… se ven juntas, como en el libro impreso.
+      assert.deepStrictEqual(openBookPairs(["p1", "p2", "p3", "p4"]), [[null, "p1"], ["p2", "p3"], ["p4", null]], "ERROR: pliegos mal emparejados.");
+      assert.deepStrictEqual(openBookPairs(["p1", null, "p3"]), [[null, "p1"], [null, "p3"]], "ERROR: una hoja en blanco descoloca los pliegos.");
+      // Anidar conserva el viewBox (mitad derecha de una doble página) y separa los id.
+      const pg = (x) => `<svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm" viewBox="${x} 0 10 10"><defs><clipPath id="c1"><rect width="5" height="5"/></clipPath></defs><g clip-path="url(#c1)"><path d="M0 0"/></g></svg>`;
+      const nested = nestSvg(pg(10), { x: 20, w: 10, h: 10, prefix: "R" });
+      assert.ok(nested.includes('viewBox="10 0 10 10"') && nested.includes('id="R-c1"') && nested.includes("url(#R-c1)"), "ERROR: nestSvg pierde el viewBox o no separa los id.");
+      const spreadIds = [...openBookSpread(pg(0), pg(10), { w: 10, h: 10 }).matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+      assert.strictEqual(new Set(spreadIds).size, spreadIds.length, "ERROR: el pliego repite id de recorte.");
+      // PDF con sangrado: +0.125" de ancho (sin sangrado en el lomo) y +0.25" de alto.
+      {
+        const { buildBookPdf } = await import("./js/core/export.js");
+        const sizes = [];
+        const prevWindow = globalThis.window;
+        globalThis.window = { jspdf: { jsPDF: class { constructor(o) { sizes.push(o.format); } setProperties() {} addPage(f) { sizes.push(f); } } } };
+        try {
+          await buildBookPdf({ widthMm: 215.9, heightMm: 279.4, sequence: [null, null], getEntrySvg: async () => "", bleedMm: 3.175 });
+        } finally { if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow; }
+        assert.strictEqual(sizes.length, 2, "ERROR: el PDF de prueba debía tener 2 páginas.");
+        for (const [w, h] of sizes) assert.ok(Math.abs(w / 25.4 - 8.625) < 1e-6 && Math.abs(h / 25.4 - 11.25) < 1e-6, `ERROR: PDF con sangrado de ${w / 25.4}×${h / 25.4} in (KDP pide 8.625×11.25).`);
+      }
+      // Los bigotes del koi no forman parte de la silueta: si pasan del marco, se recortan.
+      {
+        const { generateZenFigure } = await import("./js/generators/figure.js");
+        let clipped = 0;
+        for (let k = 0; k < 12; k++) {
+          const d = { body: [], defs: [] };
+          await generateZenFigure(d, { seed: 5000 + k * 77, areaMm: { x: 12, y: 12, w: 184, h: 248 }, figureName: "koi", figureLayout: "center", figureBackground: "none", hiddenFigures: false });
+          const g = d.body.find((x) => x.includes('data-figure="koi"'));
+          const top = Math.min(...[...g.matchAll(/<path d="([^"]+)" fill="none"/g)].slice(-1).flatMap((m) => [...m[1].matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((q) => +q[1])));
+          const isClipped = /data-sil-d="[^"]*"><g clip-path=/.test(g);
+          if (isClipped) clipped++;
+          assert.ok(top >= 12 || isClipped, `ERROR: los bigotes del koi @${k} salen del marco (y = ${top}).`);
+        }
+        assert.ok(clipped > 0, "ERROR: la muestra ya no contiene ningún koi que toque el marco: elige otras semillas.");
+      }
+      console.log("✓ Pliegos como en el libro impreso, id sin choques, medidas de sangrado de KDP y nada fuera del marco.");
     }
 
     console.log("\n==============================================");

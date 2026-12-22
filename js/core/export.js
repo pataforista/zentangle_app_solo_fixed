@@ -1,17 +1,10 @@
 // js/core/export.js
 import { collecting, collect } from "./collector.js";
+import { saveBlob } from "./saveBlob.js";
 
 export function downloadTextFile(filename, text, type = "image/svg+xml;charset=utf-8") {
   if (collecting()) { collect(filename, text); return; } // «Descargar todo»: va al ZIP
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  saveBlob(new Blob([text], { type }), filename);
 }
 
 /**
@@ -117,10 +110,7 @@ export async function pageImageForPdf(svgString, widthMm, heightMm) {
  */
 export async function downloadPng(filename, svgString, widthMm, heightMm) {
   const dataUrl = await generatePngDataUrl(svgString, widthMm, heightMm);
-  const a = document.createElement("a");
-  a.href = dataUrl;
-  a.download = filename;
-  a.click();
+  saveBlob(await (await fetch(dataUrl)).blob(), filename);
 }
 
 /**
@@ -151,15 +141,19 @@ export async function downloadPdf(filename, svgString, widthMm, heightMm) {
  */
 // Con `sequence` (ver core/bookPlan.js) cada entrada es una página: null = en
 // blanco; si no, getEntrySvg(entrada) da su SVG. Sin ella, el modo clásico.
-// Con `bleedMm` > 0, el PDF se exporta con sangrado (tamaño aumentado).
+// Con `bleedMm` > 0 el PDF lleva el tamaño que pide KDP con sangrado: 0.125" más
+// de ancho (solo en el corte exterior: en el lomo no hay sangrado) y 0.125"
+// arriba y abajo. 8.5×11 in → 8.625×11.25 in.
 export async function buildBookPdf({ widthMm, heightMm, count, blankBetween = true, title = "Libro para colorear", getSvg, onProgress, isCancelled, sequence = null, getEntrySvg = null, bleedMm = 0 }) {
   if (typeof window === "undefined" || !window.jspdf || !window.jspdf.jsPDF) {
     throw new Error("La librería jsPDF no está cargada. Verifica que js/vendor/jspdf.umd.min.js existe y recarga.");
   }
   const { jsPDF } = window.jspdf;
   
-  // Si hay sangrado, aumentar las dimensiones del PDF
-  const pdfWidth = widthMm + 2 * bleedMm;
+  // Página derecha (índice par): el lomo está a la izquierda, sin sangrado.
+  // Página izquierda: el corte exterior está a la izquierda.
+  const xOf = (pageIndex) => (pageIndex % 2 === 0 ? 0 : bleedMm);
+  const pdfWidth = widthMm + bleedMm;
   const pdfHeight = heightMm + 2 * bleedMm;
   
   // putOnlyUsedFonts: sin él jsPDF declara 14 fuentes sin incrustar, y el
@@ -174,9 +168,8 @@ export async function buildBookPdf({ widthMm, heightMm, count, blankBetween = tr
       if (i > 0) doc.addPage([pdfWidth, pdfHeight], orient);
       const e = sequence[i];
       if (e) {
-        // Renderizar el SVG al tamaño original y colocarlo centrado con sangrado
         const png = await pageImageForPdf(await getEntrySvg(e), widthMm, heightMm);
-        doc.addImage(png, "PNG", bleedMm, bleedMm, widthMm, heightMm, undefined, "FAST");
+        doc.addImage(png, "PNG", xOf(i), bleedMm, widthMm, heightMm, undefined, "FAST");
       }
       if (onProgress) onProgress(i + 1, sequence.length);
       await new Promise((r) => setTimeout(r, 0));
@@ -190,7 +183,7 @@ export async function buildBookPdf({ widthMm, heightMm, count, blankBetween = tr
     const png = await pageImageForPdf(svg, widthMm, heightMm);
     if (!first) doc.addPage([pdfWidth, pdfHeight], pdfWidth > pdfHeight ? "l" : "p");
     first = false;
-    doc.addImage(png, "PNG", bleedMm, bleedMm, widthMm, heightMm, undefined, "FAST");
+    doc.addImage(png, "PNG", xOf(blankBetween ? 0 : i), bleedMm, widthMm, heightMm, undefined, "FAST");
     // Diseño a la derecha (impar), blanco a la izquierda (par): evita que la tinta traspase al siguiente diseño.
     if (blankBetween) doc.addPage([pdfWidth, pdfHeight], pdfWidth > pdfHeight ? "l" : "p");
     if (onProgress) onProgress(i + 1, count);

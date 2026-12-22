@@ -4,6 +4,7 @@
 // abanicos, chevrones, retículas, hojas…), dibujados por esta app con reglas propias;
 // no copian ningún patrón con autor. Solo contornos (sin rellenos negros): se colorean.
 // Firma: fn(rng, box, cfg) → capas [{ d, fill }] (como originalTangles.js).
+import { REFINED } from "./refinedTangles.js";
 import { PathBuilder } from "../../core/pathBuilder.js";
 import { rFloat, rInt } from "../../core/prng.js";
 
@@ -30,7 +31,6 @@ function lattice(r, rot, su, sv, stagger, fn) {
   }
 }
 const poly = (b, pts) => { b.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) b.lineTo(pts[i].x, pts[i].y); b.close(); };
-
 
 // Líneas de una retícula girada (cada línea una sola vez: dibujar dos veces una arista
 // compartida, con el temblor del trazo, deja astillas). dir: "uv" rectas, "diag" a 45°.
@@ -69,23 +69,6 @@ function gridLines(r, rot, s, b, kind = "uv") {
   }
 }
 
-// CESTAS: bloques cuadrados con rayas paralelas, alternando horizontal y vertical.
-function cestas(rng, r, cfg) {
-  const g = cfg.gap, s = g * rFloat(rng, 5.2, 6.6), rot = rng() < 0.5 ? 0 : rFloat(rng, -0.5, 0.5);
-  const n = Math.max(3, Math.floor(s / (g * 1.3)));
-  const b = mk(rng, cfg);
-  gridLines(r, rot, s, b, "uv");
-  lattice(r, rot, s, s, false, (L, i, j) => {
-    const a = s / 2;
-    for (let k = 1; k < n; k++) {
-      const t = -a + (k * s) / n;
-      const p0 = (i + j) & 1 ? L(t, -a) : L(-a, t), p1 = (i + j) & 1 ? L(t, a) : L(a, t);
-      b.moveTo(p0.x, p0.y); b.lineTo(p1.x, p1.y);
-    }
-  });
-  return [{ d: b.d, fill: "none" }];
-}
-
 // ABANICOS: arcos concéntricos en forma de U que encajan fila sobre fila, como escamas.
 function abanicos(rng, r, cfg) {
   const g = cfg.gap, s = g * rFloat(rng, 5.6, 7.2), R = s / 2, rot = rFloat(rng, -0.12, 0.12);
@@ -98,26 +81,6 @@ function abanicos(rng, r, cfg) {
       b.arcTo(rr, rr, 0, 0, 0, p1.x, p1.y);
     }
   });
-  return [{ d: b.d, fill: "none" }];
-}
-
-// CHEVRONES: bandas de zigzags paralelos; las bandas alternan hacia arriba y hacia abajo.
-function chevrones(rng, r, cfg) {
-  const g = cfg.gap, p = g * rFloat(rng, 4.6, 6.4), A = p * 0.55, d = g * rFloat(rng, 1.5, 1.8); // separación perpendicular 1.92–2.30 mm (comprobado con Wolfram)
-  const n = rInt(rng, 3, 4), rot = rFloat(rng, -0.35, 0.35);
-  const { w, h, cx, cy } = dims(r);
-  const D = Math.hypot(w, h) / 2 + p * 2, c = Math.cos(rot), sn = Math.sin(rot);
-  const P = (u, v) => ({ x: cx + u * c - v * sn, y: cy + u * sn + v * c });
-  const bandH = A + n * d + g * 1.1, b = mk(rng, cfg), rc = { x0: r.x0 - p, y0: r.y0 - p, x1: r.x1 + p, y1: r.y1 + p };
-  let band = 0;
-  for (let v0 = -D; v0 <= D; v0 += bandH, band++) {
-    const dir = band & 1 ? -1 : 1;
-    for (let k = 0; k < n; k++) {
-      const pts = []; let up = false;
-      for (let u = -D; u <= D + p; u += p / 2, up = !up) pts.push(P(u, v0 + k * d + (up ? A * dir : 0)));
-      clippedPolyline(b, pts, rc);
-    }
-  }
   return [{ d: b.d, fill: "none" }];
 }
 
@@ -156,21 +119,6 @@ function hojas(rng, r, cfg) {
   return [{ d: b.d, fill: "none" }];
 }
 
-// ROSETAS: flores de seis pétalos empaquetadas en panal.
-function rosetas(rng, r, cfg) {
-  const g = cfg.gap, R = g * rFloat(rng, 3.7, 4.6), rot = rFloat(rng, -0.3, 0.3);
-  const b = mk(rng, cfg);
-  lattice(r, rot, R * 2, R * 1.74, true, (L) => {
-    for (let k = 0; k < 6; k++) {
-      const a = (k * TAU) / 6, ca = Math.cos(a), sa = Math.sin(a), tip = R * 0.98, wd = R * 0.46;
-      const at = (d, o) => L(ca * d - sa * o, sa * d + ca * o);
-      const c0 = at(0, 0), t = at(tip, 0), q1 = at(tip * 0.5, wd), q2 = at(tip * 0.5, -wd);
-      b.moveTo(c0.x, c0.y); b.quadTo(q1.x, q1.y, t.x, t.y); b.quadTo(q2.x, q2.y, c0.x, c0.y);
-    }
-  });
-  return [{ d: b.d, fill: "none" }];
-}
-
 // RAYOS: soles pequeños (círculo con púas y punto central) en panal.
 function rayos(rng, r, cfg) {
   const g = cfg.gap, R = g * rFloat(rng, 3.6, 4.4), rot = rFloat(rng, -0.3, 0.3), n = rng() < 0.5 ? 8 : 10;
@@ -203,53 +151,15 @@ function peldanos(rng, r, cfg) {
   return [{ d: b.d, fill: "none" }];
 }
 
-// MARCOS: cuadros con un rombo inscrito, un cuadrado interior y un punto central.
-function marcos(rng, r, cfg) {
-  const g = cfg.gap, s = g * rFloat(rng, 7.2, 9.0), rot = rFloat(rng, -0.15, 0.15);
-  const b = mk(rng, cfg);
-  gridLines(r, rot, s, b, "uv");
-  lattice(r, rot, s, s, false, (L) => {
-    const a = s / 2;
-    poly(b, [L(0, -a), L(a, 0), L(0, a), L(-a, 0)]);
-    poly(b, [L(-a / 2, -a / 2), L(a / 2, -a / 2), L(a / 2, a / 2), L(-a / 2, a / 2)]);
-    const c0 = L(0, 0); b.circle(c0.x, c0.y, g * 0.7);
-  });
-  return [{ d: b.d, fill: "none" }];
-}
-
-// ESCAMAS: filas de arcos como escamas de pez o pétalos apilados; cada fila se apoya en la
-// anterior. Se orientan con la banda (ang), así las filas siguen la curva.
-function escamas(rng, r, cfg) {
-  const g = cfg.gap, R = g * rFloat(rng, 2.4, 2.9), rot = rFloat(rng, -0.1, 0.1);
-  const { w, h, cx, cy } = dims(r);
-  const D = Math.hypot(w, h) / 2 + R * 3, c = Math.cos(rot), sn = Math.sin(rot);
-  const P = (u, v) => ({ x: cx + u * c - v * sn, y: cy + u * sn + v * c });
-  const b = mk(rng, cfg), rc = { x0: r.x0 - R, y0: r.y0 - R, x1: r.x1 + R, y1: r.y1 + R };
-  let j = 0;
-  for (let v = -D; v <= D; v += R * 0.9, j++) {
-    const off = (j & 1) ? R : 0;
-    for (let u = -D + off; u <= D; u += 2 * R) {
-      const L = P(u - R, v), Rt = P(u + R, v), top = P(u, v - R * 1.1);
-      if (L.x < rc.x0 || Rt.x > rc.x1 || L.y > rc.y1 || top.y < rc.y0 - R) continue;
-      b.moveTo(L.x, L.y);
-      b.quadTo(top.x, top.y, Rt.x, Rt.y);
-      const in1 = P(u, v - R * 0.45);
-      b.moveTo(P(u - R * 0.55, v).x, P(u - R * 0.55, v).y);
-      b.quadTo(in1.x, in1.y, P(u + R * 0.55, v).x, P(u + R * 0.55, v).y);
-    }
-  }
-  return [{ d: b.d, fill: "none" }];
-}
-
 export const BOLD_TANGLES = [
-  { id: "cestas", fn: cestas },
+  { id: "cestas", fn: REFINED.cestas },
   { id: "abanicos", fn: abanicos },
-  { id: "chevrones", fn: chevrones },
+  { id: "chevrones", fn: REFINED.chevrones },
   { id: "rombos", fn: rombos },
   { id: "hojas", fn: hojas },
-  { id: "rosetas", fn: rosetas },
+  { id: "rosetas", fn: REFINED.rosetas },
   { id: "rayos", fn: rayos },
   { id: "peldanos", fn: peldanos },
-  { id: "marcos", fn: marcos },
-  { id: "escamas", fn: escamas },
+  { id: "marcos", fn: REFINED.marcos },
+  { id: "escamas", fn: REFINED.escamas },
 ];

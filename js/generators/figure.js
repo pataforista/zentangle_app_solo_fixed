@@ -12,10 +12,10 @@
 import { createRNG, hash, rFloat, rInt } from "../core/prng.js";
 import { PathBuilder } from "../core/pathBuilder.js";
 import { CLASSIC_TANGLES, smoothPath } from "./patterns/classicTangles.js";
-import { fillCadent, fillFlorz, fillCrescentMoon } from "./patterns/tangles.js";
-import { fillScallops } from "./patterns/organic.js";
+import { fillCadent, fillFlorz } from "./patterns/tangles.js";
 import { ORIGINAL_TANGLES } from "./patterns/originalTangles.js";
 import { BOLD_TANGLES } from "./patterns/boldTangles.js";
+import { REFINED } from "./patterns/refinedTangles.js";
 
 const TAU = Math.PI * 2;
 const W = "#fff";
@@ -41,19 +41,18 @@ const POOL = [
   ...ORIGINAL_TANGLES,
   legacy("cadent", fillCadent, 0.95, 4.2),
   legacy("florz", fillFlorz, 0.95, 4.6),
-  legacy("crescent", fillCrescentMoon, 0.9, 6.5),
-  legacy("scallops", fillScallops, 1.1),
+  { id: "crescent", fn: REFINED.crescent },
+  { id: "scallops", fn: REFINED.scallops },
+  ...BOLD_TANGLES,
 ];
 // Fondo: tangles amplios y tranquilos, para que la figura destaque.
 const BG_POOL = ["tipple", "purk", "printemps", "beadlines", "static", "nzeppel", "scallops", "cubine", "keeko",
-  "ondas", "dunas", "corrientes", "panal", "semillas"];
+  "ondas", "dunas", "corrientes", "panal", "semillas", "chevrones"];
 // Rellenos de detalle (alas, cola, aletas): de grano fino y direccional.
 const DETAIL_POOL = ["static", "keeko", "scallops", "beadlines", "nzeppel", "cubine", "tipple",
-  "flechas", "espinas", "lianas", "dunas"];
-// Los patrones «de página completa» (BOLD_TANGLES) solo los usan las páginas de flujo: así
-// los libros de figura no cambian. Para sumarlos a las figuras, añadirlos a POOL y medir.
-export const TANGLE_IDS = [...POOL, ...BOLD_TANGLES].map((t) => t.id);
-const byId = new Map([...POOL, ...BOLD_TANGLES].map((t) => [t.id, t]));
+  "flechas", "espinas", "lianas", "dunas", "escamas", "semillas", "gotas"];
+export const TANGLE_IDS = POOL.map((t) => t.id);
+const byId = new Map(POOL.map((t) => [t.id, t]));
 // Páginas de flujo: patrones densos y de contraste fuerte; fuera los débiles a escala grande
 // (ondas, corrientes, lianas, panal, musgo…) y los muy cargados de tinta.
 // Disco central de los estallidos: patrones compactos y densos, que llenan un círculo sin dejar huecos.
@@ -66,11 +65,11 @@ export const FLOW_POOL = ["tipple", "purk", "nzeppel", "beadlines", "keeko", "st
   "flechas", "cadent", "escamas", "escamas", "florz", "scallops", "cestas", "abanicos", "chevrones", "rombos", "hojas", "rosetas", "rayos", "peldanos", "marcos"];
 // Para la guía de tangles del libro (bookExtras.js).
 export const FIGURE_TANGLES = POOL;
-export const GUIDE_TANGLES = [...POOL, ...BOLD_TANGLES]; // la guía explica también los patrones de flujo
+export const GUIDE_TANGLES = POOL; // la guía explica también los patrones de flujo
 // Tangles de trazo exigente (muchas líneas cortas o cruces): van al final de
 // un libro con dificultad progresiva.
 const HARD = new Set(["paradox", "hollibaugh", "bales", "cubine", "cadent", "florz", "printemps", "keeko",
-  "telarana", "nido", "lianas", "rizos"]);
+  "telarana", "nido", "lianas", "rizos", "hojas", "peldanos", "marcos", "rombos"]);
 
 /* ---- M5: Mapa de zonas anatómicas a familias de tangles ---- */
 // Cada zona anatómica tiene una familia de tangles apropiados. Al asignar un
@@ -303,50 +302,47 @@ function bgMolecules(rng, frame, opts) {
   return parts.join("");
 }
 
-// Nubes y formas simples: nubes (arcos), corazones, estrellitas (infantil).
-function bgClouds(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const parts = [];
-  // Nubes (3-5): grupos de 3-4 arcos.
-  const { sm, cnt } = bgScale(rng, opts);
-  const nClouds = cnt(3, 5);
-  for (let i = 0; i < nClouds; i++) {
-    const cx = x0 + w * rFloat(rng, 0.1, 0.9);
-    const cy = y0 + h * rFloat(rng, 0.05, 0.35);
-    const cw = Math.min(w, h) * rFloat(rng, 0.06, 0.12) * sm;
-    // Base de la nube (línea horizontal) con 3-4 arcos por encima.
-    const bumps = rInt(rng, 3, 5);
-    let d = `M${fmt(cx - cw)} ${fmt(cy)}`;
-    for (let b = 0; b < bumps; b++) {
-      const bx = cx - cw + (2 * cw * (b + 0.5)) / bumps;
-      const by = cy - cw * rFloat(rng, 0.2, 0.45);
-      const bxe = cx - cw + (2 * cw * (b + 1)) / bumps;
-      d += ` Q${fmt(bx)} ${fmt(by)} ${fmt(bxe)} ${fmt(cy)}`;
-    }
-    parts.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linecap="round"/>`);
-  }
-  // Corazones pequeños (3-6).
-  const nHearts = cnt(3, 6);
-  for (let i = 0; i < nHearts; i++) {
-    const hx = x0 + w * rng(), hy = y0 + h * rng();
-    const hs = Math.min(w, h) * rFloat(rng, 0.015, 0.03) * sm;
-    // Corazón simple con dos arcos y una V.
-    parts.push(`<path d="M${fmt(hx)} ${fmt(hy + hs * 0.6)} C${fmt(hx - hs)} ${fmt(hy - hs * 0.2)} ${fmt(hx - hs * 0.6)} ${fmt(hy - hs)} ${fmt(hx)} ${fmt(hy - hs * 0.4)} C${fmt(hx + hs * 0.6)} ${fmt(hy - hs)} ${fmt(hx + hs)} ${fmt(hy - hs * 0.2)} ${fmt(hx)} ${fmt(hy + hs * 0.6)}Z" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.8)}" stroke-linejoin="round"/>`);
-  }
-  // Estrellitas simples (5-8): cruces de líneas.
-  const nStars = cnt(5, 8);
-  for (let i = 0; i < nStars; i++) {
-    const sx = x0 + w * rng(), sy = y0 + h * rng();
-    const sr = Math.min(w, h) * rFloat(rng, 0.008, 0.018) * sm;
-    // 4 líneas desde el centro (cruz).
-    for (let a = 0; a < 4; a++) {
-      const ang = (a / 4) * TAU;
-      parts.push(`<line x1="${fmt(sx)}" y1="${fmt(sy)}" x2="${fmt(sx + Math.cos(ang) * sr)}" y2="${fmt(sy + Math.sin(ang) * sr)}" stroke="#000" stroke-width="${fmt(stroke * 0.7)}" stroke-linecap="round"/>`);
+
+// Fondo infantil: nubes, corazones, estrellas, flores y soles
+// cerrados y grandes, uno por hueco. free(caja) dice si el sitio está libre
+// (sin figura, suelo, marco ni otro motivo); así ninguno queda cortado.
+function kidsBackdrop(rng, frame, { stroke, free }) {
+  const w = frame.x1 - frame.x0, h = frame.y1 - frame.y0, U = Math.min(w, h), out = [];
+  const P = (pts) => `M${pts.map((p) => `${fmt(p[0])} ${fmt(p[1])}`).join("L")}Z`;
+  const ring = (x, y, r) => `M${fmt(x - r)} ${fmt(y)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0Z`;
+  const kinds = {
+    cloud: [1.5, 0.8, (x, y, r) => {
+      const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
+      return `M${X(-1.1)} ${Y(0.6)}C${X(-1.7)} ${Y(0.6)} ${X(-1.65)} ${Y(-0.2)} ${X(-1)} ${Y(-0.15)}C${X(-0.95)} ${Y(-0.85)} ${X(-0.1)} ${Y(-1)} ${X(0.15)} ${Y(-0.45)}C${X(0.6)} ${Y(-0.8)} ${X(1.15)} ${Y(-0.5)} ${X(1)} ${Y(-0.05)}C${X(1.6)} ${Y(-0.05)} ${X(1.6)} ${Y(0.6)} ${X(1.1)} ${Y(0.6)}Z`;
+    }],
+    heart: [1, 1, (x, y, r) => {
+      const H = (q) => { const X = (t) => fmt(x + t * r * q), Y = (t) => fmt(y + t * r * q); return `M${X(0)} ${Y(0.9)}C${X(-1.3)} ${Y(-0.05)} ${X(-0.85)} ${Y(-1.05)} ${X(0)} ${Y(-0.4)}C${X(0.85)} ${Y(-1.05)} ${X(1.3)} ${Y(-0.05)} ${X(0)} ${Y(0.9)}Z`; };
+      return H(1) + H(0.5);
+    }],
+    star: [1, 1, (x, y, r, t0) => P(Array.from({ length: 10 }, (_, k) => { const a = t0 + (k * Math.PI) / 5, q = k & 1 ? r * 0.48 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }))],
+    flower: [1, 1, (x, y, r, t0) => {
+      let d = "";
+      for (let k = 0; k < 5; k++) {
+        const a = t0 + (k * TAU) / 5, b = TAU / 10, p = (ang, q) => `${fmt(x + Math.cos(ang) * r * q)} ${fmt(y + Math.sin(ang) * r * q)}`;
+        d += `${k ? "" : `M${p(a - b, 0.42)}`}C${p(a - b * 1.25, 1.2)} ${p(a + b * 1.25, 1.2)} ${p(a + b, 0.42)}`;
+      }
+      return d + "Z" + ring(x, y, r * 0.27);
+    }],
+    bubble: [1, 1, (x, y, r) => ring(x, y, r * 0.7) + ring(x, y, r * 0.32)],
+  };
+  const low = ["flower", "heart", "bubble", "star", "flower"], high = ["cloud", "star", "cloud", "heart"];
+  // De grandes a pequeños: los grandes toman los huecos amplios y los chicos rematan.
+  for (const [q, n] of [[0.085, 7], [0.06, 8], [0.045, 7]]) for (let i = 0; i < n; i++) {
+    const r = U * q * rFloat(rng, 0.9, 1.1), t0 = rFloat(rng, 0, TAU);
+    for (let t = 0; t < 40; t++) {
+      const x = rFloat(rng, frame.x0, frame.x1), y = rFloat(rng, frame.y0, frame.y1);
+      const set = y < frame.y0 + h * 0.45 ? high : low, [kx, ky, draw] = kinds[set[(i + t) % set.length]];
+      if (!free({ x0: x - r * kx, x1: x + r * kx, y0: y - r * ky, y1: y + r * ky })) continue;
+      out.push(`<path d="${draw(x, y, r, t0)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linejoin="round"/>`);
+      break;
     }
   }
-  return parts.join("");
+  return out.join("");
 }
 
 // Mapa: tema → generador de fondo temático.
@@ -355,7 +351,7 @@ const THEME_BG_GENERATORS = {
   ocean: bgBubbles,
   cryptids: bgStars,
   bio: bgMolecules,
-  kids: bgClouds,
+  kids: () => "", // lo dibuja kidsBackdrop, que necesita saber dónde está la figura
 };
 
 // Fracción del marco que cubre la silueta encajada (centrada): por debajo, la
@@ -459,7 +455,8 @@ function clipToRect(poly, r) {
   return out;
 }
 
-const polyD = (pts) => `M ${pts.map((p) => `${fmt(p.x)} ${fmt(p.y)}`).join(" L ")} Z`;
+// Un sector que cae fuera del marco no tiene puntos: sin trazo («M Z» no es válido).
+const polyD = (pts) => !pts.length ? "" : `M ${pts.map((p) => `${fmt(p.x)} ${fmt(p.y)}`).join(" L ")} Z`;
 
 // Elipse/círculo como comandos (unidades de figura).
 const ell = (cx, cy, rx, ry = rx) => {
@@ -2906,6 +2903,7 @@ export async function generateZenFigure(doc, opts) {
   // Página de flujo: «mixed» alterna por semilla entre bandas curvas (55 %) y estallido radial (45 %).
   const flowKind = opts.flowPage ? (opts.figureBackground === "rays" || opts.figureBackground === "strings" ? opts.figureBackground : hash(seed, 0xf10) % 100 < 45 ? "rays" : "strings") : null;
   const bgKind = flowKind || (themedOnly ? "themed" : fStyle !== "strings" ? "facets" : opts.figureBackground || (empty ? "airy" : bgPick(rng() < 0.5 ? "rays" : "strings")));
+  const kidsBg = bgKind === "themed" && opts.themedBackground === "kids" && !empty;
   const frameRings = [[{ x: frame.x0, y: frame.y0 }, { x: frame.x1, y: frame.y0 }, { x: frame.x1, y: frame.y1 }, { x: frame.x0, y: frame.y1 }]];
   const frameClip = clipOf(frameD);
   const bg = [], bgLines = [];
@@ -2915,7 +2913,9 @@ export async function generateZenFigure(doc, opts) {
     // Fondo temático: el generador específico del tema produce formas simples
     // que se recortan al marco. No usa tangles del BG_POOL, sino geometría
     // propia del tema (helechos, burbujas, estrellas, moléculas, nubes…).
-    const themedSvg = themedBgFn(rng, frame, { _stroke: stroke });
+    // Infantil: el fondo se coloca después, cuando ya se sabe dónde
+    // están la figura y las siluetas escondidas (kidsBackdrop).
+    const themedSvg = kidsBg ? "" : themedBgFn(rng, frame, { _stroke: stroke });
     if (themedSvg) bg.push(`<g clip-path="url(#${frameClip})">${themedSvg}</g>`);
   } else if (bgKind === "rays" && opts.flowPage) {
     // Estallido radial de página completa: disco central y tres anillos, cada uno
@@ -3056,6 +3056,7 @@ export async function generateZenFigure(doc, opts) {
     const motifs = themedBgFn(trng, frame, { _stroke: strStroke, sizeMul: 1.9, countMul: 0.45 });
     if (motifs) body.push(`<g clip-path="url(#${frameClip})" data-themed="${opts.themedBackground}">${knockoutThemed(motifs, gap * 2.2)}</g>`);
   }
+  let miniBoxes = [];
   const minisAt = body.length; // las figuritas escondidas van aquí (ver más abajo)
   // Solo el fondo (escenas): la página pide el fondo a marco completo y coloca
   // encima las figuras, cada una sin fondo propio.
@@ -3137,6 +3138,26 @@ export async function generateZenFigure(doc, opts) {
       }
     }
     body.splice(minisAt, 0, ...out);
+    miniBoxes = placed;
+  }
+  if (kidsBg) {
+    const sil = silCmds.flatMap((cm) => flatten(cm, tf)), pts = sil.flat();
+    const keep = aura * 2 * ringGap + gap * 0.9, m = gap * 0.9;
+    let floor = null;
+    if (def.branch && opts.groundBand !== false) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); floor = [by - bh * 0.7, by + bh * 0.7]; }
+    const taken = [...miniBoxes];
+    const free = (q) => {
+      const e = gap * 2; // el margen blanco junto al marco taparía el motivo
+      if (q.x0 < frame.x0 + e || q.x1 > frame.x1 - e || q.y0 < frame.y0 + e || q.y1 > frame.y1 - e) return false;
+      if (floor && q.y1 > floor[0] - m && q.y0 < floor[1] + m) return false;
+      if (def.stem && q.x1 > a.x + a.w / 2 - 10 && q.x0 < a.x + a.w / 2 + 10 && q.y1 > fcy) return false;
+      if (taken.some((b) => q.x0 < b.x1 + m && q.x1 > b.x0 - m && q.y0 < b.y1 + m && q.y1 > b.y0 - m)) return false;
+      if (inside(sil, (q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2)) return false;
+      if (pts.some((p) => { const dx = Math.max(q.x0 - p.x, 0, p.x - q.x1), dy = Math.max(q.y0 - p.y, 0, p.y - q.y1); return dx * dx + dy * dy < keep * keep; })) return false;
+      taken.push(q);
+      return true;
+    };
+    body.splice(minisAt, 0, `<g data-themed="kids">${kidsBackdrop(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free })}</g>`);
   }
 
   /* ---- 3) Rama / tallo (por delante del fondo, detrás de la figura) ---- */
@@ -3347,7 +3368,14 @@ export async function generateZenFigure(doc, opts) {
     return `<path d="${dc}" fill="#fff" stroke="none"/><g clip-path="url(#${pc})">${inner.join("")}</g>${el(shapeD(p.cmds), "none", outStroke)}`;
   };
 
-  const decoSvg = (list) => list.map((q) => el(shapeD(q.cmds), q.fill, q.w || strStroke)).join("");
+  // Un detalle pequeño y cerrado (oreja, botón) tapa el tangle de
+  // debajo; transparente, sus líneas se cruzaban con las del patrón.
+  const decoFill = (q) => {
+    if (q.fill !== "none" || q.cmds.at(-1)?.[0] !== "Z" && !/^\s*M[^M]*Z\s*$/.test(shapeD(q.cmds, 0))) return q.fill;
+    const b = bboxOf(flatten(q.cmds, tf));
+    return Math.max(b.x1 - b.x0, b.y1 - b.y0) < 22 ? W : q.fill;
+  };
+  const decoSvg = (list) => list.map((q) => el(shapeD(q.cmds), decoFill(q), q.w || strStroke)).join("");
 
   const figure = [];
   figure.push(...pieces(back));
@@ -3364,8 +3392,17 @@ export async function generateZenFigure(doc, opts) {
   // Se genera aquí, cuando todo el dibujo ya está hecho y el estado del rng no importa.
   const silAuditD = silCmds.map((cm) => shapeD(cm, 0)).join(" ");
   const covPct = Math.round(coverage * 1000) / 10; // 1 decimal
+  // El encaje mide la silueta; bigotes, antenas o aletas pueden pasar del marco
+  // (el bigote del koi cruzaba la línea e invadía el margen de impresión).
+  const extras = [...back, ...front, ...(def.deco ? def.deco() : []), ...(def.center ? def.center() : [])];
+  const spills = extras.some((q) => {
+    const b = bboxOf(flatten(q.cmds, tf)), pad = (q.w || strStroke * 1.1) / 2;
+    if (!Number.isFinite(b.x0)) return false;
+    const x0 = def.mirror || q.mirror ? Math.min(b.x0, 2 * fcx - b.x1) : b.x0, x1 = def.mirror || q.mirror ? Math.max(b.x1, 2 * fcx - b.x0) : b.x1;
+    return x0 - pad < frame.x0 || x1 + pad > frame.x1 || b.y0 - pad < frame.y0 || b.y1 + pad > frame.y1;
+  });
   // En «zoom» la figura sale del marco: se recorta a él.
-  body.push(layout === "zoom" || cropped
+  body.push(layout === "zoom" || cropped || spills
     ? `<g data-figure="${figName}" data-layout="${layout}"${cropped ? ' data-cropped="1"' : ""} data-bg="${themedOverlay ? `${bgKind}+themed` : bgKind}" data-coverage="${covPct}" data-sil-d="${silAuditD}"><g clip-path="url(#${frameClip})">${figure.join("")}</g></g>`
     : `<g data-figure="${figName}" data-layout="${layout}" data-bg="${themedOverlay ? `${bgKind}+themed` : bgKind}" data-coverage="${covPct}" data-sil-d="${silAuditD}">${figure.join("")}</g>`);
 

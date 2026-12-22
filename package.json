@@ -16,7 +16,9 @@
     "test": "node test_verify.mjs && node _samples/golden.mjs",
     "test:fast": "FAST=1 node test_verify.mjs && node _samples/golden.mjs",
     "e2e": "node _samples/e2e_book.mjs",
-    "check": "node test_verify.mjs && node _samples/golden.mjs && node _samples/e2e_book.mjs",
+    "e2e:editor": "node _samples/e2e_editor.mjs",
+    "e2e:buttons": "node _samples/e2e_buttons.mjs",
+    "check": "node test_verify.mjs && node _samples/golden.mjs && node _samples/e2e_book.mjs && node _samples/e2e_editor.mjs && node _samples/e2e_buttons.mjs",
     "import:figures": "node _samples/importFigures.mjs"
   },
   "devDependencies": {

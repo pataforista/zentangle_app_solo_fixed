@@ -8,10 +8,12 @@
 - **Formato:** PNG o PDF ✓
 - **Tamaño de página:** 8.5"×11" (Letter) o A4 ✓
 - **Márgenes:** Mínimo 0.5" (12.7mm) desde el borde (valor por defecto de la app)
-- **Sangrado:** La app exporta el PDF a tamaño trim exacto. Al subirlo a KDP
-  selecciona **"Sin sangrado" (No Bleed)**. El control "Sangrado (Bleed mm)"
-  extiende el marco artístico hacia el borde dentro de la misma página; úsalo
-  solo si margen − sangrado ≥ 6.35mm (la app avisa si lo incumples).
+- **Sangrado:** Con "Sangrado" en 0 (por defecto) el PDF sale a tamaño de corte
+  exacto: en KDP selecciona **"Sin sangrado" (No Bleed)**. Con sangrado, el PDF
+  sale a la medida que pide KDP (0.125" más de ancho, solo en el corte exterior,
+  y 0.125" arriba y abajo: 8.5×11 → 8.625×11.25 in), el archivo termina en
+  `_con_sangrado` y en KDP hay que elegir **"Con sangrado" (Bleed)**. El marco
+  se extiende hacia el borde: la app avisa si margen − sangrado < 6.35mm.
 
 ### Calidad de línea:
 - El PDF lleva cada página como imagen a 300 ppp a tamaño de corte.
