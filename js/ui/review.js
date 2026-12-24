@@ -34,7 +34,8 @@ import {
   int,
   bool01,
   BESTSELLER_KEY,
-  syncListingTheme
+  syncListingTheme,
+  readBookTexts,
 } from "./state.js";
 import { openViewer, closeViewer } from "./viewer.js";
 import { setMode } from "./mode.js";
@@ -72,6 +73,7 @@ import { getQualityLimitsForProfile } from "../core/thicknessProfiles.js";
 import { figureNameEs } from "../core/figureNames.js";
 import { pageFingerprint, maxSimilarity, NEAR_DUP } from "../core/pageSimilarity.js";
 import { generateFrontMatter } from "../generators/frontMatter.js";
+import { TEXT_FIELDS } from "../core/bookTexts.js";
 import {
   saveCurrentBook,
   loadCurrentBook,
@@ -256,6 +258,13 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
   return mark({ kind, seed, slot: pageIndex, svg, url, quality: q, presetName: used.presetName, tangles: tanglesInSvgs([svg]), figure: (svg.match(/data-figure="([^"]+)"/) || [])[1] || null, hidden: hiddenIn(bare) });
 }
 
+function guideAndPassport(review, geo, texts) {
+  const found = [...new Set(review.pages.flatMap((p) => p.tangles || []))];
+  const ids = found.length >= 3 ? found : Object.keys(TANGLE_INFO);
+  const opts = { lineThicknessProfile: review.g.opts.lineThicknessProfile, texts };
+  return { guide: tangleGuidePages(ids, geo, opts), passport: tanglePassportPage(ids, geo, opts) };
+}
+
 export async function buildBookExtras(review) {
   const { g, flags, turnPages, baseSeed } = review;
   const geo = { w: g.paper.w, h: g.paper.h, m: g.marginMm };
@@ -263,13 +272,11 @@ export async function buildBookExtras(review) {
 
   const title = ui.bookTitle?.value?.trim() || "Libro para colorear";
   const author = ui.bookAuthor?.value?.trim() || "";
-  out.frontMatter = generateFrontMatter(geo, { title, author, lineThicknessProfile: g.opts.lineThicknessProfile });
+  const texts = readBookTexts();
+  out.frontMatter = generateFrontMatter(geo, { title, author, texts, lineThicknessProfile: g.opts.lineThicknessProfile });
 
   if (flags.guide) {
-    const found = [...new Set(review.pages.flatMap((p) => p.tangles || []))];
-    const ids = found.length >= 3 ? found : Object.keys(TANGLE_INFO);
-    out.guide = tangleGuidePages(ids, geo, { lineThicknessProfile: g.opts.lineThicknessProfile });
-    out.passport = tanglePassportPage(ids, geo, { lineThicknessProfile: g.opts.lineThicknessProfile });
+    Object.assign(out, guideAndPassport(review, geo, texts));
   }
 
   // Número de página real de cada diseño (portadilla y guía van antes; la
@@ -345,7 +352,7 @@ export function generateSolutionsPage(solutions, geo) {
 export const fmt = (n) => (Math.round(Number(n) * 100) / 100).toString();
 
 export const extrasList = (ex) => [
-  ...(ex.frontMatter || []).map((svg, i) => ({ svg, label: ["Portada", "Copyright", "Pertenece a", "Prueba de color"][i] || `Front matter ${i + 1}` })),
+  ...(ex.frontMatter || []).map((svg, i) => ({ svg, label: ["Portada", "Derechos", "Pertenece a", "Prueba de color"][i] || `Front matter ${i + 1}` })),
   ...ex.guide.map((svg, i) => ({ svg, label: `Guía ${i + 1}` })),
   ...(ex.passport ? [{ svg: ex.passport, label: "Pasaporte" }] : []),
   ...(ex.hiddenSolutions ? [{ svg: ex.hiddenSolutions, label: "Soluciones" }] : []),
@@ -490,6 +497,7 @@ export function showBookReview() {
     button("", "Rehace solas las páginas marcadas", fixFlaggedPages, "btnFixFlagged"),
     only,
     button("↩ Deshacer", "Deshace el último diseño quitado, añadido o movido", undoEdit, "btnUndoEdit"),
+    button("✍️ Textos", "Cambia título, derechos, contacto, dedicatoria y textos de la guía", () => document.dispatchEvent(new CustomEvent("zt:texts")), "btnReviewTexts"),
     button("← Ajustes", "Vuelve al dibujo suelto y a los ajustes; el libro sigue listo en «2 Revisa»", () => document.dispatchEvent(new CustomEvent("zt:preview")), "btnToSettings"),
     button("💾 Guardar", "Guarda este libro en «📚 Mis libros», en este navegador", saveCurrentBookToLibrary, "btnSaveToLibrary"),
     menu);
@@ -576,14 +584,16 @@ function renderExtras() {
 
 const bookTitleText = () => ui.bookTitle?.value?.trim() || "Libro para colorear";
 
-// El título o el autor cambian con el libro ya preparado: la portadilla y el
-// copyright de la revisión se rehacen (el PDF ya usaba los nuevos).
+// Cambia un texto (título, autor, derechos, guía…) con el libro ya preparado:
+// se rehacen las páginas de texto de la revisión (el PDF ya usaba los nuevos).
 export function refreshBookTitle() {
   const review = appState.bookReview;
   if (!review || appState.bookJob) return;
   const geo = { w: review.g.paper.w, h: review.g.paper.h, m: review.g.marginMm };
-  review.extras.frontMatter = generateFrontMatter(geo, { title: bookTitleText(), author: ui.bookAuthor?.value?.trim() || "", lineThicknessProfile: review.g.opts.lineThicknessProfile });
-  review.extras.frontMatter.forEach((svg, k) => {
+  const texts = readBookTexts();
+  review.extras.frontMatter = generateFrontMatter(geo, { title: bookTitleText(), author: ui.bookAuthor?.value?.trim() || "", texts, lineThicknessProfile: review.g.opts.lineThicknessProfile });
+  if (review.extras.guide.length) Object.assign(review.extras, guideAndPassport(review, geo, texts));
+  extrasList(review.extras).forEach(({ svg }, k) => {
     URL.revokeObjectURL(review.extraUrls[k]);
     review.extraUrls[k] = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     const img = document.querySelector(`.book-tile.extra img[data-extra="${k}"]`);
@@ -784,6 +794,7 @@ export function bookRecipe(review) {
     baseSeed,
     title: ui.bookTitle?.value?.trim() || null,
     author: ui.bookAuthor?.value?.trim() || null,
+    texts: readBookTexts(),
     totalPages: total,
     pages: pages.map((p, i) => ({
       design: i + 1,
@@ -938,6 +949,9 @@ export function applyRecipeSettings(recipe) {
     ui.bookTitle.value = recipe.title;
   }
   if (recipe.author && ui.bookAuthor) ui.bookAuthor.value = recipe.author;
+  // Los libros guardados antes de poder editar textos no traen ninguno: se
+  // conservan los actuales.
+  if (recipe.texts) Object.entries(TEXT_FIELDS).forEach(([key, id]) => { if ($(id)) $(id).value = recipe.texts[key] ?? ""; });
 
   appState.stylePicker?.sync();
   showCurrentStyle();

@@ -2,6 +2,7 @@
 // Páginas preliminares del libro: portada, copyright, "este libro pertenece a"
 // y página de prueba de color. Todas devuelven SVG en texto, en mm.
 import { scaleStrokeForProfile } from "../core/thicknessProfiles.js";
+import { resolveTexts } from "../core/bookTexts.js";
 
 const fmt = (n) => (Math.round(Number(n) * 100) / 100).toString();
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -53,72 +54,76 @@ export function titlePage({ w, h, m }, { title = "Libro para colorear", author =
   return out.join("");
 }
 
-// Página de copyright: año, derechos reservados, atribución Zentangle.
-// Se coloca en el verso (página izquierda) después de la portada.
-export function copyrightPage({ w, h, m }, { title = "Libro para colorear", author = "", lineThicknessProfile = "standard" } = {}) {
+// Página de derechos (créditos): título, titular, derechos, contacto y la
+// atribución de la marca. Se apoya en el margen inferior, así que los textos
+// largos crecen hacia arriba sin salirse de la hoja.
+export function copyrightPage({ w, h, m }, { title = "Libro para colorear", author = "", texts = {}, lineThicknessProfile = "standard" } = {}) {
+  const t = resolveTexts(texts);
+  const year = t.year || new Date().getFullYear();
+  const maxW = w - 2 * m - 6;
+  // [texto, tamaño, hueco antes, cursiva]
+  const blocks = [
+    [title, 4, 0],
+    [`© ${year} ${t.publisher || author}`.trim(), 3.5, 1],
+    ...(author && t.publisher && t.publisher !== author ? [[`Autoría: ${author}`, 3.2, 0]] : []),
+    ...t.rights.split(/\n+/).map((p, i) => [p, 3, i ? 0.5 : 3]),
+    ...[t.email && `Contacto: ${t.email}`, t.web].filter(Boolean).map((p, i) => [p, 3.2, i ? 0 : 3]),
+    ["Inspirado en el método Zentangle® de dibujo de patrones.", 2.8, 4, true],
+    ["Zentangle® es una marca registrada de Zentangle, Inc.", 2.8, 0, true],
+    ["Este libro no es un producto oficial ni está afiliado a la empresa.", 2.8, 0, true],
+  ];
+  const lines = [];
+  for (const [text, size, gap, italic] of blocks) {
+    let fs = size, parts = wrapText(text, maxW, fs);
+    while (!fits(parts, maxW, fs) && fs > 2) { fs -= 0.2; parts = wrapText(text, maxW, fs); }
+    parts.forEach((line, i) => lines.push({ line, size: fs, italic, step: size * 1.4 + (i ? 0 : gap) }));
+  }
+  const total = lines.reduce((n, l) => n + l.step, 0);
+  // Con textos enormes se aprieta el interlineado antes que salirse por arriba.
+  const k = Math.min(1, (h - 2 * m) / total);
+  let y = h - m - total * k;
   const out = [pageOpen(w, h)];
-  const year = new Date().getFullYear();
-  
-  // Texto en la parte inferior de la página, centrado
-  const bottomY = h - m - 30;
-  const lineHeight = 4.5;
-  let y = bottomY;
-  
-  // Título y autor
-  for (const line of wrapText(String(title), w - 2 * m - 6, 4)) {
-    out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="4" text-anchor="middle">${esc(line)}</text>`);
-    y += lineHeight;
+  for (const l of lines) {
+    y += l.step * k;
+    out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="${fmt(l.size * k)}" text-anchor="middle"${l.italic ? ' font-style="italic"' : ""}>${esc(l.line)}</text>`);
   }
-  
-  if (author) {
-    out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="3.5" text-anchor="middle">${esc(`© ${year} ${author}`)}</text>`);
-    y += lineHeight;
-  } else {
-    out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="3.5" text-anchor="middle">${esc(`© ${year}`)}</text>`);
-    y += lineHeight;
-  }
-  
-  // Derechos reservados
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="3" text-anchor="middle">Todos los derechos reservados.</text>`);
-  y += lineHeight;
-  
-  // Atribución Zentangle (obligatoria por uso del método)
-  y += 3;
-  const attribution = "Inspirado en el método Zentangle® de dibujo de patrones.";
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="2.8" text-anchor="middle" font-style="italic">${esc(attribution)}</text>`);
-  y += lineHeight;
-  
-  const attribution2 = "Zentangle® es una marca registrada de Zentangle, Inc.";
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="2.8" text-anchor="middle" font-style="italic">${esc(attribution2)}</text>`);
-  y += lineHeight;
-  
-  const attribution3 = "Este libro no es un producto oficial ni está afiliado a la empresa.";
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="2.8" text-anchor="middle" font-style="italic">${esc(attribution3)}</text>`);
-  
   out.push("</svg>");
   return out.join("");
 }
 
-// Página "Este libro pertenece a": campo para que el propietario escriba su nombre.
-// Diseño amigable con líneas para escribir.
-export function belongsToPage({ w, h, m }, { lineThicknessProfile = "standard" } = {}) {
+// Página "Este libro pertenece a": línea para el nombre y, si la hay, una
+// dedicatoria o mensaje debajo.
+export function belongsToPage({ w, h, m }, { texts = {}, lineThicknessProfile = "standard" } = {}) {
+  const t = resolveTexts(texts);
   const out = [pageOpen(w, h)];
   const sw = scaleStrokeForProfile(0.6, lineThicknessProfile);
-  
-  // Título centrado en el tercio superior
+  const maxW = w - 2 * m - 10;
+
+  // Título centrado en el tercio superior (crece hacia arriba si ocupa más).
+  const head = wrapText(t.belongs, maxW, 7);
   const titleY = h / 3;
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(titleY)}" ${FONT} font-size="7" font-weight="bold" text-anchor="middle">Este libro pertenece a</text>`);
-  
-  // Línea para escribir el nombre (decorada con pequeños círculos en los extremos)
+  head.forEach((line, i) => out.push(`<text x="${fmt(w / 2)}" y="${fmt(titleY - (head.length - 1 - i) * 9)}" ${FONT} font-size="7" font-weight="bold" text-anchor="middle">${esc(line)}</text>`));
+
+  // Línea para escribir el nombre (con círculos en los extremos).
   const lineY = titleY + 20;
   const lineX1 = m + 20;
   const lineX2 = w - m - 20;
   const dotR = 1.5;
-  
   out.push(`<circle cx="${fmt(lineX1)}" cy="${fmt(lineY)}" r="${dotR}" fill="#000"/>`);
   out.push(`<line x1="${fmt(lineX1)}" y1="${fmt(lineY)}" x2="${fmt(lineX2)}" y2="${fmt(lineY)}" stroke="#000" stroke-width="${sw}" stroke-linecap="round"/>`);
   out.push(`<circle cx="${fmt(lineX2)}" cy="${fmt(lineY)}" r="${dotR}" fill="#000"/>`);
-  
+
+  if (t.dedication) {
+    let y = lineY + 24;
+    for (const par of t.dedication.split(/\n+/)) {
+      for (const line of wrapText(par, maxW, 4.5)) {
+        if (y <= h - m) out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="4.5" font-style="italic" text-anchor="middle">${esc(line)}</text>`);
+        y += 6.5;
+      }
+      y += 2;
+    }
+  }
+
   out.push("</svg>");
   return out.join("");
 }
@@ -160,7 +165,9 @@ export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard" }
   out.push(`<text x="${fmt(section2X)}" y="${fmt(section2Y + 5)}" ${FONT} font-size="3.5" font-weight="bold">Formas de prueba:</text>`);
   
   const shapeSw = scaleStrokeForProfile(0.5, lineThicknessProfile);
-  const shapeSize = 15;
+  // Círculo + cuadrado ocupan 4,5 veces el radio: en 6×9 se encogen.
+  const shapeRoom = w - m - section2X;
+  const shapeSize = Math.min(15, shapeRoom / 4.5);
   const shapeY = section2Y + 12;
   
   // Círculo
@@ -172,7 +179,8 @@ export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard" }
   // Curva suave
   const curveX = section2X;
   const curveY = shapeY + shapeSize * 2.5;
-  out.push(`<path d="M ${curveX} ${curveY} Q ${curveX + 20} ${curveY - 10}, ${curveX + 40} ${curveY} T ${curveX + 80} ${curveY}" fill="none" stroke="#000" stroke-width="${shapeSw}" stroke-linecap="round"/>`);
+  const curveW = Math.min(80, shapeRoom);
+  out.push(`<path d="M ${fmt(curveX)} ${fmt(curveY)} Q ${fmt(curveX + curveW / 4)} ${fmt(curveY - 10)}, ${fmt(curveX + curveW / 2)} ${fmt(curveY)} T ${fmt(curveX + curveW)} ${fmt(curveY)}" fill="none" stroke="#000" stroke-width="${shapeSw}" stroke-linecap="round"/>`);
   
   // Sección 3: Patrón repetido simple (para probar consistencia)
   const section3Y = Math.max(y, curveY + 15);
