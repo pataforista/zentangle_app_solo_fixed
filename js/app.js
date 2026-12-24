@@ -11,6 +11,7 @@ import { drawPhotoPage } from "./generators/photoPage.js";
 
 import { ZENTANGLE_PRESETS } from "./generators/zentangle.presets.js";
 import { generateZentangle } from "./generators/zentangle.generator.js";
+import { DEFAULT_TEXTS, TEXT_FIELDS } from "./core/bookTexts.js";
 import { createStylePicker } from "./ui/stylePicker.js";
 import { printSafeOpts } from "./core/bookPlan.js";
 import { BOOK_RECIPES, STYLE_THEME } from "./core/bookRecipes.js";
@@ -308,6 +309,8 @@ function bind() {
 
   const saved = loadSettings();
   const urlHas = (k) => new URL(location.href).searchParams.has(k);
+  // Los textos del libro vienen escritos; lo guardado por el usuario manda.
+  for (const [key, id] of Object.entries(TEXT_FIELDS)) if ($(id)) $(id).value = DEFAULT_TEXTS[key] || "";
   PERSIST_IDS.forEach((id) => {
     const el = $(id);
     if (!el || saved[id] === undefined) return;
@@ -543,6 +546,7 @@ function bind() {
   });
   [ui.bookPages, ui.bookBlank, ui.bookTitle, ui.bookAuthor, ui.bookAutoFix, $("showcaseMode"), ...bookOptEls].forEach((el) => el && el.addEventListener("change", saveSettings));
   [ui.bookTitle, ui.bookAuthor].forEach((el) => el?.addEventListener("change", refreshBookTitle));
+  setupTextsDialog();
   updateBookSummary();
 
   if (ui.btnGallery) ui.btnGallery.addEventListener("click", () => withBusy(() => renderGallery(8)));
@@ -793,3 +797,24 @@ function bind() {
 }
 
 bind();
+
+// Editor de textos del libro. Título y autor son los mismos campos del panel.
+function setupTextsDialog() {
+  const dlg = $("textsDialog");
+  if (!dlg) return;
+  const mirrors = [[$("txTitle"), ui.bookTitle], [$("txAuthor"), ui.bookAuthor]];
+  for (const id of Object.values(TEXT_FIELDS)) {
+    const el = $(id);
+    el.addEventListener("change", () => { saveSettings(); refreshBookTitle(); });
+  }
+  mirrors.forEach(([copy, source]) => copy.addEventListener("change", () => {
+    source.value = copy.value;
+    source.dispatchEvent(new Event("change"));
+  }));
+  const open = () => {
+    mirrors.forEach(([copy, source]) => { copy.value = source.value; });
+    dlg.showModal();
+  };
+  $("btnEditTexts")?.addEventListener("click", open);
+  document.addEventListener("zt:texts", open);
+}

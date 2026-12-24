@@ -8,6 +8,7 @@ import { createRNG, hash } from "../core/prng.js";
 import { GUIDE_TANGLES } from "./figure.js";
 import { scaleStrokeForProfile } from "../core/thicknessProfiles.js";
 import { textWidthMm, wrapText, fits } from "./frontMatter.js";
+import { resolveTexts } from "../core/bookTexts.js";
 
 const fmt = (n) => (Math.round(Number(n) * 100) / 100).toString();
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -41,7 +42,7 @@ export const TANGLE_INFO = {
   crescent: { name: "Crescent Moon", level: 1, official: true, combo: "Ideal en el borde de una sección; el centro, con Keeko o Rombos en red.", how: "Semicírculos en fila sobre una línea. Repite las filas para formar escamas." },
   scallops: { name: "Escamas", level: 1, combo: "Junto a Paradox o Cubos; repítelo en dos secciones alejadas para dar unidad.", how: "Arcos en fila; cada fila se desplaza media escama, como tejas o escamas de pez." },
   // ---- 15 tangles originales (M11) ----
-  ondas: { name: "Ondas", level: 1, combo: "Ideal en colas y zonas fluidas; combina con Escamas o Static para contraste.", how: "Líneas onduladas paralelas, todas con el mismo ritmo y amplitud. Como olas de agua calma." },
+  ondas: { name: "Ondas", level: 1, combo: "Ideal en colas y zonas fluidas; combina con Escamas o Static para contraste.", how: "Líneas onduladas paralelas, todas con el mismo ritmo y amplitud. Como olas de agua en calma." },
   semillas: { name: "Semillas", level: 1, combo: "En panzas y zonas suaves; va bien junto a Anillos o Tipple.", how: "Formas almendradas (como ojos) en filas. Cada fila se desplaza media semilla." },
   telarana: { name: "Telaraña", level: 2, combo: "En caparazones y zonas geométricas; contrasta con Ondas o Corrientes.", how: "Polígonos concéntricos unidos por líneas radiales. Como una telaraña vista de frente." },
   ladrillos: { name: "Ladrillos", level: 1, combo: "En pieles y zonas texturizadas; combina con Static o Keeko.", how: "Rectángulos en filas, cada fila desplazada media unidad. Como una pared de ladrillos." },
@@ -52,7 +53,7 @@ export const TANGLE_INFO = {
   lianas: { name: "Lianas", level: 2, combo: "En alas y zonas orgánicas; contrasta con Keeko o Escamas.", how: "Curvas verticales onduladas con pequeñas hojas. Como lianas colgantes en la selva." },
   nido: { name: "Nido", level: 3, combo: "En cabezas y zonas de detalle; combina con Hollibaugh o Bales.", how: "Bucles concéntricos irregulares, cada uno con pequeñas variaciones. Como un nido de pájaro visto desde arriba." },
   panal: { name: "Panal", level: 1, combo: "En caparazones y zonas geométricas; va bien junto a Cubos o Rombos en red.", how: "Hexágonos en panal de abeja, todos del mismo tamaño. Más simple que Cubos: sin las aristas internas." },
-  rizos: { name: "Rizos", level: 2, combo: "En panzas y zonas suaves; contrasta con Static o Keeko.", how: "Pequeños espirales en filas, cada uno con dirección al azar. Como tirabuzones." },
+  rizos: { name: "Rizos", level: 2, combo: "En panzas y zonas suaves; contrasta con Static o Keeko.", how: "Pequeñas espirales en filas, cada una con dirección al azar. Como tirabuzones." },
   flechas: { name: "Flechas", level: 1, combo: "En alas y zonas direccionales; combina con Escamas o Espinas.", how: "Formas de flecha en filas, todas apuntando en la misma dirección. Como flechas heráldicas." },
   musgo: { name: "Musgo", level: 1, combo: "En pieles y zonas texturizadas; va bien junto a Keeko o Static.", how: "Grupos de puntos pequeños conectados por líneas finas. Como musgo visto de cerca." },
   dunas: { name: "Dunas", level: 2, combo: "En colas y zonas fluidas; contrasta con Ladrillos o Cubos.", how: "Capas curvas superpuestas con una línea de sombra paralela. Como dunas de arena al viento." },
@@ -168,7 +169,8 @@ export function guideIntroPage(ids, geo, opts = {}) {
   return page.svg;
 }
 
-function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard" }, k) {
+function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard", texts = {} }, k) {
+  const custom = resolveTexts(texts);
   const list = byComplexity(ids).filter((id) => byId.has(id));
   const off = list.filter((id) => TANGLE_INFO[id].official).map((id) => TANGLE_INFO[id].name);
   const out = [pageOpen(w, h)];
@@ -182,10 +184,10 @@ function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard" }, k)
   out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="8" font-weight="bold">Antes de empezar</text>`);
   y += 13 * k;
   title("¿De dónde vienen estos nombres?");
-  para("Un «tangle» es un patrón que se construye repitiendo trazos sencillos. Varios de los nombres de esta guía vienen del método Zentangle®, creado por Rick Roberts y Maria Thomas: cada tangle tiene un nombre propio y se aprende paso a paso.");
+  custom.intro.split(/\n+/).forEach((p) => para(p));
   if (off.length) {
     out.push(officialMark(m + 1.7, y - 1.2, 1.7, lineThicknessProfile));
-    flow("Marca los tangles oficiales del método:", 4.2 * k, 5, 6 * k);
+    flow("La estrella marca los tangles oficiales del método:", 4.2 * k, 5, 6 * k);
     para(off.join(" · "));
   }
   para("Los demás llevan nombres propios de este libro: son patrones de repetición sencillos, dibujados para esta colección.");
@@ -198,13 +200,7 @@ function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard" }, k)
   });
   y += 3 * k;
   title("Cómo combinar tangles");
-  [
-    "Alterna rectas y curvas: al lado de un tangle de líneas, uno de círculos o espirales.",
-    "Alterna denso y abierto: una sección muy cargada descansa junto a otra con aire.",
-    "Elige un protagonista: un solo tangle vistoso (Paradox, Printemps…) y el resto de apoyo.",
-    "Repite para dar unidad: usa el mismo tangle en dos secciones que no se toquen.",
-    "Deja respirar: una sección lisa también es una decisión; ahí luce el color.",
-  ].forEach((t, i) => {
+  custom.tips.split(/\n+/).map((t) => t.trim()).filter(Boolean).forEach((t, i) => {
     text(m, `${i + 1}.`, 4.2 * k, ' font-weight="bold"');
     flow(t, 4.2 * k, 6, 6.1 * k);
     y += 2 * k;
@@ -217,7 +213,7 @@ function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard" }, k)
 
 // Páginas de la guía: 3 tangles por página; cada uno con su explicación,
 // tres pasos, el tangle terminado y un recuadro vacío para practicar.
-export function tangleGuidePages(ids, { w, h, m }, { lineThicknessProfile = "standard" } = {}) {
+export function tangleGuidePages(ids, { w, h, m }, { lineThicknessProfile = "standard", texts = {} } = {}) {
   // Complejidad creciente: primero los básicos, al final los avanzados.
   const list = byComplexity(ids).filter((id) => byId.has(id));
   const per = 3, pages = [];
@@ -271,7 +267,7 @@ export function tangleGuidePages(ids, { w, h, m }, { lineThicknessProfile = "sta
   }
   const combo = combineGuidePage(list, { w, h, m }, { lineThicknessProfile });
   if (combo) pages.push(combo);
-  return [guideIntroPage(list, { w, h, m }, { lineThicknessProfile }), ...pages];
+  return [guideIntroPage(list, { w, h, m }, { lineThicknessProfile, texts }), ...pages];
 }
 
 // Nivel 4 · Combina: un cuadro dividido por strings en 2, 3 y 4 secciones,
@@ -342,13 +338,13 @@ export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "sta
 
 // Pasaporte: cada tangle con sus puntos de nivel, una muestra redonda y dos
 // casillas. Siempre es una página: las columnas se eligen para que quepan.
-export function tanglePassportPage(ids, { w, h, m }, { lineThicknessProfile = "standard" } = {}) {
+export function tanglePassportPage(ids, { w, h, m }, { lineThicknessProfile = "standard", texts = {} } = {}) {
   const list = byComplexity(ids).filter((id) => byId.has(id));
   if (!list.length) return null;
   const out = [pageOpen(w, h)];
   const heading = fitText("Mi pasaporte de tangles", w - 2 * m, 8, 1);
   out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 9)}" ${FONT} font-size="${heading.size}" font-weight="bold" text-anchor="middle">${esc(heading.lines[0])}</text>`);
-  const sub = fitText("Marca cada tangle cuando lo colorees y cuando lo dibujes por tu cuenta.", w - 2 * m, 3.6, 2);
+  const sub = fitText(resolveTexts(texts).passportNote, w - 2 * m, 3.6, 2);
   sub.lines.forEach((ln, i) => out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 16 + i * 4.4)}" ${FONT} font-size="${sub.size}" text-anchor="middle">${esc(ln)}</text>`));
   const top = m + 22 + (sub.lines.length - 1) * 4.4;
   const maxCols = Math.max(1, Math.floor((w - 2 * m) / 42));

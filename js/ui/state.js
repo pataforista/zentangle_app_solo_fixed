@@ -3,6 +3,7 @@
 // Módulo extraído de app.js (Fase 0.3).
 import { createSvgDoc, PAPER_SIZES_MM, PAPER_LABELS } from "../core/svgDoc.js";
 export { PAPER_SIZES_MM, PAPER_LABELS } from "../core/svgDoc.js";
+import { TEXT_FIELDS } from "../core/bookTexts.js";
 import { renderSvgToString } from "../core/svgRender.js";
 import { randomSeed32 } from "../core/urlState.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
@@ -464,6 +465,7 @@ export const bookKey = (g, plan) => JSON.stringify({ p: g.paperKey, i: g.inner, 
 export const PERSIST_IDS = [
   "paper", "marginMm", "zPreset", "samplerLayout", "samplerEdge", "samplerIconMode",
   "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
+  ...Object.values(TEXT_FIELDS),
   "showSafeZone", "paperTextureEnabled", "cellShadowEnabled", "fillDeadSpace", "kdpBleedMm", "lineThicknessProfile"
 ];
 
@@ -485,3 +487,6 @@ export function saveSettings() {
     localStorage.setItem("zentangle_settings", JSON.stringify(s));
   } catch { /* ignore quota / storage disabled */ }
 }
+
+// Textos editables del libro tal como están en el editor.
+export const readBookTexts = () => Object.fromEntries(Object.entries(TEXT_FIELDS).map(([key, id]) => [key, $(id)?.value ?? ""]));
