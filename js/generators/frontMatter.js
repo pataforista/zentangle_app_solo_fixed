@@ -160,7 +160,9 @@ export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard" }
   out.push(`<text x="${fmt(section2X)}" y="${fmt(section2Y + 5)}" ${FONT} font-size="3.5" font-weight="bold">Formas de prueba:</text>`);
   
   const shapeSw = scaleStrokeForProfile(0.5, lineThicknessProfile);
-  const shapeSize = 15;
+  // Círculo + cuadrado ocupan 4,5 veces el radio: en 6×9 se encogen.
+  const shapeRoom = w - m - section2X;
+  const shapeSize = Math.min(15, shapeRoom / 4.5);
   const shapeY = section2Y + 12;
   
   // Círculo
@@ -172,7 +174,8 @@ export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard" }
   // Curva suave
   const curveX = section2X;
   const curveY = shapeY + shapeSize * 2.5;
-  out.push(`<path d="M ${curveX} ${curveY} Q ${curveX + 20} ${curveY - 10}, ${curveX + 40} ${curveY} T ${curveX + 80} ${curveY}" fill="none" stroke="#000" stroke-width="${shapeSw}" stroke-linecap="round"/>`);
+  const curveW = Math.min(80, shapeRoom);
+  out.push(`<path d="M ${fmt(curveX)} ${fmt(curveY)} Q ${fmt(curveX + curveW / 4)} ${fmt(curveY - 10)}, ${fmt(curveX + curveW / 2)} ${fmt(curveY)} T ${fmt(curveX + curveW)} ${fmt(curveY)}" fill="none" stroke="#000" stroke-width="${shapeSw}" stroke-linecap="round"/>`);
   
   // Sección 3: Patrón repetido simple (para probar consistencia)
   const section3Y = Math.max(y, curveY + 15);

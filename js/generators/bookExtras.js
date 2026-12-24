@@ -7,6 +7,7 @@
 import { createRNG, hash } from "../core/prng.js";
 import { GUIDE_TANGLES } from "./figure.js";
 import { scaleStrokeForProfile } from "../core/thicknessProfiles.js";
+import { textWidthMm, wrapText, fits } from "./frontMatter.js";
 
 const fmt = (n) => (Math.round(Number(n) * 100) / 100).toString();
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -124,10 +125,14 @@ function reveal(layers, box, frac) {
   return layers.map((l) => {
     // Orden por el centro de cada trazo (no por su punto inicial: el círculo
     // de Printemps empieza en su borde y salía antes que su espiral).
-    const parts = l.d.split(/(?=M )/).filter((p) => {
+    const all = l.d.split(/(?=M )/).filter((p) => p.trim());
+    let parts = all.filter((p) => {
       const c = pathCenter(p);
       return c && ((c.x - box.x0) + (c.y - box.y0)) / S <= frac;
     });
+    // Trazos concéntricos (Nido): todos comparten centro y el paso salía vacío
+    // o ya terminado. Ahí se avanza trazo a trazo.
+    if (!parts.length || parts.length === all.length) parts = all.slice(0, Math.max(1, Math.round(all.length * frac)));
     return { ...l, d: parts.join(" ") };
   }).filter((l) => l.d);
 }
@@ -136,15 +141,12 @@ const layerEls = (layers, sw) => layers.map((l) => (l.stroke === false
   ? `<path d="${l.d}" fill="${l.fill}" stroke="none"/>`
   : `<path d="${l.d}" fill="${l.fill || "none"}" stroke="#000" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`)).join("");
 
-// Texto en varias líneas (corte por palabras a ~maxChars).
-function wrap(text, maxChars) {
-  const out = [];
-  let line = "";
-  for (const w of text.split(/\s+/)) {
-    if ((line + " " + w).trim().length > maxChars && line) { out.push(line); line = w; } else line = (line + " " + w).trim();
-  }
-  if (line) out.push(line);
-  return out;
+// Parte el texto midiendo en mm y, si no cabe en `maxLines`, reduce la letra:
+// nada se sale de la hoja ni se corta a media frase.
+function fitText(text, widthMm, size, maxLines = Infinity) {
+  let fs = size, lines = wrapText(text, widthMm, fs);
+  while (fs > 2.2 && (lines.length > maxLines || !fits(lines, widthMm, fs))) { fs -= 0.1; lines = wrapText(text, widthMm, fs); }
+  return { lines, size: Number(fmt(fs)) };
 }
 
 const pageOpen = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>`;
@@ -159,22 +161,31 @@ function officialMark(x, y, r = 1.7, profileKey = "standard") {
 
 // «Antes de empezar»: de dónde vienen los nombres, cómo leer los niveles y
 // las reglas para combinar tangles.
-export function guideIntroPage(ids, { w, h, m }, { lineThicknessProfile = "standard" } = {}) {
+export function guideIntroPage(ids, geo, opts = {}) {
+  // En hojas pequeñas o cuadradas se reduce la letra hasta que todo quepa.
+  let k = 1, page = introLayout(ids, geo, opts, k);
+  while (page.bottom > geo.h - geo.m && k > 0.62) { k -= 0.02; page = introLayout(ids, geo, opts, k); }
+  return page.svg;
+}
+
+function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard" }, k) {
   const list = byComplexity(ids).filter((id) => byId.has(id));
   const off = list.filter((id) => TANGLE_INFO[id].official).map((id) => TANGLE_INFO[id].name);
   const out = [pageOpen(w, h)];
   let y = m + 9;
-  const maxC = Math.floor((w - 2 * m) / 2.05);
-  const title = (t) => { y += 4; out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="6" font-weight="bold">${esc(t)}</text>`); y += 8.5; };
-  const para = (t, size = 4.2) => { for (const ln of wrap(t, maxC)) { out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="${size}">${esc(ln)}</text>`); y += size * 1.45; } y += 2.5; };
+  const textW = w - 2 * m;
+  const text = (x, t, size, extra = "") => out.push(`<text x="${fmt(x)}" y="${fmt(y)}" ${FONT} font-size="${fmt(size)}"${extra}>${esc(t)}</text>`);
+  // Párrafo desde x = m + indent; deja `y` en la línea siguiente.
+  const flow = (t, size, indent, leading) => { for (const ln of wrapText(t, textW - indent, size)) { text(m + indent, ln, size); y += leading; } };
+  const title = (t) => { y += 4 * k; text(m, t, 6 * k, ' font-weight="bold"'); y += 8.5 * k; };
+  const para = (t, size = 4.2) => { flow(t, size * k, 0, size * k * 1.45); y += 2.5 * k; };
   out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="8" font-weight="bold">Antes de empezar</text>`);
-  y += 13;
+  y += 13 * k;
   title("¿De dónde vienen estos nombres?");
   para("Un «tangle» es un patrón que se construye repitiendo trazos sencillos. Varios de los nombres de esta guía vienen del método Zentangle®, creado por Rick Roberts y Maria Thomas: cada tangle tiene un nombre propio y se aprende paso a paso.");
   if (off.length) {
     out.push(officialMark(m + 1.7, y - 1.2, 1.7, lineThicknessProfile));
-    out.push(`<text x="${fmt(m + 5)}" y="${fmt(y)}" ${FONT} font-size="4.2">${esc("Marca los tangles oficiales del método:")}</text>`);
-    y += 6;
+    flow("Marca los tangles oficiales del método:", 4.2 * k, 5, 6 * k);
     para(off.join(" · "));
   }
   para("Los demás llevan nombres propios de este libro: son patrones de repetición sencillos, dibujados para esta colección.");
@@ -182,10 +193,10 @@ export function guideIntroPage(ids, { w, h, m }, { lineThicknessProfile = "stand
   title("Los niveles");
   [[1, "Básico: una sola forma repetida (burbujas, zigzag, líneas)."], [2, "Intermedio: una retícula con una forma encima."], [3, "Avanzado: cruces, tejidos o capas que pasan unas por detrás de otras."]].forEach(([lv, t]) => {
     out.push(levelDots(m + 1.3, y - 1.1, lv, 1.3, lineThicknessProfile));
-    out.push(`<text x="${fmt(m + 14)}" y="${fmt(y)}" ${FONT} font-size="4.2">${esc(t)}</text>`);
-    y += 7.5;
+    flow(t, 4.2 * k, 14, 5.6 * k);
+    y += 1.9 * k;
   });
-  y += 3;
+  y += 3 * k;
   title("Cómo combinar tangles");
   [
     "Alterna rectas y curvas: al lado de un tangle de líneas, uno de círculos o espirales.",
@@ -194,13 +205,14 @@ export function guideIntroPage(ids, { w, h, m }, { lineThicknessProfile = "stand
     "Repite para dar unidad: usa el mismo tangle en dos secciones que no se toquen.",
     "Deja respirar: una sección lisa también es una decisión; ahí luce el color.",
   ].forEach((t, i) => {
-    out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="4.2" font-weight="bold">${i + 1}.</text>`);
-    for (const ln of wrap(t, maxC - 4)) { out.push(`<text x="${fmt(m + 6)}" y="${fmt(y)}" ${FONT} font-size="4.2">${esc(ln)}</text>`); y += 6.1; }
-    y += 2;
+    text(m, `${i + 1}.`, 4.2 * k, ' font-weight="bold"');
+    flow(t, 4.2 * k, 6, 6.1 * k);
+    y += 2 * k;
   });
   para("Cada ficha de la guía trae una sugerencia de con qué combinarlo, y la última página («Combina») muestra cómo se reparten varios tangles en un mismo cuadro.", 4);
   out.push("</svg>");
-  return out.join("");
+  // `y` queda una línea por debajo del último texto.
+  return { svg: out.join(""), bottom: y - 6 * k };
 }
 
 // Páginas de la guía: 3 tangles por página; cada uno con su explicación,
@@ -212,29 +224,32 @@ export function tangleGuidePages(ids, { w, h, m }, { lineThicknessProfile = "sta
   for (let p = 0; p * per < list.length; p++) {
     const chunk = list.slice(p * per, p * per + per);
     const out = [pageOpen(w, h)];
-    const head = 24;
     out.push(`<text x="${fmt(m)}" y="${fmt(m + 8)}" ${FONT} font-size="8" font-weight="bold">Guía de tangles${list.length > per ? ` (${p + 1}/${Math.ceil(list.length / per)})` : ""}</text>`);
     const lvls = [...new Set(chunk.map((id) => TANGLE_INFO[id].level))].map((l) => LEVEL_NAMES[l].toLowerCase());
-    out.push(`<text x="${fmt(m)}" y="${fmt(m + 15)}" ${FONT} font-size="3.6">${p === 0 ? "De lo más simple a lo más complejo. " : ""}Nivel ${esc(lvls.join(" y "))}: sigue los pasos y practica en el recuadro punteado.</text>`);
+    const sub = fitText(`${p === 0 ? "De lo más simple a lo más complejo. " : ""}Nivel ${lvls.join(" y ")}: sigue los pasos y practica en el recuadro punteado.`, w - 2 * m, 3.6, 2);
+    sub.lines.forEach((ln, i) => out.push(`<text x="${fmt(m)}" y="${fmt(m + 15 + i * 4.4)}" ${FONT} font-size="${sub.size}">${esc(ln)}</text>`));
+    const head = 24 + (sub.lines.length - 1) * 4.4;
     const rowH = (h - 2 * m - head) / per;
     const gapX = 3.5;
-    const sq = Math.min(rowH - 29, (w - 2 * m - 4 * gapX) / 5);
+    const sq = Math.min(rowH - 31, (w - 2 * m - 4 * gapX) / 5);
     chunk.forEach((id, k) => {
       const info = TANGLE_INFO[id];
       const y0 = m + head + k * rowH;
       out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 5)}" ${FONT} font-size="5.2" font-weight="bold">${esc(info.name)}</text>`);
-      if (info.official) out.push(officialMark(m + info.name.length * 3.25 + 3.2, y0 + 3, 1.7, lineThicknessProfile));
+      if (info.official) out.push(officialMark(m + textWidthMm(info.name, 5.2) + 3.2, y0 + 3, 1.7, lineThicknessProfile));
       // Nivel a la derecha del renglón del nombre.
       out.push(levelDots(w - m - 30, y0 + 3.4, info.level, 1.3, lineThicknessProfile));
       out.push(`<text x="${fmt(w - m)}" y="${fmt(y0 + 4.6)}" ${FONT} font-size="3.4" text-anchor="end">${LEVEL_NAMES[info.level]}</text>`);
-      wrap(info.how, Math.floor((w - 2 * m) / 1.75)).slice(0, 2).forEach((ln, i) => {
-        out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 10.5 + i * 4.6)}" ${FONT} font-size="3.5">${esc(ln)}</text>`);
+      const how = fitText(info.how, w - 2 * m, 3.5, 2);
+      how.lines.forEach((ln, i) => {
+        out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 10.5 + i * 4.4)}" ${FONT} font-size="${how.size}">${esc(ln)}</text>`);
       });
       // Con qué combinarlo (contraste recto/curvo, denso/abierto).
-      wrap(`Combina: ${info.combo}`, Math.floor((w - 2 * m) / 1.65)).slice(0, 1).forEach((ln) => {
-        out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 20.4)}" ${FONT} font-size="3.3" font-style="italic">${esc(ln)}</text>`);
+      const combo = fitText(`Combina: ${info.combo}`, w - 2 * m, 3.3, 2);
+      combo.lines.forEach((ln, i) => {
+        out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 19.6 + i * 3.8)}" ${FONT} font-size="${combo.size}" font-style="italic">${esc(ln)}</text>`);
       });
-      const top = y0 + 23.5;
+      const top = y0 + 25.5;
       const gap = Math.max(1.5, sq / 22);
       const box = { x0: 0, y0: 0, x1: sq, y1: sq };
       const full = layersIn(id, box, gap, lineThicknessProfile);
@@ -266,11 +281,13 @@ export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "sta
   const list = byComplexity(ids).filter((id) => byId.has(id));
   if (list.length < 4) return null;
   const out = [pageOpen(w, h)];
-  out.push(`<text x="${fmt(m)}" y="${fmt(m + 8)}" ${FONT} font-size="8" font-weight="bold">Guía de tangles · Combina</text>`);
-  out.push(levelDots(w - m - 42, m + 6.5, 3, 1.3, lineThicknessProfile));
+  const heading = fitText("Guía de tangles · Combina", w - 2 * m - 30, 8, 1);
+  out.push(`<text x="${fmt(m)}" y="${fmt(m + 8)}" ${FONT} font-size="${heading.size}" font-weight="bold">${esc(heading.lines[0])}</text>`);
+  out.push(levelDots(w - m - 23, m + 6.5, 3, 1.3, lineThicknessProfile));
   out.push(`<text x="${fmt(w - m)}" y="${fmt(m + 7.7)}" ${FONT} font-size="3.4" text-anchor="end">Nivel 4</text>`);
-  out.push(`<text x="${fmt(m)}" y="${fmt(m + 15)}" ${FONT} font-size="3.6">Un string divide el cuadro; cada sección lleva un tangle distinto. A la derecha, el mismo string para ti.</text>`);
-  const head = 22, rows = 3, rowH = (h - 2 * m - head) / rows;
+  const sub = fitText("Un string divide el cuadro; cada sección lleva un tangle distinto. A la derecha, el mismo string para ti.", w - 2 * m, 3.6, 2);
+  sub.lines.forEach((ln, i) => out.push(`<text x="${fmt(m)}" y="${fmt(m + 15 + i * 4.4)}" ${FONT} font-size="${sub.size}">${esc(ln)}</text>`));
+  const head = 22 + (sub.lines.length - 1) * 4.4, rows = 3, rowH = (h - 2 * m - head) / rows;
   const sq = Math.min(rowH - 12, (w - 2 * m - 12) / 2);
   // Tangles por fila: del nivel más bajo al más alto disponible.
   const pickRow = (k, n) => {
@@ -286,7 +303,8 @@ export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "sta
   for (let k = 0; k < rows; k++) {
     const n = k + 2, y = m + head + k * rowH + 6;
     const tangles = pickRow(k, n);
-    out.push(`<text x="${fmt(m)}" y="${fmt(y - 1.5)}" ${FONT} font-size="4" font-weight="bold">${n} secciones · ${esc(tangles.map((id) => TANGLE_INFO[id].name).join(" + "))}</text>`);
+    const label = fitText(`${n} secciones · ${tangles.map((id) => TANGLE_INFO[id].name).join(" + ")}`, w - 2 * m, 4, 1);
+    out.push(`<text x="${fmt(m)}" y="${fmt(y - 1.5)}" ${FONT} font-size="${label.size}" font-weight="bold">${esc(label.lines[0])}</text>`);
     // Strings: n-1 curvas suaves de arriba abajo; sección j entre la curva j-1 y j.
     const xs = Array.from({ length: n - 1 }, (_, j) => sq * (j + 1) / n);
     const amp = sq / (n * 3.2), ph = k * 1.3;
@@ -322,33 +340,56 @@ export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "sta
   return out.join("");
 }
 
-// Pasaporte: cada tangle con una muestra redonda y dos casillas para marcar.
+// Pasaporte: cada tangle con sus puntos de nivel, una muestra redonda y dos
+// casillas. Siempre es una página: las columnas se eligen para que quepan.
 export function tanglePassportPage(ids, { w, h, m }, { lineThicknessProfile = "standard" } = {}) {
   const list = byComplexity(ids).filter((id) => byId.has(id));
   if (!list.length) return null;
   const out = [pageOpen(w, h)];
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 9)}" ${FONT} font-size="8" font-weight="bold" text-anchor="middle">Mi pasaporte de tangles</text>`);
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 16)}" ${FONT} font-size="3.6" text-anchor="middle">Marca cada tangle cuando lo colorees y cuando lo dibujes por tu cuenta.</text>`);
-  const cols = list.length > 8 ? 2 : 1;
-  const rows = Math.ceil(list.length / cols);
-  const top = m + 24, rowH = Math.min(30, (h - top - m) / rows), colW = (w - 2 * m) / cols;
-  const r = Math.min(11, rowH * 0.4);
+  const heading = fitText("Mi pasaporte de tangles", w - 2 * m, 8, 1);
+  out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 9)}" ${FONT} font-size="${heading.size}" font-weight="bold" text-anchor="middle">${esc(heading.lines[0])}</text>`);
+  const sub = fitText("Marca cada tangle cuando lo colorees y cuando lo dibujes por tu cuenta.", w - 2 * m, 3.6, 2);
+  sub.lines.forEach((ln, i) => out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 16 + i * 4.4)}" ${FONT} font-size="${sub.size}" text-anchor="middle">${esc(ln)}</text>`));
+  const top = m + 22 + (sub.lines.length - 1) * 4.4;
+  const maxCols = Math.max(1, Math.floor((w - 2 * m) / 42));
+  const rowsFor = (c) => Math.ceil(list.length / c);
+  let cols = Math.min(maxCols, list.length > 8 ? 2 : 1);
+  while (cols < maxCols && (h - top - m) / rowsFor(cols) < 13) cols++;
+  const rows = rowsFor(cols), rowH = Math.min(30, (h - top - m) / rows), colW = (w - 2 * m) / cols;
+  const r = Math.min(9, rowH * 0.42, colW * 0.09);
+  const box = Math.min(4, rowH * 0.28);
+  let labelSize = Math.min(3.3, rowH * 0.25);
+  const dotR = Math.min(1.1, rowH * 0.08);
+  const textX = 3 * dotR + 2 * r + 2.5, textW = colW - textX - 1.5;
+  // Etiquetas cortas si las largas no caben en la columna.
+  const labelW = (t) => box + 1 + textWidthMm(t, labelSize);
+  const labels = ["Lo coloreé", "Lo dibujé"].reduce((a, t) => a + labelW(t), 2) <= textW ? ["Lo coloreé", "Lo dibujé"] : ["Color", "Dibujo"];
+  // La letra se reduce hasta que las dos casillas quepan en su columna.
+  while (labelSize > 2.2 && labels.reduce((n, t) => n + labelW(t), 2) > textW) labelSize -= 0.1;
+  const nameSize = Math.min(4.6, rowH * 0.32);
   const circleSw = scaleStrokeForProfile(0.5, lineThicknessProfile);
   const sampleSw = scaleStrokeForProfile(0.25, lineThicknessProfile);
   const checkboxSw = scaleStrokeForProfile(0.4, lineThicknessProfile);
+  const dotSw = scaleStrokeForProfile(0.3, lineThicknessProfile);
   list.forEach((id, i) => {
-    const cx = m + Math.floor(i / rows) * colW, cy = top + (i % rows) * rowH + rowH / 2;
-    const box = { x0: -r, y0: -r, x1: r, y1: r };
+    const x = m + Math.floor(i / rows) * colW, cy = top + (i % rows) * rowH + rowH / 2;
     const cid = `pp_${i}`;
+    // Puntos de nivel en vertical, a la izquierda de la muestra (de abajo arriba).
+    for (let k = 0; k < 3; k++) {
+      const dy = cy + (1 - k) * dotR * 2.7;
+      out.push(`<circle cx="${fmt(x + dotR)}" cy="${fmt(dy)}" r="${fmt(dotR)}" fill="none" stroke="#000" stroke-width="${dotSw}"/>`);
+      if (k < TANGLE_INFO[id].level) out.push(`<circle cx="${fmt(x + dotR)}" cy="${fmt(dy)}" r="${fmt(dotR * 0.5)}" fill="#000"/>`);
+    }
     out.push(`<clipPath id="${cid}"><circle cx="0" cy="0" r="${fmt(r)}"/></clipPath>`);
-    out.push(`<g transform="translate(${fmt(cx + r + 1)} ${fmt(cy)})"><g clip-path="url(#${cid})">${layerEls(layersIn(id, box, Math.max(1.2, r / 9), lineThicknessProfile), sampleSw)}</g><circle r="${fmt(r)}" fill="none" stroke="#000" stroke-width="${circleSw}"/></g>`);
-    const tx = cx + 2 * r + 6;
-    out.push(`<text x="${fmt(tx)}" y="${fmt(cy - 1.5)}" ${FONT} font-size="4.6" font-weight="bold">${esc(TANGLE_INFO[id].name)}</text>`);
-    out.push(levelDots(tx + 44, cy - 3, TANGLE_INFO[id].level, 1.1, lineThicknessProfile));
-    [["Lo coloreé", 0], ["Lo dibujé", 1]].forEach(([lab, j]) => {
-      const bx = tx + j * 30;
-      out.push(`<rect x="${fmt(bx)}" y="${fmt(cy + 2)}" width="4" height="4" fill="none" stroke="#000" stroke-width="${checkboxSw}"/>`);
-      out.push(`<text x="${fmt(bx + 5.5)}" y="${fmt(cy + 5.3)}" ${FONT} font-size="3.3">${lab}</text>`);
+    out.push(`<g transform="translate(${fmt(x + 3 * dotR + r)} ${fmt(cy)})"><g clip-path="url(#${cid})">${layerEls(layersIn(id, { x0: -r, y0: -r, x1: r, y1: r }, Math.max(1.2, r / 9), lineThicknessProfile), sampleSw)}</g><circle r="${fmt(r)}" fill="none" stroke="#000" stroke-width="${circleSw}"/></g>`);
+    const tx = x + textX;
+    const name = fitText(TANGLE_INFO[id].name, textW, nameSize, 1);
+    out.push(`<text x="${fmt(tx)}" y="${fmt(cy - rowH * 0.08)}" ${FONT} font-size="${name.size}" font-weight="bold">${esc(name.lines[0])}</text>`);
+    let bx = tx;
+    labels.forEach((lab) => {
+      out.push(`<rect x="${fmt(bx)}" y="${fmt(cy + rowH * 0.08)}" width="${fmt(box)}" height="${fmt(box)}" fill="none" stroke="#000" stroke-width="${checkboxSw}"/>`);
+      out.push(`<text x="${fmt(bx + box + 1)}" y="${fmt(cy + rowH * 0.08 + box * 0.85)}" ${FONT} font-size="${fmt(labelSize)}">${lab}</text>`);
+      bx += labelW(lab) + 2;
     });
   });
   out.push("</svg>");
