@@ -967,6 +967,7 @@ Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
 - Redibujados: hoja, crin del caballo, campana, balanza de La Justicia, cara del pez, copete del loro y «zzz» del gato. El escarabajo recupera las patas y la antena del lado izquierdo.
 - Los fondos temáticos y las escenas usan solo motivos cerrados, colocados donde no hay figura (`MOTIFS`, `themeMotifs`). Gatos, aves y Navidad no tenían motivos propios.
 - Infantil: cada zona de la figura, las colinas y las dunas llevan un tangle grande (`KID_TANGLES`): la red llega de borde a borde y los detalles van enteros o no van. Con los tangles de adulto a 3.5 mm solo quedaban rayitas sueltas. El cielo se llena siempre por el hueco más grande (`fillVoids`) y el suelo llega al marco si debajo solo cabría una franja lisa.
+- Caras infantiles (`kidFace`, `kidsFace`): cenefa zentangle por el borde, que se estrecha hasta desaparecer a 3 mm de ojos, mejillas y boca, y un adorno centrado en la frente. Un tangle que cruce los ojos borra la expresión. En zorro, elefante y ballena la cenefa no cabe; caracol y hongo llevan el tangle por debajo de la cara.
 - Las figuritas escondidas miden la distancia a todo el contorno (`denseRings`), no solo a los vértices: ya no quedan medio tapadas.
 
 ## Fuentes

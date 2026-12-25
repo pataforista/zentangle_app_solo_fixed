@@ -1399,6 +1399,10 @@ async function runTests() {
         const h = d.body.join(""), used = [...h.matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1]), sky = (h.split('data-themed="kids">')[1] || "").split("</g>")[0];
         assert.ok(!/NaN|undefined|Infinity/.test(h), `ERROR: infantil ${fig}@${seed} con coordenadas inválidas.`);
         assert.ok(new Set(used).size >= 4 && used.every((id) => KT[id]), `ERROR: infantil ${fig}@${seed} con pocos tangles o fuera de la guía: ${used.join(", ")}.`);
+        // Caras: cenefa, adorno o tangle bajo el cuello, según la figura (kidFace).
+        const faces = [...h.matchAll(/data-face="(\w+)">(.*?)<\/g>/g)];
+        if (["cat", "fish", "turtle", "bird", "tree", "bear", "rabbit", "penguin"].includes(fig)) assert.ok(faces.some((m) => m[1] === "band" && (m[2].match(/<path/g) || []).length >= 2), `ERROR: infantil ${fig}@${seed} sin cenefa en la cara.`);
+        if (["owl", "elephant"].includes(fig)) assert.ok(faces.filter((m) => m[1] === "ring" && m[2]).length === 2, `ERROR: infantil ${fig}@${seed} sin las dos cenefas.`);
         assert.ok((sky.match(/<path/g) || []).length >= 12, `ERROR: infantil ${fig}@${seed} con el fondo casi vacío.`);
       }
       console.log(`✓ ${total} figuras delgadas sin falsas alarmas de cobertura, lomo centrado con sangrado, ${ids.length} figuras con nombre en español, PNG gris para el PDF, huella de parecido y libro infantil sin tangles avanzados.`);

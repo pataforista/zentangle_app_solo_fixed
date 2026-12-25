@@ -2203,6 +2203,73 @@ export async function generateZenFigure(doc, opts) {
     return kidTangle(box, ok);
   };
 
+  /* ---- 3c) Caras infantiles: cenefa zentangle en el borde y centro limpio ---- */
+  // La cenefa se estrecha sola hasta desaparecer a FACE_AIR mm de ojos, mejillas o boca.
+  const FACE_AIR = 3;
+  const faceTrim = kidsBg ? ["perlas", "gajos", "zigzag", "ondas", "petalos", "hojas"][hash(seed, 0xface) % 6] : null;
+  const faceSpot = kidsBg ? ["flower", "love", "star", "gem"][hash(seed, 0xf10e) % 4] : null;
+  const kidsFace = (p, mir, rings, bb) => {
+    const later = kidLayers.slice(kidLayers.findIndex((l) => l.src === p && l.mir === mir) + 1).concat(kidHole ? [kidHole] : []);
+    if (Array.isArray(p.kids)) {
+      // Cuerpo con la cara arriba: el tangle empieza por debajo, tras una línea de cuello.
+      const [v0, v1] = p.kids, cut = (v, sag) => Array.from({ length: 25 }, (_, k) => { const u = -1.3 + (k * 2.6) / 24, [x, y] = tf(u, v + sag * Math.cos(u * 1.4)); return { x, y }; });
+      const top = cut(v0, 0.03), low = cut(v1, 0), zone = [[...top, ...[...low].reverse()]], b = pb(), within = (x, y) => inside(rings, x, y) && inside(zone, x, y);
+      smoothPath(b, top); if (v1 < 1) smoothPath(b, low);
+      const zb = bboxOf(zone), box = { x0: Math.max(bb.x0, zb.x0), x1: Math.min(bb.x1, zb.x1), y0: Math.max(bb.y0, zb.y0), y1: Math.min(bb.y1, zb.y1) };
+      return `<g clip-path="url(#${clipOf(polyD(zone[0]))})">${kidsFill(p, mir, box, within)}</g>${el(b.d, "none", stroke * 1.1)}`;
+    }
+    const edge = denseRings([rings.reduce((a, q) => (q.length > a.length ? q : a))], 1), N = edge.length;
+    const feats = later.flatMap((l) => l.pts).filter((q) => inside(rings, q.x, q.y));
+    const gapTo = (x, y, list) => list.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 99);
+    const half = Math.min(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2, B = p.kids === "spots" || p.kids === "cheek" ? 0 : Math.max(5, Math.min(7.5, half * 0.26));
+    let out = "", inner = [];
+    if (B && N > 30) {
+      const nor = edge.map((q, k) => {
+        const a = edge[(k + N - 3) % N], c = edge[(k + 3) % N], L = Math.hypot(c.x - a.x, c.y - a.y) || 1, n = { x: -(c.y - a.y) / L, y: (c.x - a.x) / L };
+        return inside(rings, q.x + n.x, q.y + n.y) ? n : { x: -n.x, y: -n.y };
+      });
+      const lim = edge.map((q) => Math.min(B, gapTo(q.x, q.y, feats) - FACE_AIR)), J = 6, win = Array.from({ length: 2 * J + 1 }, (_, i) => i - J);
+      const low = lim.map((_, k) => Math.min(...win.map((i) => lim[(k + i + N) % N]))), wid = low.map((_, k) => Math.max(0, win.reduce((s, i) => s + low[(k + i + N) % N], 0) / win.length));
+      const pt = (k, f) => { const i = ((Math.round(k) % N) + N) % N, q = edge[i], n = nor[i]; return { x: q.x + n.x * wid[i] * f, y: q.y + n.y * wid[i] * f, w: wid[i] }; };
+      inner = edge.map((_, k) => pt(k, 1)).filter((q) => q.w > 0);
+      // Tramos con cenefa (uno solo y cerrado si nada la interrumpe).
+      const start = wid.findIndex((v) => v <= 0), runs = [];
+      if (start < 0) runs.push([0, N]);
+      else for (let k = start, a = -1; k <= start + N; k++) { const on = wid[k % N] > 0; if (on && a < 0) a = k; if (!on && a >= 0) { if (k - a > 14 && Math.max(...Array.from({ length: k - a }, (_, i) => wid[(a + i) % N])) > 3) runs.push([a, k]); a = -1; } }
+      const P2 = (q) => `${fmt(q.x)} ${fmt(q.y)}`;
+      let thin = "";
+      const line2 = (a, b, f) => { let d = ""; for (let k = a; k <= b; k++) d += `${k > a ? "L" : "M"}${P2(pt(k, f(k)))}`; return d; };
+      for (const [a, b] of runs) {
+        out += el(line2(a, b, () => 1), "none", stroke * 1.1);
+        const n = Math.max(3, Math.round((b - a) / (B * (faceTrim === "perlas" ? 1.2 : 1.6)))), sp = (b - a) / n;
+        if (faceTrim === "ondas") { thin += line2(a, b, (k) => 0.5 + 0.34 * Math.sin((((k - a) / (b - a)) * n * TAU) / 2)); continue; }
+        for (let j = 0; j < n; j++) {
+          const k = a + (j + 0.5) * sp, m = pt(k, 0.5), i0 = pt(k - sp / 2, 0), i1 = pt(k + sp / 2, 0);
+          if (m.w < 2.6) continue;
+          if (faceTrim === "perlas") thin += ring(m.x, m.y, m.w * 0.3);
+          else if (faceTrim === "gajos") thin += `M${P2(i0)}L${P2(pt(k - sp / 2, 1))}` + (j & 1 && m.w > 4 ? ring(m.x, m.y, m.w * 0.18) : "");
+          else if (faceTrim === "zigzag") thin += `M${P2(i0)}L${P2(pt(k, 1))}L${P2(i1)}`;
+          else if (faceTrim === "petalos") { const q = pt(k, 1.55); thin += `M${P2(i0)}Q${P2(q)} ${P2(i1)}`; }
+          else { const h0 = pt(k - sp * 0.42, 0.5), h1 = pt(k + sp * 0.42, 0.5); thin += `M${P2(h0)}Q${P2(pt(k, -0.15))} ${P2(h1)}Q${P2(pt(k, 1.15))} ${P2(h0)}Z`; }
+        }
+      }
+      if (thin) out += el(thin, "none", stroke);
+    }
+    if (p.kids === "ring") return `<g data-face="ring">${out}</g>`;
+    // Un adorno en el hueco más grande: la frente (centrado entre los ojos si cabe) o la mejilla.
+    const free = p.kids === "cheek", busy = [...feats, ...edge, ...inner], fx = feats.map((q) => q.x), brow = free || !feats.length ? bb.y1 : Math.min(...feats.map((q) => q.y)) + s * 0.14;
+    const mid = fx.length ? (Math.min(...fx) + Math.max(...fx)) / 2 : (bb.x0 + bb.x1) / 2, cell = (x, y) => (y > brow || !inside(rings, x, y) || later.some((l) => l.rings.length && inside(l.rings, x, y)) ? null : { x, y, d: gapTo(x, y, busy) });
+    let best = null, axis = null;
+    for (let y = bb.y0 + 2; y < Math.min(bb.y1, brow); y += 1) {
+      const m = free ? null : cell(mid, y);
+      if (m && (!axis || m.d > axis.d)) axis = m;
+      for (let x = bb.x0 + 2; x < bb.x1; x += 1.5) { const q = cell(x, y); if (q && (!best || q.d > best.d)) best = q; }
+    }
+    if (!free) best = axis; // ladeado parecía una mancha: en la frente, centrado o nada
+    if (best && best.d >= 4.6) out += el(MOTIF_SHAPES[faceSpot][2](best.x, best.y, Math.min(6.5, best.d - 2), -Math.PI / 2), "none", stroke);
+    return `<g data-face="${p.kids}">${out}</g>`;
+  };
+
   /* ---- 4) Piezas con tangle propio (detrás / delante) ---- */
   const piece = (p, mirrorX = false, front = false) => {
     const cmds = mirrorX ? xform(p.cmds, 0, 0, 0, -1, 1) : p.cmds;
@@ -2215,6 +2282,7 @@ export async function generateZenFigure(doc, opts) {
     }
     let inner = "";
     if (kidsBg && p.tangle) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFill(p, mirrorX, bb, (x, y) => inside(rings, x, y))}</g>`;
+    else if (kidsBg && p.kids) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFace(p, mirrorX, rings, bb)}</g>`;
     else if (p.tangle && !empty && fStyle !== "glass") {
       // M5: usar zona anatómica para filtrar tangles apropiados.
       // Si hay paleta definida (libro), priorizar la paleta sobre la zona.
