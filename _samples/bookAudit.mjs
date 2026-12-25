@@ -205,6 +205,7 @@ if (process.env.BASELINE_WRITE) {
 for (const r of out) {
   if (r.nearDupPairs) fails.push(`${r.recipe}: ${r.nearDupPairs} pares casi iguales`);
   const wide = r.recipe === "kids" || r.recipe === "glass";
+  if (r.recipe === "kids" && r.maxBlankMm >= 15) fails.push(`kids: una página con hueco de ${r.maxBlankMm} mm (≥ 15)`);
   if (!wide && r.blankMm >= 15) fails.push(`${r.recipe}: hueco vacío medio ${r.blankMm} mm (≥ 15)`);
   if (!wide && r.maxBlankMm >= 20) fails.push(`${r.recipe}: hueco vacío máx ${r.maxBlankMm} mm (≥ 20)`);
 }
