@@ -94,13 +94,15 @@
   - **Animales tiernos** («Animales tiernos (infantil)»): búho, gato, pez,
     tortuga, elefante, caracol, pájaro, ballena, hongo, árbol, oso, conejo,
     pingüino y zorro.
-  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (11: T. rex y 8 con patrones, y estegosaurio y triceratops en origami, 1 de cada 5 páginas),
+    Los huecos del fondo llevan motivos sueltos (nubes, lunas, mariposas, brillos)
+    y las páginas de texto usan la versión infantil (`js/core/kidsTexts.js`).
+  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (11, todos con patrones: T. rex, triceratops, estegosaurio…),
     «Biología» (18: neurona, ADN, células, virus, ameba, tardígrado, escarabajo, matraz, brote…) y «Críptidos del mundo»
-    (9: Mothman, Nessie, kraken, Wendigo, alien gris, ovni, hombre rana de Loveland,
-    duende de Hopkinsville y hombre búho). Las figuritas escondidas son del mismo tema.
-    Retiradas hasta tener silueta ilustrada: Pie Grande, yeti, jackalope y gusano de la muerte.
+    (20: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa, ningen, trol…),
+    «Tarot» (los 22 arcanos mayores en orden, con número y nombre), «Gatos» (9), «Océano» (10),
+    «Aves» (10) y «Navidad» (11). Las figuritas escondidas son del mismo tema.
   - Para adultos también: rosa, suculenta, caballito de mar, pavo real, gato sentado,
-    tetera y sol. (Lobo, caballo y pulpo, retirados hasta tener silueta ilustrada.)
+    tetera, sol, lobo y caballo.
 - **Encuadre variable:** la figura sale centrada, más pequeña en un lado o en
   primer plano recortada por el marco.
 - **Sin huecos vacíos:** solo quedan lisas secciones pequeñas (≤ 2 % del

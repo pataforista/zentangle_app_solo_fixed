@@ -79,25 +79,37 @@ const parts = {
   async setup() {
     const { page, log, press, pressAll, text, idle, got, close } = await open("ajustes");
     await pressAll(".panel-header", "#btnLoadRecipe, .phases *");
+    if (await page.isVisible("#libraryPanel")) await press("#btnCloseLibrary");
     await press("#btnLoadRecipe", "Abrir receta");
-    await press('.mode-switch [data-mode="custom"]');
-    await press('.mode-switch [data-mode="quick"]');
-    await press("[data-set-mode]", "Ver todas las opciones");
-    for (const id of ["adult", "mix", "glass", "dino", "origami", "bio", "cryptids", "flow", "kids"]) { await press(`.recipe[data-id=${id}]`); if (!(await page.isVisible(`.recipe[data-id=${id}][aria-pressed=true]`))) fail(`tipo ${id}: no queda marcado.`); }
+    // Cada pestaña enseña lo suyo y solo lo suyo; las flechas también cambian.
+    for (const t of ["Book", "Page", "Sell", "Style"]) {
+      await press(`#tab${t}`, `pestaña ${t}`);
+      const shown = await page.$$eval(".step", (a) => a.filter((e) => e.getClientRects().length).map((e) => e.id));
+      if (shown.join() !== `step${t}`) fail(`la pestaña ${t} enseña: ${shown}.`);
+    }
+    await page.focus("#tabStyle"); await page.keyboard.press("ArrowRight");
+    if (!(await page.isVisible("#stepBook"))) fail("las flechas no cambian de pestaña.");
+    await page.click("#tabStyle");
+    const ids = await page.$$eval(".recipe", (a) => a.map((e) => e.dataset.id));
+    if (ids.length < 14) fail(`faltan tipos de libro: ${ids}.`);
+    for (const id of ids) { await press(`.recipe[data-id=${id}]`); if (!(await page.isVisible(`.recipe[data-id=${id}][aria-pressed=true]`))) fail(`tipo ${id}: no queda marcado.`); }
     // Los desplegables se abren y se cierran; se quedan abiertos para ver lo de dentro.
+    for (const t of ["Book", "Page", "Sell", "Style"]) {
+    await page.click(`#tab${t}`);
     const sums = await page.locator(".panel-scroll summary").count();
     for (let i = 0; i < sums; i++) { const s = page.locator(".panel-scroll summary").nth(i); if (!(await s.isVisible())) continue; const was = await s.evaluate((e) => e.parentElement.open); await s.click(); clicked++; if ((await s.evaluate((e) => e.parentElement.open)) === was) fail(`el desplegable «${await s.textContent()}» no responde.`); if (was) await s.click(); }
+    }
     await pressAll(".sp-tabs");
     await page.click(".sp-tab >> nth=0");
     await press(".sp-card >> nth=2", "tarjeta de estilo");
     await press(".sp-card.selected", "estilo ya elegido");
-    await press("#btnResetPreset"); await press("#btnBilingualListing"); await press("#btnCopyListing"); await press("#btnDownloadBilingualListing");
-    await press("#btnImportSvgFigure", "Importar sin archivo");
+    await page.click("#tabPage"); await press("#btnResetPreset"); await page.click("#tabSell"); await press("#btnBilingualListing"); await press("#btnCopyListing"); await press("#btnDownloadBilingualListing");
+    await page.click("#tabStyle"); await press("#btnImportSvgFigure", "Importar sin archivo");
     await page.setInputFiles("#svgFigureUpload", join(ROOT, "figures/birds/barn_owl.svg"));
     if (existsSync(join(ROOT, "figures/birds/barn_owl.json"))) await page.setInputFiles("#jsonFigureUpload", join(ROOT, "figures/birds/barn_owl.json"));
     await press("#btnImportSvgFigure", "Importar silueta");
     if (!/^✓/.test((await page.textContent("#svgImportFeedback")).trim())) fail(`importar silueta: ${await page.textContent("#svgImportFeedback")}`);
-    await press("#btnCover"); await press("#btnKdpListing"); await press("#btnExportMockups");
+    await page.click("#tabSell"); await press("#btnCover"); await press("#btnKdpListing"); await press("#btnExportMockups");
     if (!/Primero prepara/.test(await text())) fail("mockups sin libro: falta el aviso.");
     await press("#btnGenerateBatch");
     for (const [re, what] of [[/\.pdf$/, "portada"], [/ficha_kdp/, "ficha KDP"], [/ficha_bilingue/, "ficha bilingüe"], [/\.zip$/, "lote"]]) if (!(await got(() => log.downloads.some((n) => re.test(n))))) fail(`no se descargó: ${what} (${log.downloads.join(", ")}).`);
@@ -112,7 +124,6 @@ const parts = {
   },
   async photo() {
     const { page, log, press, text, set, idle, close } = await open("foto");
-    await page.click('.mode-switch [data-mode="custom"]');
     await page.evaluate(() => { for (let e = document.getElementById("imageUpload"); e; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true; });
     await page.click("#useImageMode", { force: true });
     await page.waitForTimeout(800);

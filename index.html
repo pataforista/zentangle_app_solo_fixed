@@ -115,7 +115,6 @@
     .hint { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.4; }
     .hint.warn { color: #b45309; font-weight: 500; }
     .hint.ok { color: #15803d; font-weight: 500; }
-    .book-box { background: var(--accent-soft); border-color: var(--accent-line); }
     .book-bar { width: 100%; height: 10px; margin-top: 8px; accent-color: var(--accent); }
 
     /* Fase 4 - Ficha bilingüe */
@@ -464,18 +463,9 @@
 
     /* ---------- Panel por pasos ---------- */
     .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; counter-reset: st; }
-    .steps li { counter-increment: st; }
-    .steps a { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); text-decoration: none; padding: 4px 10px 4px 4px; border-radius: 999px; background: #edf2f8; }
-    .steps a::before { content: counter(st); display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; }
-    .steps a:hover { color: var(--text-main); background: var(--border-light); }
     .step { margin-bottom: 20px; padding: 16px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: #f8fafc; scroll-margin-top: 12px; }
     .step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
     .step-head h2 { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .panel-scroll { counter-reset: stepn; }
-    .step { counter-increment: stepn; }
-    .step-num::before { content: counter(stepn); }
-    .step-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
     .link-btn { background: none; border: 0; color: var(--accent-hover); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 6px; border-radius: 4px; }
     .link-btn:hover { background: var(--accent-soft); }
     .seed-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; }
@@ -608,12 +598,6 @@
     input[type="text"] { width: 100%; padding: 8px 12px; font-family: inherit; font-size: 13px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: #fff; }
     input[type="text"]:focus { outline: none; border-color: var(--accent); }
     select { text-overflow: ellipsis; }
-    .steps { flex-wrap: nowrap; margin: 0 0 16px; }
-    .steps li { flex: 1; min-width: 0; }
-    .steps a { width: 100%; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .15s, color .15s; }
-    .steps a.active { background: var(--accent); color: #fff; font-weight: 600; }
-    .steps a.active::before { background: #fff; color: var(--accent); }
-    .step.current { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
     .group-label, .more-label { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
     .more-label { margin: 4px 2px 8px; }
     .optional { font-size: 11px; font-weight: 500; color: var(--text-muted); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; }
@@ -657,14 +641,6 @@
     #btnBook[data-mode="download"]:hover, .book-bar:not([hidden]) ~ #btnBook:hover { background: var(--accent-soft); border-color: var(--accent-line); }
     .actions-bar .book-bar { margin: 0; }
     .book-bar:not([hidden]) ~ #btnDownloadAll { display: none; }
-    /* ---- Modo Rápido / Personalizar ---- */
-    body[data-mode="quick"] .adv-only, body[data-mode="custom"] .quick-only { display: none !important; }
-    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--accent-soft); border-radius: 10px; }
-    .mode-switch button { border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-muted); padding: 8px 6px; border-radius: 7px; cursor: pointer; min-height: 36px; }
-    .mode-switch button small { display: block; font-size: 11px; font-weight: 400; }
-    .mode-switch button[aria-pressed="true"] { background: #fff; color: var(--text-main); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border-light); }
-    .mode-switch button[aria-pressed="true"] small { color: var(--text-muted); }
-    .mode-switch button:hover:not([aria-pressed="true"]) { color: var(--text-main); }
     /* ---- Barra para experimentar sobre la vista previa ---- */
     .preview-tools { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; gap: 6px; padding: 4px; background: rgba(255,255,255,.94); border: 1px solid var(--border-light); border-radius: 10px; box-shadow: var(--shadow-sm); }
     .preview-tools .btn { padding: 7px 12px; font-size: 13px; white-space: nowrap; }
@@ -683,12 +659,8 @@
       .preview-tools { top: 6px; left: 6px; transform: none; padding: 3px; }
       .preview-tools .btn { min-height: 36px; padding: 4px 10px; font-size: 12px; }
       .preview-tools .long { display: none; }
-      .mode-switch button small { display: none; }
     }
     /* ---- Fases: Elige → Revisa → Descarga ---- */
-    .brand-row { display: flex; align-items: center; gap: 4px; }
-    .brand-row h1 { flex: 1; font-size: 18px; white-space: nowrap; }
-    .brand-row .link-btn { white-space: nowrap; min-height: 32px; }
     .panel-header { padding: 14px 20px; }
     .phases { list-style: none; display: flex; margin: 10px 0 0; padding: 0; counter-reset: ph; }
     .phases li { counter-increment: ph; flex: 1; display: flex; align-items: center; }
@@ -805,31 +777,79 @@
       .viewer-bar .btn { min-height: 38px; }
     }
     @media (max-width: 480px) { .recipe { padding: 4px; } .recipe b { font-size: 11.5px; } }
+    /* ---- Navegación: barra superior (fases) + cuatro pestañas ---- */
+    :root { --bar: 56px; }
+    .panel-header { display: flex; align-items: center; gap: 24px; height: var(--bar); padding: 0 20px; background: var(--bg-card); }
+    .panel-header h1 { font-size: 18px; white-space: nowrap; }
+    .top-actions { margin-left: auto; display: flex; gap: 4px; }
+    .top-actions .link-btn { font-size: 13px; font-weight: 500; white-space: nowrap; min-height: 36px; padding: 4px 10px; border-radius: 8px; }
+    .top-actions .link-btn[aria-expanded="true"] { background: var(--accent-soft); }
+    .phases { margin: 0; flex: 0 1 340px; }
+    .app-container { max-width: none; }
+    .controls-panel { position: relative; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--border-light); background: var(--bg-card); }
+    .tabs button { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 6px 2px 8px; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--text-muted); cursor: pointer; border-radius: 8px 8px 0 0; transition: background .15s, color .15s; }
+    .tabs svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .tabs button:hover { background: var(--accent-soft); color: var(--text-main); }
+    .tabs button[aria-selected="true"] { color: var(--accent-hover); border-bottom-color: var(--accent); font-weight: 700; }
+    .panel-scroll { padding: 16px; }
+    .step { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+    .recipe { padding: 0 0 7px; overflow: hidden; border-radius: 12px; }
+    .recipe img { border-radius: 0; aspect-ratio: 1; }
+    .recipe b, .recipe small { padding: 0 8px; }
+    .book-line { margin: 0; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .book-line b { color: var(--text-main); font-weight: 600; }
+    .actions-bar { padding: 12px 16px 16px; gap: 8px; }
+    .btn, .tool, details.sub, details.more { border-radius: 10px; }
+    /* Mis libros: cajón sobre la columna de ajustes */
+    .library-panel { position: absolute; inset: 0; z-index: 12; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: var(--bg-card); overflow-y: auto; }
+    @media (min-width: 900px) { .app-container { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); } #previewInner svg { max-height: calc(100vh - var(--bar) - 104px); } .controls-panel { width: 392px; } }
+    @media (max-width: 899px) {
+      .panel-header { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; height: auto; padding: 6px 12px; }
+      .panel-header h1 { font-size: 16px; }
+      .panel-header .top-actions .link-btn { padding: 4px 6px; font-size: 12px; }
+      .phases { grid-row: 2; grid-column: 1 / -1; }
+      .phases button { min-height: 30px; }
+      .tabs { position: sticky; top: max(38vh, 220px); z-index: 14; padding: 4px 8px 0; }
+      .tabs button { min-height: 48px; }
+      .panel-scroll { padding: 14px 12px; min-height: 60vh; }
+      .library-panel { position: fixed; }
+      .library-panel { z-index: 20; }
+      .controls-panel:has(#libraryPanel:not([hidden])) { z-index: 40; }
+      .preview-tools { flex-direction: column; width: 86px; background: none; border: 0; box-shadow: none; padding: 0; }
+      .preview-tools > .btn, .preview-tools .menu > summary { width: 100%; justify-content: center; white-space: normal; line-height: 1.2; font-size: 11.5px; box-shadow: var(--shadow-sm); }
+      .preview-tools .menu-list { top: 0; left: calc(100% + 6px); }
+      .actions-bar { padding: 8px 12px; }
+      .book-line { font-size: 12px; }
+      body:is([data-phase="review"], [data-phase="preparing"]) :is(.panel-header, .tabs, .book-line) { display: none; }
+    }
   </style>
 </head>
 
-<body data-mode="quick">
-  <script>try { if (localStorage.getItem("zt_ui_mode") === "custom") document.body.dataset.mode = "custom"; } catch (e) {}</script>
+<body>
+  <header class="panel-header">
+    <h1>Zentangle Creator</h1>
+    <ol class="phases" aria-label="Fases del libro">
+      <li><button type="button" data-phase="setup" aria-current="step">Elige</button></li>
+      <li><button type="button" data-phase="review" disabled>Revisa</button></li>
+      <li><button type="button" data-phase="download" disabled>Descarga</button></li>
+    </ol>
+    <div class="top-actions">
+      <button id="btnLibrary" type="button" class="link-btn" aria-expanded="false" aria-controls="libraryPanel" title="Libros guardados en este navegador">📚 Mis libros</button>
+      <button id="btnLoadRecipe" type="button" class="link-btn" title="Abre una receta (.json) descargada antes y reconstruye el mismo libro, página por página">📂 Abrir receta</button>
+      <input type="file" id="inputRecipe" accept=".json" style="display:none">
+    </div>
+  </header>
   <div class="app-container">
 
     <!-- Left Sidebar -->
-    <aside class="controls-panel">
-      <div class="panel-header">
-        <div class="brand-row">
-          <h1>Zentangle Creator</h1>
-          <button id="btnLibrary" type="button" class="link-btn" aria-expanded="false" aria-controls="libraryPanel" title="Libros guardados en este navegador">📚 Mis libros</button>
-          <button id="btnLoadRecipe" type="button" class="link-btn" title="Abre una receta (.json) descargada antes y reconstruye el mismo libro, página por página">📂 Abrir receta</button>
-          <input type="file" id="inputRecipe" accept=".json" style="display:none">
-        </div>
-        <ol class="phases" aria-label="Pasos del libro">
-          <li><button type="button" data-phase="setup" aria-current="step">Elige</button></li>
-          <li><button type="button" data-phase="review" disabled>Revisa</button></li>
-          <li><button type="button" data-phase="download" disabled>Descarga</button></li>
-        </ol>
+    <aside class="controls-panel" aria-label="Ajustes del libro">
+      <div class="tabs" role="tablist" aria-label="Ajustes del libro">
+        <button type="button" role="tab" id="tabStyle" aria-controls="stepStyle" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Tema</button>
+        <button type="button" role="tab" id="tabBook" aria-controls="stepBook" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-4.6-2-8-2v14c3.400 0 6 .4 8 2 2-1.600 4.600-2 8-2V4c-3.400 0-6 .4-8 2zM12 6v14"/></svg>Libro</button>
+        <button type="button" role="tab" id="tabPage" aria-controls="stepPage" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Página</button>
+        <button type="button" role="tab" id="tabSell" aria-controls="stepSell" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12V4h8l8 8-8 8z"/><circle cx="8.500" cy="8.500" r="1.300"/></svg>Vender</button>
       </div>
-
-      <div class="panel-scroll">
-        <button id="btnContinueBook" type="button" class="btn resume-banner" hidden>📖 Continuar último libro</button>
         <!-- Biblioteca -->
         <section id="libraryPanel" class="library-panel" aria-label="Mis libros" hidden>
           <div class="library-head">
@@ -838,21 +858,14 @@
           </div>
           <div id="libraryList"></div>
         </section>
-        <div class="mode-switch" role="group" aria-label="Cuántas opciones mostrar">
-          <button type="button" data-mode="quick" aria-pressed="true">⚡ Rápido<small>Tipo, título y listo</small></button>
-          <button type="button" data-mode="custom" aria-pressed="false">🎛️ Personalizar<small>Todas las opciones</small></button>
-        </div>
-        <ol class="steps adv-only" aria-label="Secciones">
-          <li><a href="#stepStyle" class="active">Tipo</a></li>
-          <li><a href="#stepPage">Página</a></li>
-          <li><a href="#stepBook">Tu libro</a></li>
-          <li><a href="#stepSell">Vender</a></li>
-        </ol>
+
+      <div class="panel-scroll">
+        <button id="btnContinueBook" type="button" class="btn resume-banner" hidden>📖 Continuar último libro</button>
 
         <!-- ① Estilo -->
-        <section class="step" id="stepStyle" aria-labelledby="stepStyleTitle">
+        <section class="step" id="stepStyle" role="tabpanel" aria-labelledby="tabStyle">
           <div class="step-head">
-            <h2 id="stepStyleTitle"><span class="step-num" aria-hidden="true"></span> ¿Qué libro quieres hacer?</h2>
+            <h2 id="stepStyleTitle">¿Qué libro quieres hacer?</h2>
           </div>
           <div id="bookRecipes" class="recipes" role="group" aria-label="Tipos de libro"></div>
           <p id="recipeHint" class="hint" aria-live="polite">Elige una tarjeta: fija el estilo y las opciones del libro.</p>
@@ -913,12 +926,13 @@
                   <option value="zen_figure_dino">🦖 Dinosaurios y prehistoria (ciencia)</option>
                   <option value="zen_figure_dino_origami">🦕 Dinosaurios origami (líneas rectas)</option>
                   <option value="zen_figure_bio">🧬 Biología: neurona, ADN, células... (ciencia)</option>
-                  <option value="zen_figure_cryptids">👣 Críptidos del mundo (Pie Grande, Nessie, kraken...)</option>
+                  <option value="zen_figure_cryptids">👣 Críptidos del mundo (Pie Grande, Nessie, yeti…)</option>
                   <option value="zen_figure_kids">🧸 Animales tiernos (infantil: búho, gato, oso...)</option>
-                  <option value="zen_figure_ocean">🐢 Océano (tortugas, medusas, ballenas)</option>
-                  <option value="zen_figure_cats">🐱 Gatos con patrones</option>
-                  <option value="zen_figure_birds">🦅 Aves exóticas (colibríes, loros)</option>
-                  <option value="zen_figure_christmas">🎄 Navidad (árboles, estrellas, adornos)</option>
+                  <option value="zen_figure_tarot">🔮 Tarot (los 22 arcanos mayores, con marco de carta)</option>
+                  <option value="zen_figure_ocean">🐢 Océano (tortuga, medusa, pulpo, ballena…)</option>
+                  <option value="zen_figure_cats">🐱 Gatos (dormido, en caja, en taza, en la luna…)</option>
+                  <option value="zen_figure_birds">🦜 Aves (colibrí, tucán, flamenco, pavo real…)</option>
+                  <option value="zen_figure_christmas">🎄 Navidad (pino, muñeco de nieve, reno, corona…)</option>
                   <option value="zen_scene">🌄 Escena con múltiples figuras (hábitat)</option>
                   <option value="zen_scene_dino">🌋 Escena prehistórica (manada de dinosaurios)</option>
                   <option value="zen_scene_ocean">🌊 Escena submarina (arrecife y criaturas)</option>
@@ -933,14 +947,14 @@
                   <option value="spiral_modern">Espiral (Template)</option>
                 </optgroup>
               </select>
-          <p id="styleCurrent" class="style-current adv-only" aria-live="polite"></p>
-          <details class="all-styles adv-only" id="allStyles">
+          <p id="styleCurrent" class="style-current" aria-live="polite"></p>
+          <details class="all-styles" id="allStyles">
             <summary>🎨 Elegir un estilo a mano (más de 50, con miniatura)</summary>
             <div id="stylePicker" class="style-picker"></div>
           </details>
-          <p id="randomHint" class="hint clamp adv-only" hidden title="Clic para ver todo"></p>
+          <p id="randomHint" class="hint clamp" hidden title="Clic para ver todo"></p>
 
-          <details class="sub compact adv-only" id="customArtGroup">
+          <details class="sub compact" id="customArtGroup">
             <summary>✏️ ¿Usar tus propios diseños? (silueta SVG o foto)</summary>
             <!-- SVG Silhouette Importer Section (Fase 3.1) -->
             <details class="more" id="svgImportSection">
@@ -975,6 +989,8 @@
                       <option value="dino">Dinosaurios</option>
                       <option value="bio">Biología</option>
                       <option value="cryptids">Críptidos</option>
+                      <option value="tarot">Tarot</option>
+                      <option value="christmas">Navidad</option>
                     </select>
                   </div>
                 </div>
@@ -1063,7 +1079,7 @@
             </details>
           </details>
 
-          <div class="form-row sampler-opts adv-only" id="samplerLayoutRow" hidden>
+          <div class="form-row sampler-opts" id="samplerLayoutRow" hidden>
             <div style="grid-column: span 2">
               <label for="samplerLayout">Distribución</label>
               <select id="samplerLayout">
@@ -1095,9 +1111,9 @@
         </section>
 
         <!-- ② Página -->
-        <section class="step adv-only" id="stepPage" aria-labelledby="stepPageTitle">
+        <section class="step" id="stepPage" role="tabpanel" aria-labelledby="tabPage" hidden>
           <div class="step-head">
-            <h2 id="stepPageTitle"><span class="step-num" aria-hidden="true"></span> Formato de página</h2>
+            <h2 id="stepPageTitle">Formato de página</h2>
           </div>
           <div class="form-row">
             <div>
@@ -1129,141 +1145,13 @@
             <input id="seed" type="number" min="0" step="1" value="1" inputmode="numeric" />
           </div>
           <p class="hint">Mismo estilo + mismo código = mismo dibujo. Apúntalo si te gusta uno; para probar otros usa 🎲 sobre la vista previa.</p>
-        </section>
-
-        <!-- ③ Libro -->
-        <section class="step book-box" id="stepBook" aria-labelledby="stepBookTitle">
-          <div class="step-head">
-            <h2 id="stepBookTitle"><span class="step-num" aria-hidden="true"></span> Tu libro</h2>
-          </div>
-          <div class="form-row">
-            <div style="grid-column: span 2">
-              <label for="bookTitle">Título del libro</label>
-              <input id="bookTitle" type="text" placeholder="Libro para colorear" maxlength="80" />
-            </div>
-          </div>
-          <div class="form-row">
-            <div>
-              <label for="bookPages">Nº de diseños</label>
-              <input id="bookPages" type="number" min="1" max="300" step="1" value="50" inputmode="numeric" />
-            </div>
-            <div>
-              <label for="bookAuthor">Autor (opcional)</label>
-              <input id="bookAuthor" type="text" placeholder="" maxlength="60" />
-            </div>
-          </div>
-          <button type="button" class="btn btn-secondary" id="btnEditTexts">✍️ Editar textos y página de derechos</button>
-          <p id="bookSummary" class="hint summary-box" aria-live="polite"></p>
-          <details class="sub compact" id="figureBox" hidden>
-            <summary>Figuras del libro: <span id="figureSummary"></span></summary>
-            <div id="figureSelector"></div>
-          </details>
-          <p class="group-label adv-only">Contenido del libro</p>
-          <div class="toggles adv-only">
-            <label class="toggle"><input type="checkbox" id="bookProgressive" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📈 Dificultad progresiva</b><small>De fácil a difícil, con nivel y tiempo en cada página</small></span></label>
-            <label class="toggle"><input type="checkbox" id="bookGuide" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📘 Guía de tangles y pasaporte</b><small>Paso a paso al inicio, pasaporte al final</small></span></label>
-            <label class="toggle"><input type="checkbox" id="bookSpreads" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>↔️ Dobles páginas</b><small>1 de cada 8 diseños sigue en la página de enfrente</small></span></label>
-            <label class="toggle"><input type="checkbox" id="bookTurn" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>✏️ Páginas «Tu turno»</b><small>Figura vacía para dibujar tus propios tangles</small></span></label>
-          </div>
-          <details class="sub compact adv-only" id="qualityOpts">
-            <summary>⚙️ Calidad automática (3 mejoras activas)</summary>
-            <div class="toggles">
-              <label class="toggle"><input type="checkbox" id="bookAutoFix" checked /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>🛠 Arreglar páginas difíciles</b><small>Rehace solas las páginas con zonas demasiado finas</small></span></label>
-              <label class="toggle"><input type="checkbox" id="showcaseMode" checked /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>🏪 Modo escaparate</b><small>Las 4 mejores páginas van al inicio (en progresivos, del primer tercio)</small></span></label>
-              <label class="toggle"><input type="checkbox" id="fillDeadSpace" checked /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>🫧 Rellenar huecos vacíos</b><small>Burbujas para colorear en espacios muy grandes</small></span></label>
-            </div>
-          </details>
-          <p class="hint quick-only">¿Otro papel, páginas extra o trazo más fino? <button type="button" class="link-btn" data-set-mode="custom">🎛️ Ver todas las opciones</button></p>
-        </section>
-
-        <!-- ④ Vender: ficha bilingüe y lote (opcionales) -->
-        <section class="step adv-only" id="stepSell" aria-labelledby="stepSellTitle">
-          <div class="step-head">
-            <h2 id="stepSellTitle"><span class="step-num" aria-hidden="true"></span> Vender en KDP <span class="optional">opcional</span></h2>
-          </div>
-        <div class="tools">
-          <button id="btnCover" type="button" class="tool" title="Descarga la plantilla de portada con el lomo calculado para este número de páginas">🎨<span>Portada PDF</span></button>
-          <button id="btnKdpListing" type="button" class="tool" title="Descarga la ficha KDP en español (.txt): título, descripción, palabras clave y medidas de portada">📝<span>Ficha KDP (.txt)</span></button>
-          <button id="btnExportMockups" type="button" class="tool" title="Mockup 3D del libro abierto y módulos A+ (.zip). Necesita el libro preparado">🖼️<span>Mockups y A+</span></button>
-        </div>
-        <details class="sub" id="stepListing">
-          <summary>📝 Ficha bilingüe (título, palabras clave, categorías)</summary>
-          <p class="hint">Genera título, subtítulo, 7 palabras clave, 3 categorías y tabla de regalías en español e inglés.</p>
-          <div class="form-row">
-            <div>
-              <label for="listingTheme">Tema del libro</label>
-              <select id="listingTheme">
-                <option value="adult">Adultos (patrones y figuras)</option>
-                <option value="glass">Vitral</option>
-                <option value="flow">Flujo de patrones</option>
-                <option value="dino">Dinosaurios</option>
-                <option value="bio">Biología</option>
-                <option value="cryptids">Críptidos</option>
-                <option value="kids">Infantil</option>
-                <option value="ocean">Océano</option>
-                <option value="birds">Aves</option>
-              </select>
-            </div>
-            <div>
-              <label for="listingPrintType">Tipo de impresión</label>
-              <select id="listingPrintType">
-                <option value="blackWhite">B/N papel blanco</option>
-                <option value="colorPremium">Color prémium</option>
-                <option value="colorStandard">Color estándar</option>
-              </select>
-            </div>
-          </div>
-          <button id="btnBilingualListing" type="button" class="btn btn-primary">📝 Generar ficha bilingüe</button>
-          <button id="btnCopyListing" type="button" class="btn btn-secondary" disabled>📋 Copiar al portapapeles</button>
-          <button id="btnDownloadBilingualListing" type="button" class="btn btn-secondary" disabled>⬇ Descargar como TXT</button>
-          <div id="bilingualListingPreview" class="listing-preview" hidden>
-            <pre id="bilingualListingText" class="listing-text"></pre>
-          </div>
-          <p class="hint">Incluye regalías según páginas y tipo de impresión, y la atribución de Zentangle®.</p>
-        </details>
-        <details class="sub" id="stepBatch">
-          <summary>📦 Lote de varios libros de una vez</summary>
-          <p class="hint">Genera varios libros del mismo tipo con distintos códigos. El ZIP trae, por libro, su ficha KDP y su receta (.json): ábrela con «📂 Abrir receta» y la app prepara ese libro.</p>
-          <div class="form-row">
-            <div>
-              <label for="batchCount">Número de libros</label>
-              <input id="batchCount" type="number" min="1" max="20" step="1" value="5" />
-            </div>
-            <div>
-              <label for="batchBaseName">Nombre base</label>
-              <input id="batchBaseName" type="text" placeholder="mi_libro" value="libro" />
-            </div>
-          </div>
-          <div class="form-row">
-            <div>
-              <label for="batchPages">Diseños por libro</label>
-              <input id="batchPages" type="number" min="1" max="300" step="1" value="30" />
-            </div>
-            <div>
-              <label for="batchTheme">Tema</label>
-              <select id="batchTheme">
-                <option value="adult">Adultos</option>
-                <option value="glass">Vitral</option>
-                <option value="flow">Flujo de patrones</option>
-                <option value="dino">Dinosaurios</option>
-                <option value="bio">Biología</option>
-                <option value="cryptids">Críptidos</option>
-                <option value="kids">Infantil</option>
-              </select>
-            </div>
-          </div>
-          <button id="btnGenerateBatch" type="button" class="btn btn-primary">📦 Generar lote (fichas + recetas)</button>
-          <progress id="batchBar" class="book-bar" max="1" value="0" hidden></progress>
-          <p id="batchStatus" class="hint" aria-live="polite"></p>
-        </details>
-        </section>
-        <div class="more-head adv-only">
+        <div class="more-head">
           <p class="more-label">Más opciones</p>
           <button id="btnResetPreset" type="button" class="link-btn" title="Descarta tus ajustes finos y vuelve a los valores del estilo elegido">↺ Volver a los valores del estilo</button>
         </div>
 
         <!-- Ajustes finos (planos: sin desplegables anidados) -->
-        <details class="more adv-only" id="fineSection">
+        <details class="more" id="fineSection">
           <summary>⚙️ Ajustes finos del estilo</summary>
           <div class="grid-inner">
             <p class="hint" style="margin:0 0 12px">Mueve un control y la vista previa cambia al instante. Si te pierdes, «↺ Volver a los valores del estilo».</p>
@@ -1341,7 +1229,7 @@
           </div>
         </details>
 
-        <details class="more adv-only" id="advancedSection">
+        <details class="more" id="advancedSection">
           <summary>🧪 Avanzado y KDP</summary>
           <div class="grid-inner">
             <span class="control-group-title">Capas y rotación</span>
@@ -1438,9 +1326,145 @@
           </div>
         </details>
 
+        </section>
+
+        <!-- ③ Libro -->
+        <section class="step" id="stepBook" role="tabpanel" aria-labelledby="tabBook" hidden>
+          <div class="step-head">
+            <h2 id="stepBookTitle">Tu libro</h2>
+          </div>
+          <div class="form-row">
+            <div style="grid-column: span 2">
+              <label for="bookTitle">Título del libro</label>
+              <input id="bookTitle" type="text" placeholder="Libro para colorear" maxlength="80" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="bookPages">Nº de diseños</label>
+              <input id="bookPages" type="number" min="1" max="300" step="1" value="50" inputmode="numeric" />
+            </div>
+            <div>
+              <label for="bookAuthor">Autor (opcional)</label>
+              <input id="bookAuthor" type="text" placeholder="" maxlength="60" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btnEditTexts">✍️ Editar textos y página de derechos</button>
+          <p id="bookSummary" class="hint summary-box" aria-live="polite"></p>
+          <details class="sub compact" id="figureBox" hidden>
+            <summary>Figuras del libro: <span id="figureSummary"></span></summary>
+            <div id="figureSelector"></div>
+          </details>
+          <p class="group-label">Contenido del libro</p>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="bookProgressive" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📈 Dificultad progresiva</b><small>De fácil a difícil, con nivel y tiempo en cada página</small></span></label>
+            <label class="toggle"><input type="checkbox" id="bookGuide" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📘 Guía de tangles y pasaporte</b><small>Paso a paso al inicio, pasaporte al final</small></span></label>
+            <label class="toggle"><input type="checkbox" id="bookSpreads" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>↔️ Dobles páginas</b><small>1 de cada 8 diseños sigue en la página de enfrente</small></span></label>
+            <label class="toggle"><input type="checkbox" id="bookTurn" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>✏️ Páginas «Tu turno»</b><small>Figura vacía para dibujar tus propios tangles</small></span></label>
+          </div>
+          <details class="sub compact" id="qualityOpts">
+            <summary>⚙️ Calidad automática (3 mejoras activas)</summary>
+            <div class="toggles">
+              <label class="toggle"><input type="checkbox" id="bookAutoFix" checked /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>🛠 Arreglar páginas difíciles</b><small>Rehace solas las páginas con zonas demasiado finas</small></span></label>
+              <label class="toggle"><input type="checkbox" id="showcaseMode" checked /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>🏪 Modo escaparate</b><small>Las 4 mejores páginas van al inicio (en progresivos, del primer tercio)</small></span></label>
+              <label class="toggle"><input type="checkbox" id="fillDeadSpace" checked /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>🫧 Rellenar huecos vacíos</b><small>Burbujas para colorear en espacios muy grandes</small></span></label>
+            </div>
+          </details>
+        </section>
+
+        <!-- ④ Vender: ficha bilingüe y lote (opcionales) -->
+        <section class="step" id="stepSell" role="tabpanel" aria-labelledby="tabSell" hidden>
+          <div class="step-head">
+            <h2 id="stepSellTitle">Vender en KDP <span class="optional">opcional</span></h2>
+          </div>
+        <div class="tools">
+          <button id="btnCover" type="button" class="tool" title="Descarga la plantilla de portada con el lomo calculado para este número de páginas">🎨<span>Portada PDF</span></button>
+          <button id="btnKdpListing" type="button" class="tool" title="Descarga la ficha KDP en español (.txt): título, descripción, palabras clave y medidas de portada">📝<span>Ficha KDP (.txt)</span></button>
+          <button id="btnExportMockups" type="button" class="tool" title="Mockup 3D del libro abierto y módulos A+ (.zip). Necesita el libro preparado">🖼️<span>Mockups y A+</span></button>
+        </div>
+        <details class="sub" id="stepListing">
+          <summary>📝 Ficha bilingüe (título, palabras clave, categorías)</summary>
+          <p class="hint">Genera título, subtítulo, 7 palabras clave, 3 categorías y tabla de regalías en español e inglés.</p>
+          <div class="form-row">
+            <div>
+              <label for="listingTheme">Tema del libro</label>
+              <select id="listingTheme">
+                <option value="adult">Adultos (patrones y figuras)</option>
+                <option value="glass">Vitral</option>
+                <option value="flow">Flujo de patrones</option>
+                <option value="dino">Dinosaurios</option>
+                <option value="bio">Biología</option>
+                <option value="cryptids">Críptidos</option>
+                <option value="kids">Infantil</option>
+                <option value="ocean">Océano</option>
+                <option value="birds">Aves</option>
+                <option value="cats">Gatos</option>
+                <option value="tarot">Tarot</option>
+                <option value="christmas">Navidad</option>
+              </select>
+            </div>
+            <div>
+              <label for="listingPrintType">Tipo de impresión</label>
+              <select id="listingPrintType">
+                <option value="blackWhite">B/N papel blanco</option>
+                <option value="colorPremium">Color prémium</option>
+                <option value="colorStandard">Color estándar</option>
+              </select>
+            </div>
+          </div>
+          <button id="btnBilingualListing" type="button" class="btn btn-primary">📝 Generar ficha bilingüe</button>
+          <button id="btnCopyListing" type="button" class="btn btn-secondary" disabled>📋 Copiar al portapapeles</button>
+          <button id="btnDownloadBilingualListing" type="button" class="btn btn-secondary" disabled>⬇ Descargar como TXT</button>
+          <div id="bilingualListingPreview" class="listing-preview" hidden>
+            <pre id="bilingualListingText" class="listing-text"></pre>
+          </div>
+          <p class="hint">Incluye regalías según páginas y tipo de impresión, y la atribución de Zentangle®.</p>
+        </details>
+        <details class="sub" id="stepBatch">
+          <summary>📦 Lote de varios libros de una vez</summary>
+          <p class="hint">Genera varios libros del mismo tipo con distintos códigos. El ZIP trae, por libro, su ficha KDP y su receta (.json): ábrela con «📂 Abrir receta» y la app prepara ese libro.</p>
+          <div class="form-row">
+            <div>
+              <label for="batchCount">Número de libros</label>
+              <input id="batchCount" type="number" min="1" max="20" step="1" value="5" />
+            </div>
+            <div>
+              <label for="batchBaseName">Nombre base</label>
+              <input id="batchBaseName" type="text" placeholder="mi_libro" value="libro" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="batchPages">Diseños por libro</label>
+              <input id="batchPages" type="number" min="1" max="300" step="1" value="30" />
+            </div>
+            <div>
+              <label for="batchTheme">Tema</label>
+              <select id="batchTheme">
+                <option value="adult">Adultos</option>
+                <option value="glass">Vitral</option>
+                <option value="flow">Flujo de patrones</option>
+                <option value="dino">Dinosaurios</option>
+                <option value="bio">Biología</option>
+                <option value="cryptids">Críptidos</option>
+                <option value="kids">Infantil</option>
+                <option value="ocean">Océano</option>
+                <option value="birds">Aves</option>
+                <option value="cats">Gatos</option>
+                <option value="tarot">Tarot</option>
+                <option value="christmas">Navidad</option>
+              </select>
+            </div>
+          </div>
+          <button id="btnGenerateBatch" type="button" class="btn btn-primary">📦 Generar lote (fichas + recetas)</button>
+          <progress id="batchBar" class="book-bar" max="1" value="0" hidden></progress>
+          <p id="batchStatus" class="hint" aria-live="polite"></p>
+        </details>
+        </section>
       </div>
 
       <div class="actions-bar">
+        <p id="bookLine" class="book-line"></p>
         <progress id="bookBar" class="book-bar" max="1" value="0" aria-label="Avance" hidden></progress>
         <button id="btnDownloadAll" type="button" class="btn btn-primary btn-lg" hidden title="Un solo ZIP con el PDF del interior, la portada, las fichas de KDP y la receta">📦 Descargar todo (.zip)</button>
         <button id="btnBook" type="button" class="btn btn-primary btn-lg">▶ Preparar mi libro</button>

@@ -4,6 +4,7 @@
 //   - pasaporte de tangles (lista para marcar los que ya coloreaste/dibujaste),
 //   - pie de página con nivel de dificultad y tiempo estimado.
 // Todo devuelve SVG en texto (página completa o fragmento), en mm.
+import { KIDS_LEVELS, KIDS_TANGLES, kidsName } from "../core/kidsTexts.js";
 import { createRNG, hash } from "../core/prng.js";
 import { GUIDE_TANGLES } from "./figure.js";
 import { scaleStrokeForProfile } from "../core/thicknessProfiles.js";
@@ -16,15 +17,15 @@ const FONT = `font-family="Helvetica, Arial, sans-serif"`;
 
 // Nombre y cómo se dibuja, en una o dos frases (lo que leerá quien colorea).
 export const TANGLE_INFO = {
-  cestas: { name: "Cestas", level: 1, combo: "Junto a Anillos o Tipple: las rectas del tejido frente a círculos.", how: "Divide el espacio en cuadrados iguales. Rellena cada uno con 3 o 4 rayas paralelas, y alterna: horizontales en uno, verticales en el vecino." },
-  abanicos: { name: "Abanicos", level: 2, combo: "Con Cestas o Chevrones: curvas suaves frente a rectas.", how: "Dibuja una fila de medios círculos tocándose por las puntas. Repite dentro de cada uno dos o tres arcos más pequeños. La fila siguiente va desplazada media vuelta." },
-  chevrones: { name: "Chevrones", level: 1, combo: "Al lado de Rombos o Marcos: el zigzag da ritmo a las formas cerradas.", how: "Traza una línea en zigzag. Repítela dos o tres veces, paralela y a igual distancia. La banda siguiente se dibuja al revés." },
+  cestas: { name: "Cestas", level: 1, combo: "Junto a Anillos o Tipple: las rectas del tejido frente a círculos.", how: "Divide el espacio en cuadrados iguales. Rellena cada uno con 2 o 3 rayas paralelas, y alterna: horizontales en uno, verticales en el vecino." },
+  abanicos: { name: "Abanicos", level: 2, combo: "Con Cestas o Chevrones: curvas suaves frente a rectas.", how: "Dibuja una fila de medios círculos tocándose por las puntas. Repite dentro de cada uno dos o tres arcos más pequeños. La fila siguiente va desplazada medio arco." },
+  chevrones: { name: "Chevrones", level: 1, combo: "Al lado de Rombos o Marcos: el zigzag da ritmo a las formas cerradas.", how: "Traza una línea en zigzag y repítela en paralelo, a igual distancia. Entre cada par de líneas, dibuja circulitos." },
   rombos: { name: "Rombos", level: 2, combo: "Con Abanicos: ángulos frente a curvas.", how: "Dibuja una retícula de rombos. Dentro de cada uno, otro rombo a la mitad de tamaño y un punto en el centro." },
   hojas: { name: "Hojas", level: 2, combo: "Con Rosetas: un jardín de hojas y flores.", how: "Dibuja hojas en forma de almendra, con una línea central y dos pares de venas cortas. Colócalas en filas, cada una entre las dos de arriba." },
-  rosetas: { name: "Rosetas", level: 3, combo: "Con Hojas o Anillos: flores entre redondeles.", how: "Dibuja flores de seis pétalos que se tocan en el centro y empaquétalas como un panal, sin dejar espacio entre ellas." },
-  rayos: { name: "Soles", level: 2, combo: "Con Cestas o Marcos: círculos radiantes entre cuadrados.", how: "Dibuja un círculo con un círculo interior; entre ambos, ocho o diez púas. Pon un punto en el centro y empaqueta los soles como un panal." },
+  rosetas: { name: "Rosetas", level: 3, combo: "Con Hojas o Anillos: flores entre redondeles.", how: "Dibuja un círculo pequeño y seis pétalos a su alrededor. Empaqueta las flores como un panal, sin dejar espacio entre ellas." },
+  rayos: { name: "Soles", level: 2, combo: "Con Cestas o Marcos: círculos radiantes entre cuadrados.", how: "Dibuja un círculo con un círculo interior; entre ambos, ocho o diez radios. Pon un punto en el centro y empaqueta los soles como un panal." },
   peldanos: { name: "Peldaños", level: 1, combo: "Con Anillos: escalones rectos frente a círculos.", how: "Dibuja una escalera en diagonal de peldaños iguales. Repítela, paralela, hasta llenar el espacio." },
-  escamas: { name: "Escamas en filas", level: 2, combo: "Con Cestas o Rosetas: el ritmo curvo de las escamas frente a las rectas.", how: "Dibuja filas de arcos, cada uno apoyado en el anterior, como escamas de pez. La fila siguiente va desplazada media escama." },
+  escamas: { name: "Escamas en filas", level: 2, combo: "Con Cestas o Rosetas: el ritmo curvo de las escamas frente a las rectas.", how: "Dibuja filas de arcos, cada uno apoyado en el anterior, como escamas de pez, con un circulito dentro. La fila siguiente va desplazada media escama." },
   marcos: { name: "Marcos", level: 2, combo: "Con Chevrones: cuadros quietos junto a zigzags.", how: "Dibuja un cuadrado, dentro un rombo que toque sus lados por el medio, dentro otro cuadrado y un punto en el centro." },
   hollibaugh: { name: "Hollibaugh", level: 3, official: true, combo: "Rellena los huecos entre cintas con Tipple o Anillos: el contraste recto/curvo hace flotar las cintas.", how: "Dibuja cintas de dos líneas paralelas. Cada cinta nueva pasa por detrás: se interrumpe al llegar a las anteriores." },
   printemps: { name: "Printemps", level: 2, official: true, combo: "Ponlo junto a Static o Keeko: sus rectas calman el remolino de espirales.", how: "Traza una espiral pequeña y ciérrala con un círculo. Llena el espacio con rollos de distintos tamaños." },
@@ -39,7 +40,7 @@ export const TANGLE_INFO = {
   static: { name: "Static", level: 1, official: true, combo: "Úsalo como pausa entre tangles curvos como Cadent o Bales.", how: "Líneas en zigzag paralelas, todas con el mismo ritmo." },
   cadent: { name: "Cadent", level: 3, official: true, combo: "Contrasta con Static o Hollibaugh.", how: "Una retícula de perlas. Une cada perla con su vecina mediante una curva en S." },
   florz: { name: "Rombos en red", level: 2, combo: "Suaviza su cuadrícula con Perlas en ondas o Anillos al lado.", how: "Una cuadrícula de líneas con un pequeño rombo en cada cruce." },
-  crescent: { name: "Crescent Moon", level: 1, official: true, combo: "Ideal en el borde de una sección; el centro, con Keeko o Rombos en red.", how: "Semicírculos en fila sobre una línea. Repite las filas para formar escamas." },
+  crescent: { name: "Crescent Moon", level: 1, official: true, combo: "Ideal en el borde de una sección; el centro, con Keeko o Rombos en red.", how: "Dibuja medias lunas en fila y una perla debajo de cada una. Repite la fila hasta llenar el espacio." },
   scallops: { name: "Escamas", level: 1, combo: "Junto a Paradox o Cubos; repítelo en dos secciones alejadas para dar unidad.", how: "Arcos en fila; cada fila se desplaza media escama, como tejas o escamas de pez." },
   // ---- 15 tangles originales (M11) ----
   ondas: { name: "Ondas", level: 1, combo: "Ideal en colas y zonas fluidas; combina con Escamas o Static para contraste.", how: "Líneas onduladas paralelas, todas con el mismo ritmo y amplitud. Como olas de agua en calma." },
@@ -47,15 +48,15 @@ export const TANGLE_INFO = {
   telarana: { name: "Telaraña", level: 2, combo: "En caparazones y zonas geométricas; contrasta con Ondas o Corrientes.", how: "Polígonos concéntricos unidos por líneas radiales. Como una telaraña vista de frente." },
   ladrillos: { name: "Ladrillos", level: 1, combo: "En pieles y zonas texturizadas; combina con Static o Keeko.", how: "Rectángulos en filas, cada fila desplazada media unidad. Como una pared de ladrillos." },
   corrientes: { name: "Corrientes", level: 2, combo: "En colas y zonas de movimiento; va bien junto a Dunas u Ondas.", how: "Curvas en S fluidas paralelas, como ríos vistos desde arriba. Varía la amplitud para dar vida." },
-  espinas: { name: "Espinas", level: 1, combo: "En alas y aletas; contrasta con Ladrillos o Static.", how: "Formas de V invertida en filas alternas. Como la espina de un pez: todas apuntan en la misma dirección." },
+  espinas: { name: "Espinas", level: 1, combo: "En alas y aletas; contrasta con Ladrillos o Static.", how: "Columnas de trazos inclinados, todos paralelos. En la columna de al lado, inclínalos al revés: aparece una espiga." },
   red: { name: "Red", level: 2, combo: "En caparazones y zonas geométricas; combina con Cubos o Paradox.", how: "Diagonales cruzadas formando rombos, con un nudo en cada cruce. Como una red de pesca." },
-  gotas: { name: "Gotas", level: 1, combo: "En panzas y zonas suaves; va bien junto a Semillas o Anillos.", how: "Formas de gota en filas alternas: unas apuntan arriba, otras abajo. Como lluvia." },
+  gotas: { name: "Gotas", level: 1, combo: "En panzas y zonas suaves; va bien junto a Semillas o Anillos.", how: "Formas de gota en filas alternas, cada una con otra gota más pequeña dentro. Como lluvia." },
   lianas: { name: "Lianas", level: 2, combo: "En alas y zonas orgánicas; contrasta con Keeko o Escamas.", how: "Curvas verticales onduladas con pequeñas hojas. Como lianas colgantes en la selva." },
   nido: { name: "Nido", level: 3, combo: "En cabezas y zonas de detalle; combina con Hollibaugh o Bales.", how: "Bucles concéntricos irregulares, cada uno con pequeñas variaciones. Como un nido de pájaro visto desde arriba." },
   panal: { name: "Panal", level: 1, combo: "En caparazones y zonas geométricas; va bien junto a Cubos o Rombos en red.", how: "Hexágonos en panal de abeja, todos del mismo tamaño. Más simple que Cubos: sin las aristas internas." },
-  rizos: { name: "Rizos", level: 2, combo: "En panzas y zonas suaves; contrasta con Static o Keeko.", how: "Pequeñas espirales en filas, cada una con dirección al azar. Como tirabuzones." },
-  flechas: { name: "Flechas", level: 1, combo: "En alas y zonas direccionales; combina con Escamas o Espinas.", how: "Formas de flecha en filas, todas apuntando en la misma dirección. Como flechas heráldicas." },
-  musgo: { name: "Musgo", level: 1, combo: "En pieles y zonas texturizadas; va bien junto a Keeko o Static.", how: "Grupos de puntos pequeños conectados por líneas finas. Como musgo visto de cerca." },
+  rizos: { name: "Rizos", level: 2, combo: "En panzas y zonas suaves; contrasta con Static o Keeko.", how: "Círculos en filas, cada uno con una pequeña espiral dentro. Cambia el sentido de giro cuando quieras." },
+  flechas: { name: "Flechas", level: 1, combo: "En alas y zonas direccionales; combina con Escamas o Espinas.", how: "Separa columnas con líneas rectas. Llena cada una con formas de V, una bajo otra, todas apuntando igual." },
+  musgo: { name: "Musgo", level: 1, combo: "En pieles y zonas texturizadas; va bien junto a Keeko o Static.", how: "Dibuja un círculo pequeño y rodéalo de cinco o seis perlas unidas a él por líneas cortas. Como musgo visto de cerca." },
   dunas: { name: "Dunas", level: 2, combo: "En colas y zonas fluidas; contrasta con Ladrillos o Cubos.", how: "Capas curvas superpuestas con una línea de sombra paralela. Como dunas de arena al viento." },
 };
 
@@ -122,20 +123,28 @@ function pathCenter(p) {
 function reveal(layers, box, frac) {
   if (frac >= 1) return layers;
   if (layers.length > 3) return layers.slice(0, Math.max(2, Math.round((layers.length / 2) * frac) * 2));
-  const S = (box.x1 - box.x0) + (box.y1 - box.y0);
-  return layers.map((l) => {
-    // Orden por el centro de cada trazo (no por su punto inicial: el círculo
-    // de Printemps empieza en su borde y salía antes que su espiral).
-    const all = l.d.split(/(?=M )/).filter((p) => p.trim());
-    let parts = all.filter((p) => {
-      const c = pathCenter(p);
-      return c && ((c.x - box.x0) + (c.y - box.y0)) / S <= frac;
-    });
-    // Trazos concéntricos (Nido): todos comparten centro y el paso salía vacío
-    // o ya terminado. Ahí se avanza trazo a trazo.
-    if (!parts.length || parts.length === all.length) parts = all.slice(0, Math.max(1, Math.round(all.length * frac)));
-    return { ...l, d: parts.join(" ") };
-  }).filter((l) => l.d);
+  // Avance en diagonal por el centro de cada trazo (no por su punto inicial: el
+  // círculo de Printemps empieza en su borde y salía antes que su espiral). El
+  // corte es por cantidad de trazos visibles, no por posición: con un umbral
+  // fijo el «Paso 1» de Flechas o Lianas salía casi vacío.
+  const split = layers.map((l) => l.d.split(/(?=M )/).filter((p) => p.trim()).map((p, i) => {
+    const c = pathCenter(p) || { x: box.x0, y: box.y0 };
+    const seen = c.x >= box.x0 && c.x <= box.x1 && c.y >= box.y0 && c.y <= box.y1;
+    return { p, seen, k: c.x - box.x0 + (c.y - box.y0) + i * 1e-6 };
+  }));
+  const keys = split.flat().filter((q) => q.seen).map((q) => q.k).sort((p, q) => p - q);
+  const cut = keys.length ? keys[Math.max(0, Math.min(keys.length - 1, Math.ceil(keys.length * frac) - 1))] : Infinity;
+  return layers.map((l, j) => ({ ...l, d: split[j].filter((q) => q.k <= cut).map((q) => q.p).join(" ") })).filter((l) => l.d);
+}
+
+// Trazos visibles en el paso 1 y en el tangle terminado (para las pruebas).
+export function revealCount(id, box = { x0: 0, y0: 0, x1: 24, y1: 24 }, gap = 1.9) {
+  const full = layersIn(id, box, gap);
+  const seen = (ls) => ls.reduce((n, l) => n + l.d.split(/(?=M )/).filter((p) => {
+    const c = p.trim() && pathCenter(p);
+    return c && c.x >= box.x0 && c.x <= box.x1 && c.y >= box.y0 && c.y <= box.y1;
+  }).length, 0);
+  return [seen(reveal(full, box, 0.3)), seen(full)];
 }
 
 const layerEls = (layers, sw) => layers.map((l) => (l.stroke === false
@@ -171,6 +180,7 @@ export function guideIntroPage(ids, geo, opts = {}) {
 
 function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard", texts = {} }, k) {
   const custom = resolveTexts(texts);
+  if (custom.kids) return kidsIntroLayout({ w, h, m }, custom, k, lineThicknessProfile);
   const list = byComplexity(ids).filter((id) => byId.has(id));
   const off = list.filter((id) => TANGLE_INFO[id].official).map((id) => TANGLE_INFO[id].name);
   const out = [pageOpen(w, h)];
@@ -211,37 +221,59 @@ function introLayout(ids, { w, h, m }, { lineThicknessProfile = "standard", text
   return { svg: out.join(""), bottom: y - 6 * k };
 }
 
+// La misma página para niños: saludo, consejos cortos y niveles, con letra grande.
+function kidsIntroLayout({ w, h, m }, custom, k, profile) {
+  const out = [pageOpen(w, h)], textW = w - 2 * m;
+  let y = m + 11;
+  const flow = (t, size, indent = 0) => { for (const ln of wrapText(t, textW - indent, size)) { out.push(`<text x="${fmt(m + indent)}" y="${fmt(y)}" ${FONT} font-size="${fmt(size)}">${esc(ln)}</text>`); y += size * 1.5; } };
+  const title = (t, size) => { out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="${fmt(size)}" font-weight="bold">${esc(t)}</text>`); y += size * 1.7; };
+  title("¡Vamos a pintar!", 10 * k);
+  custom.intro.split(/\n+/).forEach((p) => { flow(p, 6 * k); y += 2 * k; });
+  y += 9 * k;
+  title("Consejos", 8 * k);
+  custom.tips.split(/\n+/).map((t) => t.trim()).filter(Boolean).forEach((t, i) => {
+    out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="${fmt(6 * k)}" font-weight="bold">${i + 1}.</text>`);
+    flow(t, 6 * k, 10 * k); y += 3 * k;
+  });
+  y += 9 * k;
+  title("Los niveles", 8 * k);
+  KIDS_LEVELS.forEach((t, lv) => { if (!lv) return; out.push(levelDots(m + 2, y - 2 * k, lv, 2, profile)); flow(t, 6 * k, 19); y += 2 * k; });
+  out.push("</svg>");
+  return { svg: out.join(""), bottom: y - 9 * k };
+}
+
 // Páginas de la guía: 3 tangles por página; cada uno con su explicación,
 // tres pasos, el tangle terminado y un recuadro vacío para practicar.
 export function tangleGuidePages(ids, { w, h, m }, { lineThicknessProfile = "standard", texts = {} } = {}) {
   // Complejidad creciente: primero los básicos, al final los avanzados.
+  const kids = !!texts.kids;
   const list = byComplexity(ids).filter((id) => byId.has(id));
   const per = 3, pages = [];
   for (let p = 0; p * per < list.length; p++) {
     const chunk = list.slice(p * per, p * per + per);
     const out = [pageOpen(w, h)];
-    out.push(`<text x="${fmt(m)}" y="${fmt(m + 8)}" ${FONT} font-size="8" font-weight="bold">Guía de tangles${list.length > per ? ` (${p + 1}/${Math.ceil(list.length / per)})` : ""}</text>`);
+    out.push(`<text x="${fmt(m)}" y="${fmt(m + 8)}" ${FONT} font-size="8" font-weight="bold">${kids ? "Aprende a dibujar" : "Guía de tangles"}${list.length > per ? ` (${p + 1}/${Math.ceil(list.length / per)})` : ""}</text>`);
     const lvls = [...new Set(chunk.map((id) => TANGLE_INFO[id].level))].map((l) => LEVEL_NAMES[l].toLowerCase());
-    const sub = fitText(`${p === 0 ? "De lo más simple a lo más complejo. " : ""}Nivel ${lvls.join(" y ")}: sigue los pasos y practica en el recuadro punteado.`, w - 2 * m, 3.6, 2);
+    const sub = fitText(kids ? "Mira los pasos. Luego dibuja en el cuadro vacío." : `${p === 0 ? "De lo más simple a lo más complejo. " : ""}Nivel ${lvls.join(" y ")}: sigue los pasos y practica en el recuadro punteado.`, w - 2 * m, kids ? 4.2 : 3.6, 2);
     sub.lines.forEach((ln, i) => out.push(`<text x="${fmt(m)}" y="${fmt(m + 15 + i * 4.4)}" ${FONT} font-size="${sub.size}">${esc(ln)}</text>`));
     const head = 24 + (sub.lines.length - 1) * 4.4;
     const rowH = (h - 2 * m - head) / per;
     const gapX = 3.5;
     const sq = Math.min(rowH - 31, (w - 2 * m - 4 * gapX) / 5);
     chunk.forEach((id, k) => {
-      const info = TANGLE_INFO[id];
+      const info = kids ? { ...TANGLE_INFO[id], name: kidsName(id, TANGLE_INFO[id].name), how: KIDS_TANGLES[id]?.[1] || TANGLE_INFO[id].how, official: false } : TANGLE_INFO[id];
       const y0 = m + head + k * rowH;
       out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 5)}" ${FONT} font-size="5.2" font-weight="bold">${esc(info.name)}</text>`);
       if (info.official) out.push(officialMark(m + textWidthMm(info.name, 5.2) + 3.2, y0 + 3, 1.7, lineThicknessProfile));
       // Nivel a la derecha del renglón del nombre.
       out.push(levelDots(w - m - 30, y0 + 3.4, info.level, 1.3, lineThicknessProfile));
-      out.push(`<text x="${fmt(w - m)}" y="${fmt(y0 + 4.6)}" ${FONT} font-size="3.4" text-anchor="end">${LEVEL_NAMES[info.level]}</text>`);
-      const how = fitText(info.how, w - 2 * m, 3.5, 2);
+      out.push(`<text x="${fmt(w - m)}" y="${fmt(y0 + 4.6)}" ${FONT} font-size="3.4" text-anchor="end">${(kids ? KIDS_LEVELS : LEVEL_NAMES)[info.level]}</text>`);
+      const how = fitText(info.how, w - 2 * m, kids ? 4.6 : 3.5, 2);
       how.lines.forEach((ln, i) => {
-        out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 10.5 + i * 4.4)}" ${FONT} font-size="${how.size}">${esc(ln)}</text>`);
+        out.push(`<text x="${fmt(m)}" y="${fmt(y0 + (kids ? 12.5 : 10.5) + i * (kids ? 6 : 4.4))}" ${FONT} font-size="${how.size}">${esc(ln)}</text>`);
       });
       // Con qué combinarlo (contraste recto/curvo, denso/abierto).
-      const combo = fitText(`Combina: ${info.combo}`, w - 2 * m, 3.3, 2);
+      const combo = kids ? { lines: [], size: 3.3 } : fitText(`Combina: ${info.combo}`, w - 2 * m, 3.3, 2);
       combo.lines.forEach((ln, i) => {
         out.push(`<text x="${fmt(m)}" y="${fmt(y0 + 19.6 + i * 3.8)}" ${FONT} font-size="${combo.size}" font-style="italic">${esc(ln)}</text>`);
       });
@@ -258,14 +290,14 @@ export function tangleGuidePages(ids, { w, h, m }, { lineThicknessProfile = "sta
         out.push(`<clipPath id="${cid}"><rect x="0" y="0" width="${fmt(sq)}" height="${fmt(sq)}"/></clipPath>`);
         out.push(`<g transform="translate(${fmt(x)} ${fmt(top)})"><g clip-path="url(#${cid})">${layerEls(layers, layerSw)}</g>`
           + `<rect x="0" y="0" width="${fmt(sq)}" height="${fmt(sq)}" fill="none" stroke="#000" stroke-width="${boxSw}"${i === 4 ? ' stroke-dasharray="1.6 1.2"' : ""}/></g>`);
-        const cap = i < 3 ? `Paso ${label}` : i === 3 ? "Terminado" : "Tu práctica";
+        const cap = i < 3 ? `Paso ${label}` : i === 3 ? (kids ? "¡Listo!" : "Terminado") : kids ? "¡Ahora tú!" : "Tu práctica";
         out.push(`<text x="${fmt(x + sq / 2)}" y="${fmt(top + sq + 4.2)}" ${FONT} font-size="3.2" text-anchor="middle">${cap}</text>`);
       });
     });
     out.push("</svg>");
     pages.push(out.join(""));
   }
-  const combo = combineGuidePage(list, { w, h, m }, { lineThicknessProfile });
+  const combo = combineGuidePage(list, { w, h, m }, { lineThicknessProfile, texts });
   if (combo) pages.push(combo);
   return [guideIntroPage(list, { w, h, m }, { lineThicknessProfile, texts }), ...pages];
 }
@@ -273,15 +305,16 @@ export function tangleGuidePages(ids, { w, h, m }, { lineThicknessProfile = "sta
 // Nivel 4 · Combina: un cuadro dividido por strings en 2, 3 y 4 secciones,
 // cada sección con un tangle (cada vez de un nivel más alto), y al lado el
 // mismo cuadro con los strings y las secciones vacías para practicar.
-export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "standard" } = {}) {
+export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "standard", texts = {} } = {}) {
+  const kids = !!texts.kids;
   const list = byComplexity(ids).filter((id) => byId.has(id));
   if (list.length < 4) return null;
   const out = [pageOpen(w, h)];
-  const heading = fitText("Guía de tangles · Combina", w - 2 * m - 30, 8, 1);
+  const heading = fitText(kids ? "Mezcla dibujitos" : "Guía de tangles · Combina", w - 2 * m - 30, 8, 1);
   out.push(`<text x="${fmt(m)}" y="${fmt(m + 8)}" ${FONT} font-size="${heading.size}" font-weight="bold">${esc(heading.lines[0])}</text>`);
   out.push(levelDots(w - m - 23, m + 6.5, 3, 1.3, lineThicknessProfile));
-  out.push(`<text x="${fmt(w - m)}" y="${fmt(m + 7.7)}" ${FONT} font-size="3.4" text-anchor="end">Nivel 4</text>`);
-  const sub = fitText("Un string divide el cuadro; cada sección lleva un tangle distinto. A la derecha, el mismo string para ti.", w - 2 * m, 3.6, 2);
+  out.push(`<text x="${fmt(w - m)}" y="${fmt(m + 7.7)}" ${FONT} font-size="3.4" text-anchor="end">${kids ? "¡Reto!" : "Nivel 4"}</text>`);
+  const sub = fitText(kids ? "Cada parte tiene un dibujito distinto. ¡Llena tú el otro cuadro!" : "Un string divide el cuadro; cada sección lleva un tangle distinto. A la derecha, el mismo string para ti.", w - 2 * m, kids ? 4.2 : 3.6, 2);
   sub.lines.forEach((ln, i) => out.push(`<text x="${fmt(m)}" y="${fmt(m + 15 + i * 4.4)}" ${FONT} font-size="${sub.size}">${esc(ln)}</text>`));
   const head = 22 + (sub.lines.length - 1) * 4.4, rows = 3, rowH = (h - 2 * m - head) / rows;
   const sq = Math.min(rowH - 12, (w - 2 * m - 12) / 2);
@@ -299,7 +332,7 @@ export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "sta
   for (let k = 0; k < rows; k++) {
     const n = k + 2, y = m + head + k * rowH + 6;
     const tangles = pickRow(k, n);
-    const label = fitText(`${n} secciones · ${tangles.map((id) => TANGLE_INFO[id].name).join(" + ")}`, w - 2 * m, 4, 1);
+    const label = fitText(`${n} ${kids ? "partes" : "secciones"} · ${tangles.map((id) => (kids ? kidsName(id, TANGLE_INFO[id].name) : TANGLE_INFO[id].name)).join(" + ")}`, w - 2 * m, 4, 1);
     out.push(`<text x="${fmt(m)}" y="${fmt(y - 1.5)}" ${FONT} font-size="${label.size}" font-weight="bold">${esc(label.lines[0])}</text>`);
     // Strings: n-1 curvas suaves de arriba abajo; sección j entre la curva j-1 y j.
     const xs = Array.from({ length: n - 1 }, (_, j) => sq * (j + 1) / n);
@@ -329,7 +362,7 @@ export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "sta
       const stringSw = scaleStrokeForProfile(0.6, lineThicknessProfile);
       out.push(`<g transform="translate(${fmt(x)} ${fmt(y)})"><g clip-path="url(#${clipSq})">${inner}<path d="${strings}" fill="none" stroke="#000" stroke-width="${stringSw}" stroke-linecap="round"/></g>`
         + `<rect width="${fmt(sq)}" height="${fmt(sq)}" fill="none" stroke="#000" stroke-width="${stringSw}"${side ? ' stroke-dasharray="1.6 1.2"' : ""}/></g>`);
-      out.push(`<text x="${fmt(x + sq / 2)}" y="${fmt(y + sq + 4.2)}" ${FONT} font-size="3.2" text-anchor="middle">${side ? "Tu práctica" : "Ejemplo"}</text>`);
+      out.push(`<text x="${fmt(x + sq / 2)}" y="${fmt(y + sq + 4.2)}" ${FONT} font-size="3.2" text-anchor="middle">${kids ? (side ? "¡Ahora tú!" : "Mira") : side ? "Tu práctica" : "Ejemplo"}</text>`);
     });
   }
   out.push("</svg>");
@@ -341,10 +374,11 @@ export function combineGuidePage(ids, { w, h, m }, { lineThicknessProfile = "sta
 export function tanglePassportPage(ids, { w, h, m }, { lineThicknessProfile = "standard", texts = {} } = {}) {
   const list = byComplexity(ids).filter((id) => byId.has(id));
   if (!list.length) return null;
+  const kids = !!texts.kids;
   const out = [pageOpen(w, h)];
-  const heading = fitText("Mi pasaporte de tangles", w - 2 * m, 8, 1);
+  const heading = fitText(kids ? "Mis dibujitos" : "Mi pasaporte de tangles", w - 2 * m, 8, 1);
   out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 9)}" ${FONT} font-size="${heading.size}" font-weight="bold" text-anchor="middle">${esc(heading.lines[0])}</text>`);
-  const sub = fitText(resolveTexts(texts).passportNote, w - 2 * m, 3.6, 2);
+  const sub = fitText(resolveTexts(texts).passportNote, w - 2 * m, kids ? 4.2 : 3.6, 2);
   sub.lines.forEach((ln, i) => out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 16 + i * 4.4)}" ${FONT} font-size="${sub.size}" text-anchor="middle">${esc(ln)}</text>`));
   const top = m + 22 + (sub.lines.length - 1) * 4.4;
   const maxCols = Math.max(1, Math.floor((w - 2 * m) / 42));
@@ -359,7 +393,8 @@ export function tanglePassportPage(ids, { w, h, m }, { lineThicknessProfile = "s
   const textX = 3 * dotR + 2 * r + 2.5, textW = colW - textX - 1.5;
   // Etiquetas cortas si las largas no caben en la columna.
   const labelW = (t) => box + 1 + textWidthMm(t, labelSize);
-  const labels = ["Lo coloreé", "Lo dibujé"].reduce((a, t) => a + labelW(t), 2) <= textW ? ["Lo coloreé", "Lo dibujé"] : ["Color", "Dibujo"];
+  const long = [kids ? "Lo pinté" : "Lo coloreé", "Lo dibujé"];
+  const labels = long.reduce((a, t) => a + labelW(t), 2) <= textW ? long : ["Color", "Dibujo"];
   // La letra se reduce hasta que las dos casillas quepan en su columna.
   while (labelSize > 2.2 && labels.reduce((n, t) => n + labelW(t), 2) > textW) labelSize -= 0.1;
   const nameSize = Math.min(4.6, rowH * 0.32);
@@ -379,7 +414,7 @@ export function tanglePassportPage(ids, { w, h, m }, { lineThicknessProfile = "s
     out.push(`<clipPath id="${cid}"><circle cx="0" cy="0" r="${fmt(r)}"/></clipPath>`);
     out.push(`<g transform="translate(${fmt(x + 3 * dotR + r)} ${fmt(cy)})"><g clip-path="url(#${cid})">${layerEls(layersIn(id, { x0: -r, y0: -r, x1: r, y1: r }, Math.max(1.2, r / 9), lineThicknessProfile), sampleSw)}</g><circle r="${fmt(r)}" fill="none" stroke="#000" stroke-width="${circleSw}"/></g>`);
     const tx = x + textX;
-    const name = fitText(TANGLE_INFO[id].name, textW, nameSize, 1);
+    const name = fitText(kids ? kidsName(id, TANGLE_INFO[id].name) : TANGLE_INFO[id].name, textW, nameSize, 1);
     out.push(`<text x="${fmt(tx)}" y="${fmt(cy - rowH * 0.08)}" ${FONT} font-size="${name.size}" font-weight="bold">${esc(name.lines[0])}</text>`);
     let bx = tx;
     labels.forEach((lab) => {

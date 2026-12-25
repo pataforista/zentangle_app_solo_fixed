@@ -13,8 +13,9 @@ app.js ──► zentangle.generator.js ──► figure.js (generateZenFigure) 
 ```
 
 1. **Elección** (`zentangle.generator.js`): el estilo trae un repertorio
-   (`figures`: adultas, dinos, biología, críptidos, infantil; `origamiMix` y
-   `origamiEvery` mezclan páginas origami: dinosaurios 1 de 5; críptidos, sin origami). En un libro,
+   (`figures`: adultas, dinos, biología, críptidos, infantil, gatos, océano, aves,
+   Navidad, tarot; `origamiMix` y `origamiEvery` pueden mezclar páginas origami, hoy sin uso).
+   El tarot va en orden 0–XXI, sin espejo, y su `card` pinta las cartelas de número y nombre. En un libro,
    `figureForPage` recorre todo el repertorio antes de repetir; la repetida
    va en espejo, con otra **paleta de 8 tangles** (`figurePalette`, rebarajada
    cada 3 páginas), **otro encuadre y otro fondo** (`figureCycle`). Entre
@@ -108,3 +109,10 @@ girar, escalar), comandos `M/L/Q/C/Z`.
 distintas, repeticiones, encuadres, fondos, paletas y parecido visual entre
 páginas). `npm run sheet -- kids 28` dibuja una hoja de contactos del libro
 en `_samples/book_kids.png` para revisarlo de un vistazo.
+
+## Textos infantiles
+
+Con el estilo `zen_figure_kids`, `js/ui/review.js` pasa `texts.kids = true` y las
+páginas de texto usan `js/core/kidsTexts.js`: frases cortas, nombres sencillos de
+los patrones y pies como «Nivel 2 · ¡Busca 3 dibujos escondidos!». Un campo que la
+persona haya cambiado se respeta. La página de derechos no cambia.

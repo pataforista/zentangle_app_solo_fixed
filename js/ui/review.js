@@ -38,7 +38,7 @@ import {
   readBookTexts,
 } from "./state.js";
 import { openViewer, closeViewer } from "./viewer.js";
-import { setMode } from "./mode.js";
+import { openTab } from "./stepNav.js";
 import { tileTools, makeDraggable, addTile, openChooser, undoEdit } from "./pageEditor.js";
 import { createBook, downloadListing, downloadCover, downloadOpenBook, exportMockupsZip } from "./bookExport.js";
 import { showcaseScore, showcaseOrder } from "../core/showcase.js";
@@ -72,8 +72,10 @@ import {
 import { getQualityLimitsForProfile } from "../core/thicknessProfiles.js";
 import { figureNameEs } from "../core/figureNames.js";
 import { pageFingerprint, maxSimilarity, NEAR_DUP } from "../core/pageSimilarity.js";
-import { generateFrontMatter } from "../generators/frontMatter.js";
+import { generateFrontMatter, wrapText } from "../generators/frontMatter.js";
 import { TEXT_FIELDS } from "../core/bookTexts.js";
+import { kidsFooter } from "../core/kidsTexts.js";
+import { STYLE_THEME } from "../core/bookRecipes.js";
 import {
   saveCurrentBook,
   loadCurrentBook,
@@ -133,6 +135,8 @@ export function updateBookSummary() {
   const tone = (t, k) => (k === 0 ? "main" : /^✓/.test(t) ? "ok" : t === w || /^⚠/.test(t) ? "warn" : "");
   ui.bookSummary.className = "hint summary-box";
   ui.bookSummary.innerHTML = parts.map((t, k) => `<span class="${tone(t, k)}">${t}</span>`).join("");
+  const line = $("bookLine"), style = (ui.zPreset.selectedOptions[0]?.textContent || "").replace(/\s*(\(| — ).*$/, "").trim();
+  if (line) line.innerHTML = `<b>${escapeHtml(style)}</b> · ${n} ${n === 1 ? "diseño" : "diseños"} · ${flags.guide ? "≈ " : ""}${total} páginas`;
   updateBookButton();
 }
 
@@ -220,6 +224,9 @@ const difficultyOf = (review, page, i) => (review.flags?.progressive ? page.leve
 
 // El plan con que se dibujan las páginas (planN y units) no cambia al quitar o
 // añadir; el orden del PDF sale de las páginas que hay de verdad.
+// Libro infantil: sus páginas de texto y sus pies usan frases más sencillas.
+const isKidsBook = (g) => STYLE_THEME[g.zPresetKey] === "kids";
+const textsFor = (g) => ({ ...readBookTexts(), kids: isKidsBook(g) });
 const pageUnits = (review) => review.pages.map((p) => ({ kind: p.kind }));
 
 export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb = true, quality = true, pick, level } = {}) {
@@ -229,7 +236,7 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
   const kind = plan?.units?.[pageIndex]?.kind || "single";
   const difficulty = plan?.flags?.progressive ? level ?? difficultyAt(pageIndex, plan.planN ?? plan.n) : null;
   const lv = difficulty === null ? null : levelInfo(difficulty);
-  const footer = lv ? footerSvg(geo, { text: `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
+  const footer = lv ? footerSvg(geo, { text: isKidsBook(g) ? kidsFooter(lv.level, 0) : `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
   if (kind === "spread") {
     const nth = plan.units.slice(0, pageIndex).filter((u) => u.kind === "spread").length;
     const figureName = pick?.figure || spreadFigureFor(g.opts.figures || ZENTANGLE_PRESETS[g.zPresetKey]?.figures, SPREAD_FIGURES, bookSeed, nth);
@@ -249,7 +256,9 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
   const bare = renderSvgToString(d);
   const nHidden = (bare.match(/data-hidden="/g) || []).length;
   const seek = nHidden ? `busca ${nHidden} figura${nHidden > 1 ? "s" : ""} escondida${nHidden > 1 ? "s" : ""}` : "";
-  const pageFooter = lv
+  const pageFooter = isKidsBook(g)
+    ? (lv || nHidden ? footerSvg(geo, { text: kidsFooter(lv?.level, nHidden), level: lv?.level || 0, lineThicknessProfile: g.opts.lineThicknessProfile }) : "")
+    : lv
     ? footerSvg(geo, { text: `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min${seek ? ` · ${seek}` : ""}`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile })
     : seek ? footerSvg(geo, { text: `${seek[0].toUpperCase()}${seek.slice(1)}`, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
   const svg = appendToSvg(bare, pageFooter);
@@ -272,7 +281,7 @@ export async function buildBookExtras(review) {
 
   const title = ui.bookTitle?.value?.trim() || "Libro para colorear";
   const author = ui.bookAuthor?.value?.trim() || "";
-  const texts = readBookTexts();
+  const texts = textsFor(g);
   out.frontMatter = generateFrontMatter(geo, { title, author, texts, lineThicknessProfile: g.opts.lineThicknessProfile });
 
   if (flags.guide) {
@@ -292,7 +301,7 @@ export async function buildBookExtras(review) {
     const seed = pageSeed(baseSeed, 1000 + k, 0);
     const d = createSvgDoc({ wMm: g.paper.w, hMm: g.paper.h, meta: { seed, generator: "patrones" } });
     await generateZentangle(d, { seed, presetName: "zen_figure", overrides: { ...ZENTANGLE_PRESETS.zen_figure, seed, emptySections: true, figureName: freshFigs.length ? freshFigs[k % freshFigs.length] : figureForPage(baseSeed ^ 0x7777, k, turnSet) }, areaMm: g.inner });
-    const text = flags.guide ? "Tu turno: dibuja en cada sección un tangle de la guía" : "Tu turno: dibuja tus propios tangles en cada sección";
+    const text = isKidsBook(g) ? "¡Tu turno! Dibuja lo que quieras en cada parte." : flags.guide ? "Tu turno: dibuja en cada sección un tangle de la guía" : "Tu turno: dibuja tus propios tangles en cada sección";
     out.turn.push(appendToSvg(renderSvgToString(d), footerSvg(geo, { text, lineThicknessProfile: g.opts.lineThicknessProfile })));
   }
   return out;
@@ -304,49 +313,42 @@ export const hiddenIn = (svg) => [...String(svg || "").matchAll(/data-hidden="([
 // pageNo(i): número de página impreso del diseño i (por defecto, i + 1).
 // Se usa la lista guardada en la página: en libros grandes el SVG se libera.
 export function collectHiddenSolutions(review, geo, pageNo = (i) => i + 1) {
-  const solutions = [];
-  review.pages.forEach((page, pageIndex) => {
+  const rows = [];
+  review.pages.forEach((page, i) => {
     const hidden = page.hidden || hiddenIn(page.svg);
-    hidden.forEach((id) => {
-      solutions.push({
-        pageIndex,
-        pageNumber: pageNo(pageIndex) || pageIndex + 1,
-        figureName: figureNameEs(id),
-        mainFigure: page.figure ? figureNameEs(page.figure) : null,
-      });
-    });
+    if (hidden.length) rows.push({ pageNumber: pageNo(i) || i + 1, mainFigure: page.figure ? figureNameEs(page.figure) : null, names: hidden.map(figureNameEs) });
   });
-  if (solutions.length === 0) return null;
-  return generateSolutionsPage(solutions, geo);
+  return solutionPages(rows, geo, { kids: !!review.g && isKidsBook(review.g) });
 }
 
-export function generateSolutionsPage(solutions, geo) {
+// Páginas de soluciones: una entrada por página del libro («Página 31 (pez koi):
+// hoja, luna ×2»), en dos columnas y en tantas hojas como hagan falta. Antes se
+// cortaba en ~37 líneas aunque el texto prometía «todas las figuras».
+export function solutionPages(rows, geo, { kids = false } = {}) {
+  if (!rows.length) return [];
   const { w, h, m } = geo;
   const FONT = `font-family="Helvetica, Arial, sans-serif"`;
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>`];
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 10)}" ${FONT} font-size="8" font-weight="bold" text-anchor="middle">Soluciones: figuras escondidas</text>`);
-  out.push(`<text x="${fmt(w / 2)}" y="${fmt(m + 18)}" ${FONT} font-size="3.5" text-anchor="middle">Aquí están todas las figuras que se esconden en el libro</text>`);
-
-  const startY = m + 30;
-  const lineHeight = 6;
-  const maxSolutions = Math.floor((h - startY - m) / lineHeight);
-
-  solutions.slice(0, maxSolutions).forEach((sol, i) => {
-    const y = startY + i * lineHeight;
-    const pageNum = sol.pageNumber ?? sol.pageIndex + 1;
-    const where = sol.mainFigure ? ` (${esc(sol.mainFigure)})` : "";
-    out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="4">Página ${pageNum}${where}: <tspan font-weight="bold">${esc(sol.figureName)}</tspan></text>`);
+  const size = kids ? 4.2 : 3.4, lh = kids ? 5.6 : 4.6, gutter = 7, colW = (w - 2 * m - gutter) / 2, top = m + 28, bottom = h - m - 2;
+  const entries = rows.map((r) => {
+    const count = new Map();
+    r.names.forEach((n) => count.set(n, (count.get(n) || 0) + 1));
+    const head = `Página ${r.pageNumber}${r.mainFigure ? ` (${r.mainFigure})` : ""}`;
+    return { head, lines: wrapText([...count].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(", "), colW - 3, size) };
   });
-
-  if (solutions.length > maxSolutions) {
-    const y = startY + maxSolutions * lineHeight;
-    out.push(`<text x="${fmt(m)}" y="${fmt(y)}" ${FONT} font-size="3.5" font-style="italic">...y ${solutions.length - maxSolutions} más</text>`);
+  const sheets = [[]];
+  let col = 0, y = top;
+  for (const e of entries) {
+    const need = (1 + e.lines.length) * lh + 1.6;
+    if (y + need > bottom) { y = top; if (++col > 1) { col = 0; sheets.push([]); } }
+    const x = m + col * (colW + gutter), out = sheets.at(-1);
+    out.push(`<text x="${fmt(x)}" y="${fmt(y)}" ${FONT} font-size="${size}">${esc(e.head)}:</text>`);
+    e.lines.forEach((l, k) => out.push(`<text x="${fmt(x + 3)}" y="${fmt(y + (k + 1) * lh)}" ${FONT} font-size="${size}" font-weight="bold">${esc(l)}</text>`));
+    y += need;
   }
-
-  out.push("</svg>");
-  return out.join("");
+  return sheets.map((body, k) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>` +
+    `<text x="${fmt(w / 2)}" y="${fmt(m + 10)}" ${FONT} font-size="${w < 170 ? 6.5 : 8}" font-weight="bold" text-anchor="middle">${kids ? "¡Aquí se escondían!" : "Soluciones: figuras escondidas"}${sheets.length > 1 ? ` (${k + 1}/${sheets.length})` : ""}</text>` +
+    `<text x="${fmt(w / 2)}" y="${fmt(m + 18)}" ${FONT} font-size="3.5" text-anchor="middle">${kids ? "¿Los encontraste todos?" : "Aquí están todas las figuras que se esconden en el libro"}</text>${body.join("")}</svg>`);
 }
 
 export const fmt = (n) => (Math.round(Number(n) * 100) / 100).toString();
@@ -355,7 +357,7 @@ export const extrasList = (ex) => [
   ...(ex.frontMatter || []).map((svg, i) => ({ svg, label: ["Portada", "Derechos", "Pertenece a", "Prueba de color"][i] || `Front matter ${i + 1}` })),
   ...ex.guide.map((svg, i) => ({ svg, label: `Guía ${i + 1}` })),
   ...(ex.passport ? [{ svg: ex.passport, label: "Pasaporte" }] : []),
-  ...(ex.hiddenSolutions ? [{ svg: ex.hiddenSolutions, label: "Soluciones" }] : []),
+  ...(ex.hiddenSolutions || []).map((svg, i) => ({ svg, label: i ? `Soluciones ${i + 1}` : "Soluciones" })),
   ...ex.turn.map((svg, i) => ({ svg, label: `Tu turno ${i + 1}` })),
 ];
 
@@ -366,7 +368,7 @@ export const bookSequence = (review, ex) =>
     passport: !!ex.passport,
     turnPages: ex.turn.length,
     frontMatterPages: (ex.frontMatter || []).length,
-    hiddenSolutions: !!ex.hiddenSolutions,
+    hiddenSolutions: (ex.hiddenSolutions || []).length,
   });
 
 export function freeBookReview() {
@@ -590,7 +592,7 @@ export function refreshBookTitle() {
   const review = appState.bookReview;
   if (!review || appState.bookJob) return;
   const geo = { w: review.g.paper.w, h: review.g.paper.h, m: review.g.marginMm };
-  const texts = readBookTexts();
+  const texts = textsFor(review.g);
   review.extras.frontMatter = generateFrontMatter(geo, { title: bookTitleText(), author: ui.bookAuthor?.value?.trim() || "", texts, lineThicknessProfile: review.g.opts.lineThicknessProfile });
   if (review.extras.guide.length) Object.assign(review.extras, guideAndPassport(review, geo, texts));
   extrasList(review.extras).forEach(({ svg }, k) => {
@@ -655,8 +657,8 @@ export function updateNextSteps() {
 }
 
 function openBilingualListing() {
-  // En modo rápido la sección está oculta, y en móvil la tapa la revisión.
-  setMode("custom");
+  // La ficha vive en «Vender», y en móvil la tapa la revisión.
+  openTab("stepListing");
   document.dispatchEvent(new CustomEvent("zt:preview"));
   const step = $("stepListing");
   if (step) {
@@ -760,7 +762,7 @@ export async function fixFlaggedPages() {
     }
     await saveCurrentBook(review); // sin esto, al recargar volvían las páginas sin arreglar
     const left = flaggedPages(review).length;
-    ui.status.textContent = (flagged.length === 1 && fixed ? "✓ La página marcada quedó arreglada" : `✓ ${fixed} de ${flagged.length} páginas arregladas`) + (left ? ` · ${left} siguen marcadas: ábrelas para ver las zonas en rojo y cámbialas con ↻ o pulsa «✓ Aceptar»` : "");
+    ui.status.textContent = (flagged.length === 1 && fixed ? "✓ La página marcada quedó arreglada" : `✓ ${fixed} de ${flagged.length} páginas arregladas`) + (left ? (left === 1 ? " · 1 sigue marcada: ábrela para ver las zonas en rojo y cámbiala con ↻ o pulsa «✓ Aceptar»" : ` · ${left} siguen marcadas: ábrelas para ver las zonas en rojo y cámbialas con ↻ o pulsa «✓ Aceptar»`) : "");
   } catch (err) {
     ui.status.textContent = `✗ No se pudieron arreglar las páginas: ${err.message}`;
     console.error("Error al arreglar páginas:", err);
@@ -967,8 +969,9 @@ export async function restoreBookFromRecipe(recipe) {
   const g = pageGeometry();
   const key = bookKey(g, plan);
   const planN = recipe.planDesigns || recipe.designs;
+  let engineNote = "";
   if (recipe.engineVersion && recipe.engineVersion !== ENGINE_VERSION) {
-    console.info(`Restaurando receta (motor ${recipe.engineVersion}, actual ${ENGINE_VERSION})`);
+    engineNote = ` · ⚠ Receta de otra versión del motor de dibujo (${recipe.engineVersion}; ahora ${ENGINE_VERSION}): las páginas pueden verse distintas del libro original`;
   }
   const baseSeed = recipe.baseSeed >>> 0;
 
@@ -1024,7 +1027,7 @@ export async function restoreBookFromRecipe(recipe) {
     showBookReview();
     await saveCurrentBook(review);
     const nFlag = flaggedPages(review).length;
-    ui.status.textContent = `✓ Receta cargada: ${review.n} diseños (${review.total} páginas) restaurados` + (nFlag ? ` · ${nFlag} marcada${nFlag > 1 ? "s" : ""} por calidad: arréglalas, cámbialas o acéptalas antes del PDF` : " · puedes descargar el PDF directamente");
+    ui.status.textContent = `✓ Receta cargada: ${review.n} diseños (${review.total} páginas) restaurados` + (nFlag ? ` · ${nFlag} marcada${nFlag > 1 ? "s" : ""} por calidad: arréglalas, cámbialas o acéptalas antes del PDF` : " · puedes descargar el PDF directamente") + engineNote;
   } catch (err) {
     review.pages.forEach((p) => URL.revokeObjectURL(p.url));
     prep.fail(err.message);

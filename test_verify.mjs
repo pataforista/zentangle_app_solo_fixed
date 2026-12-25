@@ -659,6 +659,23 @@ async function runTests() {
       assert.strictEqual((all.match(/Tu práctica/g) || []).length, ids.length + 3, "ERROR: falta un recuadro de práctica.");
       const pass = tanglePassportPage(ids, geo);
       for (const id of ids) assert.ok(pass.includes(TANGLE_INFO[id].name), `ERROR: el pasaporte no incluye ${id}.`);
+      // Libro infantil: frases cortas, sin palabras técnicas, y se respeta lo que escribió la persona.
+      {
+        const { KIDS_TANGLES, KIDS_TEXTS, kidsFooter } = await import("./js/core/kidsTexts.js");
+        const { resolveTexts, DEFAULT_TEXTS } = await import("./js/core/bookTexts.js");
+        const { colorTestPage, belongsToPage } = await import("./js/generators/frontMatter.js");
+        assert.deepStrictEqual(Object.keys(KIDS_TANGLES).sort(), Object.keys(TANGLE_INFO).sort(), "ERROR: falta la ficha infantil de algún patrón.");
+        const kt = { ...DEFAULT_TEXTS, kids: true };
+        for (const kgeo of [geo, { w: 152.4, h: 228.6, m: 12.7 }]) {
+          const words = [...tangleGuidePages(ids, kgeo, { texts: kt }), tanglePassportPage(ids, kgeo, { texts: kt }), colorTestPage(kgeo, { texts: kt }), belongsToPage(kgeo, { texts: kt })]
+            .flatMap((s) => { assert.ok(!/NaN|undefined/.test(s)); for (const q of s.matchAll(/<text[^>]* y="([\d.]+)"/g)) assert.ok(Number(q[1]) <= kgeo.h - 6.35, "ERROR: un texto infantil se sale de la hoja."); return [...s.matchAll(/<text[^>]*>([^<]*)</g)].map((q) => q[1]); }).join(" ");
+          assert.ok(!/tangle|string|sección|secciones|retícula|paralel|impresión|pasaporte|\bmm\b/i.test(words), "ERROR: texto infantil con palabras de adulto.");
+        }
+        for (const s of [...Object.values(KIDS_TANGLES).map((q) => q[1]), ...Object.values(KIDS_TEXTS)].flatMap((q) => q.split(/[.!:]\s*|\n/))) assert.ok(s.split(/\s+/).length <= 13, `ERROR: frase infantil larga: ${s}`);
+        assert.strictEqual(resolveTexts({ belongs: "De Ana", kids: true }).belongs, "De Ana");
+        assert.strictEqual(resolveTexts({}).belongs, DEFAULT_TEXTS.belongs);
+        assert.strictEqual(kidsFooter(2, 1), "Nivel 2 · ¡Busca un dibujo escondido!");
+      }
       // Los pasos crecen: cada paso tiene más trazo que el anterior.
       const g0 = guide[1];
       const groups = [...g0.matchAll(/<g clip-path="url\(#g_0_0_(\d)\)">(.*?)<\/g>/g)].map((m) => m[2].length);
@@ -723,7 +740,7 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "3.0.0", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.1.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
@@ -740,10 +757,12 @@ async function runTests() {
         assert.strictEqual(pl.style, r.style);
         assert.strictEqual(pl.total, ui.total, `ERROR: el lote cuenta distinto las páginas de ${r.id}.`);
       }
-      for (const t of ["cats", "christmas", "ocean", "birds"]) {
-        assert.strictEqual(recipeForTheme(t), null, `ERROR: el tema ${t} no tiene tipo de libro y no debe ir al lote.`);
-        assert.throws(() => batchBookPlan({ theme: t, designs: 20 }));
+      for (const t of ["cats", "christmas", "ocean", "birds", "tarot"]) {
+        assert.ok(recipeForTheme(t), `ERROR: el tema ${t} debe tener su tipo de libro.`);
+        assert.ok(batchBookPlan({ theme: t, designs: 20 }).total >= 24, `ERROR: el lote de ${t}.`);
       }
+      assert.strictEqual(recipeForTheme("no_existe"), null);
+      assert.throws(() => batchBookPlan({ theme: "no_existe", designs: 20 }));
       assert.ok(!validateBatchConfig({ count: 2, baseName: "x", designs: 4, totalPages: 12 }).valid, "ERROR: el lote debe rechazar libros de menos de 24 páginas.");
       assert.ok(validateBatchConfig({ count: 2, baseName: "x", designs: 30, totalPages: 70 }).valid);
       assert.match(recipeProblem({ app: "generador-libros-colorear", paper: { key: "LETTER" }, style: "zen_figure", baseSeed: 1 }), /faltan las páginas/);
@@ -1297,8 +1316,41 @@ async function runTests() {
       const spec = coverSpec({ pages: 120, trimWmm: 215.9, trimHmm: 279.4 });
       const cov = generateCoverSvg({ pages: 120, trimWmm: 215.9, trimHmm: 279.4, title: "Dinosaurios para colorear" });
       const spineX = 3.175 + 215.9 + spec.spineMm / 2;
-      const rot = cov.match(/rotate\(-90 ([\d.]+) /);
+      const rot = cov.match(/rotate\(90 ([\d.]+) /);
       assert.ok(rot && Math.abs(Number(rot[1]) - spineX) < 0.05, `ERROR: el texto del lomo no está centrado en el lomo (${rot?.[1]} vs ${spineX.toFixed(2)}).`);
+
+      // Lomo fino (80 páginas): la letra no sería legible con el margen de KDP.
+      const narrow = generateCoverSvg({ pages: 80, trimWmm: 215.9, trimHmm: 279.4, title: "Gatos Zentangle® para colorear" });
+      assert.ok(!/rotate\(90/.test(narrow), "ERROR: el lomo de 80 páginas no admite texto legible.");
+      assert.ok(!/®|  /.test(narrow.match(/>([^<]*Gatos[^<]*)</)[1]), "ERROR: quitar la marca deja «®» o espacios dobles.");
+
+      // Ficha: solo promete lo que el libro lleva.
+      {
+        const { kdpListing, THEME_LISTING, hiddenFiguresIn } = await import("./js/core/kdpListing.js");
+        const BL = await import("./js/generators/bookListing.js");
+        for (const theme of Object.keys(THEME_LISTING)) {
+          const o = { theme, designs: 30, pages: 70, paperLabel: "8.5×11 in", flags: { progressive: true }, hidden: "none" };
+          const es = JSON.stringify(kdpListing(o)), bi = JSON.stringify(BL.generateBilingualListing(o));
+          assert.ok(!/guía paso|step-by-step|escondidas|Hidden figures/i.test(es + bi), `ERROR: la ficha «${theme}» promete guía o figuras escondidas que no hay.`);
+          const { keywords } = BL.generateBilingualListing(o);
+          for (const l of ["es", "en"]) assert.strictEqual(new Set(keywords[l]).size, 7, `ERROR: ${theme}/${l} no tiene 7 palabras clave.`);
+        }
+        assert.ok(/guía paso a paso/.test(JSON.stringify(kdpListing({ designs: 30, pages: 70, paperLabel: "x", flags: { progressive: true, guide: true } }))));
+        assert.deepStrictEqual(["zen_figure", "zen_figure_glass", "best_sellers"].map((k) => hiddenFiguresIn(k, k.endsWith("glass") ? { figureStyle: "glass" } : {})), ["all", "none", "some"]);
+        // 6×9 paga tarifa de tamaño normal; carta, la de tamaño grande.
+        assert.strictEqual(BL.trimClass(152.4, 228.6), "regular");
+        assert.strictEqual(BL.trimClass(215.9, 279.4), "large");
+        assert.ok(BL.formatRoyaltyTable(120, "blackWhite", "amazon", "regular").includes("2.44"), "ERROR: 6×9 de 120 páginas cuesta 2.44 USD.");
+      }
+
+      // Guía: ningún «Paso 1» vacío.
+      {
+        const { revealCount, TANGLE_INFO } = await import("./js/generators/bookExtras.js");
+        for (const id of Object.keys(TANGLE_INFO)) {
+          const [a, b] = revealCount(id);
+          assert.ok(a >= (b < 6 ? 1 : 2) && a < b, `ERROR: el paso 1 de «${id}» muestra ${a} de ${b} trazos.`);
+        }
+      }
 
       // Todas las figuras tienen nombre en español para la página de soluciones.
       const missing = ids.filter((f) => !FIGURE_NAMES_ES[f] && !/test/.test(f)); // las de prueba las registran otras pruebas
@@ -1368,7 +1420,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "3.0.0", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.1.0", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");
@@ -1482,7 +1534,21 @@ async function runTests() {
         {
           const { RETIRED_FIGURES, FIGURE_SETS: SETS } = await import("./js/generators/figure.js");
           const { BOOK_RECIPES: RB } = await import("./js/core/bookRecipes.js");
-          assert.strictEqual(RETIRED_FIGURES.length, 11, "ERROR: deben ser 11 figuras retiradas.");
+          // Temas completos: repertorio suficiente, con nombre, y todo figura existente.
+          const { FIGURES: FG } = await import("./js/generators/figure.js");
+          const { FIGURE_NAMES_ES: NM } = await import("./js/core/figureNames.js");
+          for (const [k, min] of [["cryptids", 20], ["cats", 9], ["ocean", 10], ["birds", 10], ["christmas", 11], ["tarot", 22]]) {
+            assert.ok(SETS[k].length >= min && new Set(SETS[k]).size === SETS[k].length, `ERROR: repertorio ${k}: ${SETS[k].length}.`);
+            for (const f of SETS[k].filter((x) => !x.startsWith("imported"))) assert.ok(FG[f] && NM[f], `ERROR: ${f} (${k}) sin figura o sin nombre.`);
+          }
+          // Tarot: arcanos en orden, con número y nombre legibles (nunca en espejo).
+          for (const k of [0, 13, 21, 22, 30]) {
+            const d = { body: [], defs: [] };
+            await generateZentangle(d, { seed: 900 + k, presetName: "zen_figure_tarot", overrides: { seed: 900 + k, figurePage: k }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, pageIndex: k, bookSeed: 31 });
+            const svg = d.body.join(""), { roman, name } = FG[SETS.tarot[k % 22]].card;
+            assert.ok(svg.includes(`>${roman}</text>`) && svg.includes(`>${name}</text>`), `ERROR: la carta ${k} no lleva «${roman} ${name}».`);
+            assert.ok(!/scale\(-1 1\)/.test(svg.slice(0, 200)), `ERROR: la carta ${k} sale en espejo.`);
+          }
           for (const k of Object.keys(SETS)) for (const f of RETIRED_FIGURES) assert.ok(!SETS[k].includes(f), `ERROR: ${f} sigue en el repertorio ${k}.`);
           assert.ok(SETS.dino.includes("trex"), "ERROR: el T. rex debe estar en el libro de dinosaurios.");
           const bipeds = ["trex", "allosaurus", "velociraptor", "spinosaurus", "parasaurolophus", "pachycephalosaurus", "iguanodon"];

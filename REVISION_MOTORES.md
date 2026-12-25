@@ -954,6 +954,13 @@ libro hasta entonces.
 **Límites:** una semilla y un encuadre por figura; «se reconoce» es un juicio sobre
 miniaturas, sin prueba con personas.
 
+### Vuelta de las retiradas (motor 3.1, 25 dic 2026)
+
+Las 11 se redibujaron por puntos (`figureThemes.js`) y vuelven a los libros. Quedan fuera
+`thunderbird` y `seaserpent` (`RETIRED_FIGURES`). Con el resto de dibujos nuevos, R10 queda
+resuelto: críptidos 20 figuras, océano 10, aves 10, gatos 9, Navidad 11 y un tema nuevo,
+tarot, con 22. Cada uno tiene tipo de libro de un clic y ninguna figura sale más de 2 veces.
+
 ## Fuentes
 
 1. [KDP — Coste de impresión de tapa blanda](https://kdp.amazon.com/en_US/help/topic/G201834340)

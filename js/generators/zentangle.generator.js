@@ -5,7 +5,7 @@ import { generateSampler } from "./sampler.js";
 import { generateIconMandala, generateFacetSpiral } from "./ornaments.js";
 import { fillDeadSpace } from "./deadSpace.js";
 import { sweepCrumbs } from "./crumbs.js";
-import { generateZenFigure, generateZenScene, figureForPage, figurePalette, FIGURE_IDS, RETIRED_FIGURES } from "./figure.js";
+import { generateZenFigure, generateZenScene, figureForPage, figurePalette, isMirrorSafe, FIGURE_IDS, RETIRED_FIGURES } from "./figure.js";
 import { isRandomKey, resolveBookStyle } from "./randomStyle.js";
 import { hash } from "../core/prng.js";
 import { getThicknessProfile, scaleStrokeForProfile } from "../core/thicknessProfiles.js";
@@ -105,7 +105,7 @@ export async function generateZentangle(doc, {
     if (ownFigure) finalOpts.figureName = figureForPage(salted, n, ids);
     if (finalOpts.tanglePalette === undefined) finalOpts.tanglePalette = figurePalette(salted, nPal, finalOpts.excludeTangles);
     const cycle = Math.floor(n / ids.length);
-    mirror = cycle % 2 === 1;
+    mirror = cycle % 2 === 1 && isMirrorSafe(finalOpts.figureName);
     // Cada vuelta del repertorio cambia también encuadre y fondo (figure.js).
     if (ownFigure && finalOpts.figureCycle === undefined) {
       finalOpts.figureCycle = cycle;

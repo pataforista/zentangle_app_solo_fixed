@@ -16,7 +16,8 @@ const W = 215.9, H = 279.4, M = 9, PX = 260;
 const PICK = {
   adult: { figureName: "koi", seed: 21 }, mix: { style: "icon_mandala", seed: 5 }, glass: { figureName: "butterfly", seed: 4 },
   dino: { figureName: "trex", seed: 12 }, origami: { figureName: "stegosaurus", seed: 9 }, bio: { figureName: "brain", seed: 6 },
-  cryptids: { figureName: "kraken", seed: 3 }, flow: { seed: 8 }, kids: { figureName: "cat", seed: 7 },
+  cryptids: { figureName: "bigfoot", seed: 3 }, flow: { seed: 8 }, kids: { figureName: "cat", seed: 7 },
+  tarot: { figureName: "tarot19", seed: 4 }, cats: { figureName: "cupcat", seed: 5 }, ocean: { figureName: "turtle", seed: 6 }, birds: { figureName: "toucan", seed: 8 }, christmas: { figureName: "snowman", seed: 2 },
 };
 
 mkdirSync(OUT, { recursive: true });

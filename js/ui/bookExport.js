@@ -6,17 +6,17 @@ import { $, ui, appState, lockButtons, exclusive, pagesSettled, pageGeometry, bo
 import { buildBookPdf, downloadTextFile } from "../core/export.js";
 import { beginCollect, endCollect, collect, savePdf } from "../core/collector.js";
 import { SimpleZip } from "../core/zip.js";
-import { kdpListingText } from "../core/kdpListing.js";
+import { kdpListingText, hiddenFiguresIn } from "../core/kdpListing.js";
 import { downloadCoverPdf } from "../generators/cover.js";
 import { downloadOpenBookPdf } from "../generators/openBookView.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { RANDOM_COLOR_KEY, BESTSELLER_KEY, isColoringSafe } from "../generators/randomStyle.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
 import { THEME_LISTING } from "../core/kdpListing.js";
-import { generateFullListingText } from "../generators/bookListing.js";
+import { generateFullListingText, trimClass } from "../generators/bookListing.js";
 import { generateBookRecipe, batchBookPlan, downloadBatchZip, validateBatchConfig, calculateBatchStats } from "../core/batchGenerator.js";
 import { exportPageAsImage, getBestPagesForMockup, downloadImage, getCanvaInstructions, EXPORT_PRESETS, exportAplusPackageZip } from "../core/mockupExport.js";
-import { showBookReview, showKdpNext, buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
+import { hiddenIn, showBookReview, showKdpNext, buildBookExtras, bookSequence, regenBookPage, reviewIsFresh, updateNextSteps, updateBookButton, updateQualitySummary, downloadBookRecipe, flaggedPages } from "./review.js";
 
 // Con ajustes cambiados tras preparar el libro, la ficha y la portada saldrían
 // con otros datos que el PDF.
@@ -67,7 +67,7 @@ export async function createBook() {
       passport: async () => extras.passport,
       turn: async () => extras.turn[e.i],
       frontMatter: async () => extras.frontMatter[e.i],
-      hiddenSolutions: async () => extras.hiddenSolutions
+      hiddenSolutions: async () => extras.hiddenSolutions[e.i]
     })[e.type]();
     const doc = await buildBookPdf({
       widthMm: g.paper.w,
@@ -111,6 +111,16 @@ export async function createBook() {
   }
 }
 
+// Cuántas páginas esconden figuras: con el libro preparado se cuentan de verdad;
+// sin él, se deduce del estilo.
+function hiddenMode(g) {
+  if (reviewIsFresh()) {
+    const ps = appState.bookReview.pages, n = ps.filter((p) => (p.hidden || hiddenIn(p.svg)).length).length;
+    return n === 0 ? "none" : n === ps.length ? "all" : "some";
+  }
+  return hiddenFiguresIn(g.zPresetKey, ZENTANGLE_PRESETS[g.zPresetKey]);
+}
+
 // Texto de la ficha bilingüe con el libro tal como está configurado (o revisado).
 export function bilingualListingText() {
   const plan = bookPlan();
@@ -122,6 +132,8 @@ export function bilingualListingText() {
     pages: fresh ? appState.bookReview.total : plan.total,
     paperLabel: PAPER_LABELS[g.paperKey] || g.paperKey,
     flags: plan.flags,
+    hidden: hiddenMode(g),
+    trim: trimClass(g.paper.w, g.paper.h),
     blank: plan.blank,
     printType: $("listingPrintType")?.value || "blackWhite",
     channel: "amazon",
@@ -175,6 +187,7 @@ export function downloadListing() {
     turnPages: plan.turnPages,
     blank: plan.blank,
     theme: STYLE_THEME[g.zPresetKey] || null,
+    hidden: hiddenMode(g),
     content: /^zen_figure/.test(g.zPresetKey) ? "figures" : g.zPresetKey === BESTSELLER_KEY || isRandomKey(g.zPresetKey) ? "mixed" : "other",
     noBlack: g.zPresetKey === BESTSELLER_KEY || g.zPresetKey === RANDOM_COLOR_KEY || (!isRandomKey(g.zPresetKey) && isColoringSafe(ZENTANGLE_PRESETS[g.zPresetKey] || {})),
   });
@@ -257,7 +270,7 @@ export async function downloadOpenBook() {
       passport: async () => extras.passport,
       turn: async () => extras.turn[e.i],
       frontMatter: async () => extras.frontMatter[e.i],
-      hiddenSolutions: async () => extras.hiddenSolutions
+      hiddenSolutions: async () => extras.hiddenSolutions[e.i]
     })[e.type]();
 
     const filename = await downloadOpenBookPdf(sequence, geo, svgOf, title, {
@@ -297,6 +310,8 @@ export function bindSalesListeners() {
       pages: fresh ? appState.bookReview.total : plan.total,
       paperLabel: PAPER_LABELS[g.paperKey] || g.paperKey,
       flags: plan.flags,
+      hidden: hiddenMode(g),
+      trim: trimClass(g.paper.w, g.paper.h),
       blank: plan.blank,
       printType,
       channel: "amazon",
@@ -409,6 +424,7 @@ export function bindSalesListeners() {
           pages: plan.total,
           paperLabel: PAPER_LABELS[paperKey] || paperKey,
           flags: plan.flags,
+          trim: trimClass(PAPER_SIZES_MM[paperKey].w, PAPER_SIZES_MM[paperKey].h),
           blank,
           printType: bookData.printType,
           channel: bookData.channel,

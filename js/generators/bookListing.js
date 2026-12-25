@@ -4,7 +4,7 @@
 // Las palabras clave siguen las reglas de KDP: máximo 50 caracteres por casilla,
 // sin repetir palabras del título ni usar marcas registradas.
 
-import { BLOCKED_TERMS, ATTRIBUTION_ES, ATTRIBUTION_EN, THEME_LISTING } from "../core/kdpListing.js";
+import { BLOCKED_TERMS, ATTRIBUTION_ES, ATTRIBUTION_EN, THEME_LISTING, HIDDEN_TEXT } from "../core/kdpListing.js";
 
 // ===================== CONFIGURACIÓN DE KDP =====================
 // Límites de KDP para palabras clave
@@ -14,6 +14,9 @@ export const KDP_CATEGORY_COUNT = 3;
 
 // Costes y regalías de KDP: viven en js/core/kdpRates.js (con fuentes y fecha).
 import { printCostUsd, royaltyPerSaleUsd, minPriceForPositiveRoyalty, KDP_RATES_AS_OF, KDP_PRINT_COSTS } from "../core/kdpRates.js";
+
+// KDP cobra tarifa de «tamaño grande» si el libro pasa de 6.12" de ancho o 9" de alto.
+export const trimClass = (wMm, hMm) => (wMm > 6.12 * 25.4 + 0.05 || hMm > 9 * 25.4 + 0.05 ? "large" : "regular");
 
 // Precios sugeridos para libros para colorear (USD)
 export const SUGGESTED_PRICES = {
@@ -129,15 +132,19 @@ export const BILINGUAL_TITLES = {
   },
   birds: {
     es: [
-      "Aves para colorear: patrones de aves exóticas",
+      "Aves para colorear: colibríes, búhos y pavos reales",
       "Mundo de las aves: libro de patrones para colorear",
       "Pájaros con patrones: colibríes, búhos y más",
     ],
     en: [
-      "Birds Coloring Book: Exotic Bird Patterns",
+      "Birds Coloring Book: Hummingbirds, Owls and Peacocks",
       "Bird World: Pattern Coloring Book",
       "Patterned Birds: Hummingbirds, Owls and More",
     ],
+  },
+  tarot: {
+    es: ["Tarot para colorear: los 22 arcanos mayores", "Arcanos mayores con patrones para colorear"],
+    en: ["Tarot Coloring Book: The 22 Major Arcana", "Major Arcana: Patterned Tarot Designs to Color"],
   },
   christmas: {
     es: [
@@ -180,8 +187,8 @@ export const KEYWORD_SUGGESTIONS = {
     "vitrales colorear adultos",
     "libro colorear fácil relajante",
     "mosaicos colorear",
-    "piezas grandes letra grande",
-    "principiantes adultos",
+    "diseños de piezas grandes",
+    "fácil para principiantes",
     "relajarse antiestrés",
     "regalo adultos mayores",
   ],
@@ -241,21 +248,22 @@ export const KEYWORD_SUGGESTIONS = {
   ],
   birds: [
     "aves colorear adultos",
-    "pájaros exóticos patrones",
+    "pájaros con patrones",
     "colibríes búhos aves",
     "mundo aves colorear",
     "ornitología regalo",
-    "aves tropicales patrones",
-    "pajaros relajante",
+    "plumas y alas con patrones",
+    "pájaros relajantes",
   ],
+  tarot: ["tarot colorear adultos", "arcanos mayores dibujos", "libro esotérico colorear", "regalo amantes tarot", "sol luna estrellas patrones", "cartas místicas", "relajación espiritual"],
   christmas: [
     "navidad colorear adultos",
     "patrones navideños",
-    "arbol estrellas adornos",
+    "árbol estrella esferas",
     "libro festivo colorear",
     "regalo navideño",
     "navidad relajante",
-    "holiday patterns coloring",
+    "copos de nieve y velas",
   ],
 };
 
@@ -283,8 +291,8 @@ export const KEYWORD_SUGGESTIONS_EN = {
     "stained glass coloring adults",
     "easy relaxing coloring book",
     "mosaics to color",
-    "large pieces large print",
-    "beginners adults",
+    "large piece designs",
+    "easy for beginners",
     "relaxation stress relief",
     "gift seniors",
   ],
@@ -344,13 +352,14 @@ export const KEYWORD_SUGGESTIONS_EN = {
   ],
   birds: [
     "birds coloring adults",
-    "exotic birds patterns",
+    "songbirds patterns",
     "hummingbirds owls birds",
     "bird world coloring",
     "ornithology gift",
-    "tropical birds patterns",
+    "feathers and wings patterns",
     "birds relaxing",
   ],
+  tarot: ["tarot coloring adults", "major arcana drawings", "mystical coloring book", "gift tarot lovers", "sun moon stars patterns", "witchy coloring pages", "spiritual relaxation"],
   christmas: [
     "christmas coloring adults",
     "holiday patterns",
@@ -358,7 +367,7 @@ export const KEYWORD_SUGGESTIONS_EN = {
     "festive coloring book",
     "christmas gift",
     "holiday relaxation",
-    "christmas patterns coloring",
+    "snowflakes and candles",
   ],
 };
 
@@ -416,6 +425,11 @@ export const CATEGORY_SUGGESTIONS = {
     { code: "NAT043000", name: "Nature / Birds & Birdwatching" },
     { code: "JNF003000", name: "Juvenile Nonfiction / Animals / Birds" },
   ],
+  tarot: [
+    { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
+    { code: "OCC024000", name: "Body, Mind & Spirit / Divination / Tarot" },
+    { code: "SEL030000", name: "Self-Help / Stress Management" },
+  ],
   christmas: [
     { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
     { code: "HOL004000", name: "Holiday / Christmas & Advent" },
@@ -449,7 +463,7 @@ export function validateKeyword(keyword) {
  */
 export function filterKeywordsByTitle(keywords, title) {
   const titleWords = new Set(
-    title.toLowerCase().split(/\s+/).filter((w) => w.length > 3)
+    title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3)
   );
   return keywords
     .filter((kw) => {
@@ -473,10 +487,11 @@ export const KEYWORD_RESERVE = {
 
 // Rellena hasta 7 palabras clave sin repetir, sin palabras del título, de 50
 // caracteres como mucho y sin términos bloqueados.
-export function completeKeywords(keywords, title, lang = "es") {
+export function completeKeywords(keywords, title, lang = "es", blank = true) {
   const titleWords = new Set(title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3));
   const out = [...new Set(keywords)].filter((kw) => validateKeyword(kw).valid);
   for (const kw of KEYWORD_RESERVE[lang] || []) {
+    if (!blank && /una sola cara|single sided/.test(kw)) continue; // libro a doble cara
     if (out.length >= KDP_KEYWORD_COUNT) break;
     if (out.includes(kw) || kw.split(/\s+/).some((w) => titleWords.has(w))) continue;
     if (validateKeyword(kw).valid) out.push(kw);
@@ -506,15 +521,15 @@ export function generateBilingualListing(opts) {
 
   // Subtítulo
   const subtitleEs = flags.progressive
-    ? `${designs} diseños de fácil a difícil, con guía paso a paso`
+    ? `${designs} diseños de fácil a difícil, ${flags.guide ? "con guía paso a paso" : "con nivel y tiempo en cada página"}`
     : `${designs} diseños originales para relajarse y concentrarse`;
   const subtitleEn = flags.progressive
-    ? `${designs} designs from easy to difficult, with step-by-step guide`
+    ? `${designs} designs from easy to difficult, ${flags.guide ? "with step-by-step guide" : "with level and time on every page"}`
     : `${designs} original designs to relax and focus`;
 
   // Palabras clave (filtradas para no repetir palabras del título)
-  const keywordsEs = completeKeywords(filterKeywordsByTitle(KEYWORD_SUGGESTIONS[theme] || KEYWORD_SUGGESTIONS.adult, selectedTitleEs), selectedTitleEs, "es");
-  const keywordsEn = completeKeywords(filterKeywordsByTitle(KEYWORD_SUGGESTIONS_EN[theme] || KEYWORD_SUGGESTIONS_EN.adult, selectedTitleEn), selectedTitleEn, "en");
+  const keywordsEs = completeKeywords(filterKeywordsByTitle(KEYWORD_SUGGESTIONS[theme] || KEYWORD_SUGGESTIONS.adult, selectedTitleEs), selectedTitleEs, "es", blank);
+  const keywordsEn = completeKeywords(filterKeywordsByTitle(KEYWORD_SUGGESTIONS_EN[theme] || KEYWORD_SUGGESTIONS_EN.adult, selectedTitleEn), selectedTitleEn, "en", blank);
 
   // Categorías
   const categories = CATEGORY_SUGGESTIONS[theme] || CATEGORY_SUGGESTIONS.adult;
@@ -538,6 +553,7 @@ export function generateBilingualListing(opts) {
  */
 function generateDescription(opts, lang = "es") {
   const { theme = "adult", designs, pages, paperLabel, flags = {}, blank = true } = opts;
+  const hidden = opts.hidden || (["glass", "flow"].includes(theme) ? "none" : "all");
 
   const leads = {
     es: {
@@ -546,12 +562,13 @@ function generateDescription(opts, lang = "es") {
       glass: `${designs} diseños estilo vitral: cada figura y su fondo se dividen en piezas grandes y lisas, rápidas y relajantes de colorear.`,
       dino: `${designs} ilustraciones de criaturas prehistóricas: triceratops, estegosaurio, braquiosaurio, pterosaurio, plesiosaurio, amonite y más, cada una llena de patrones.`,
       bio: `${designs} ilustraciones de biología: neurona, cerebro, ADN, célula vegetal y animal, mitocondria, virus, bacteria, corazón, ojo y más, llenas de patrones para colorear.`,
-      cryptids: `${designs} ilustraciones de criaturas legendarias del folclore: Nessie, Mothman, kraken, alien gris, ovni, Wendigo, hombre rana y más.`,
-      kids: `${designs} animales tiernos para colorear: búho, gato, oso, conejo, pingüino, zorro, ballena, tortuga y más, con zonas amplias para colorear.`,
-      ocean: `${designs} criaturas marinas para colorear: tortuga, medusa, ballena, koi, caballito de mar, nautilus y más, llenas de patrones oceánicos.`,
-      cats: `${designs} gatos con patrones para colorear: diferentes poses y razas, cada una llena de patrones relajantes para colorear.`,
-      birds: `${designs} aves exóticas para colorear: colibrí, búho, pavo real, pingüino, pájaro cantor y plumas, llenas de patrones detallados.`,
-      christmas: `${designs} diseños navideños para colorear: árboles, copos de nieve y velas, con patrones festivos relajantes.`,
+      cryptids: `${designs} ilustraciones de criaturas legendarias del folclore: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa y más.`,
+      kids: `${designs} animales tiernos para colorear: búho, gato, oso, conejo, pingüino, zorro, ballena, tortuga y más. Dibujos grandes, líneas gruesas y textos cortos, fáciles de leer.`,
+      ocean: `${designs} criaturas marinas para colorear: tortuga, medusa, ballena, koi, pulpo, cangrejo, caballito de mar y más, llenas de patrones oceánicos.`,
+      cats: `${designs} gatos con patrones para colorear: elegantes y tiernos, llenos de patrones relajantes.`,
+      birds: `${designs} ilustraciones de aves para colorear: colibrí, pavo real, tucán, flamenco, loro, cisne, búho y más, llenas de patrones detallados.`,
+      tarot: `${designs} ilustraciones originales de los arcanos mayores del tarot, de El Loco a El Mundo, cada una con su marco, número y nombre en español.`,
+      christmas: `${designs} diseños navideños para colorear: pino, muñeco de nieve, reno, corona, campana, galleta de jengibre y más, con patrones relajantes.`,
     },
     en: {
       adult: `${designs} original illustrations for adults: koi, hummingbird, feather, nautilus, rose, butterfly, peacock and abstract compositions, filled with patterns of lines, curves and circles.`,
@@ -559,12 +576,13 @@ function generateDescription(opts, lang = "es") {
       glass: `${designs} stained glass style designs: each figure and background divided into large, smooth pieces, quick and relaxing to color.`,
       dino: `${designs} prehistoric creature illustrations: triceratops, stegosaurus, brachiosaurus, pterosaur, plesiosaur, ammonite and more, each filled with patterns.`,
       bio: `${designs} biology illustrations: neuron, brain, DNA, plant and animal cells, mitochondria, virus, bacteria, heart, eye and more, filled with coloring patterns.`,
-      cryptids: `${designs} legendary folklore creature illustrations: Nessie, Mothman, kraken, grey alien, UFO, Wendigo, frogman and more.`,
-      kids: `${designs} cute animals to color: owl, cat, bear, rabbit, penguin, fox, whale, turtle and more, with large areas to color.`,
-      ocean: `${designs} sea creatures to color: turtle, jellyfish, whale, koi, seahorse, nautilus and more, filled with ocean patterns.`,
-      cats: `${designs} patterned cats to color: different poses and breeds, each filled with relaxing patterns to color.`,
-      birds: `${designs} exotic birds to color: hummingbird, owl, peacock, penguin, songbird and feathers, filled with detailed patterns.`,
-      christmas: `${designs} Christmas designs to color: trees, snowflakes and candles, with relaxing festive patterns.`,
+      cryptids: `${designs} legendary folklore creature illustrations: Bigfoot, Nessie, yeti, chupacabra, Mothman, kraken, kappa and more.`,
+      kids: `${designs} cute animals to color: owl, cat, bear, rabbit, penguin, fox, whale, turtle and more. Big drawings, bold lines and short texts in simple Spanish.`,
+      ocean: `${designs} sea creatures to color: turtle, jellyfish, whale, koi, octopus, crab, seahorse and more, filled with ocean patterns.`,
+      cats: `${designs} patterned cats to color: elegant and cute, filled with relaxing patterns.`,
+      birds: `${designs} bird illustrations to color: hummingbird, peacock, toucan, flamingo, parrot, swan, owl and more, filled with detailed patterns.`,
+      tarot: `${designs} original illustrations of the tarot Major Arcana, from The Fool to The World, each with its frame, number and name in Spanish.`,
+      christmas: `${designs} Christmas designs to color: tree, snowman, reindeer, wreath, bell, gingerbread cookie and more, with relaxing patterns.`,
     },
   };
 
@@ -573,8 +591,8 @@ function generateDescription(opts, lang = "es") {
   const extras = [];
   if (flags.progressive) {
     extras.push(lang === "es"
-      ? "• Dificultad progresiva: cada página indica su nivel (1 a 5) y tiempo aproximado."
-      : "• Progressive difficulty: each page shows its level (1 to 5) and estimated time.");
+      ? (theme === "kids" ? "• De fácil a difícil: cada página dice su nivel, del 1 al 5." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y tiempo aproximado.")
+      : (theme === "kids" ? "• From easy to hard: each page shows its level, 1 to 5." : "• Progressive difficulty: each page shows its level (1 to 5) and estimated time."));
   }
   if (flags.guide) {
     extras.push(lang === "es"
@@ -590,9 +608,7 @@ function generateDescription(opts, lang = "es") {
   const parts = [
     lead,
     "",
-    ...(lang === "es"
-      ? ["• Figuras escondidas: busca animalitos y objetos en cada ilustración."]
-      : ["• Hidden figures: find animals and objects in each illustration."]),
+    ...(HIDDEN_TEXT[lang][hidden] ? [HIDDEN_TEXT[lang][hidden]] : []),
     ...extras,
     lang === "es"
       ? `• ${pages} páginas, tamaño ${paperLabel}.`
@@ -643,19 +659,19 @@ export function calculateRoyaltyTable(pages, printType = "blackWhite", channel =
 /**
  * Genera el texto de la tabla de regalías para mostrar o exportar.
  */
-export function formatRoyaltyTable(pages, printType = "blackWhite", channel = "amazon") {
+export function formatRoyaltyTable(pages, printType = "blackWhite", channel = "amazon", trim = "large") {
   const printTypeLabel = {
     blackWhite: "B/N papel blanco",
     colorPremium: "Color prémium",
     colorStandard: "Color estándar",
   }[printType];
   const head = `TABLA DE REGALÍAS (${pages} páginas, ${printTypeLabel}, ${channel === "amazon" ? "Amazon.com" : "canal expandido"})`;
-  if (channel !== "amazon" || printCostUsd(pages, printType) === null) {
+  if (channel !== "amazon" || printCostUsd(pages, printType, trim) === null) {
     return [head, "=".repeat(60), "", `Sin tarifa verificada para esta combinación (${printTypeLabel}, ${channel}).`,
       "Consulta la calculadora de KDP antes de fijar el precio."].join("\n");
   }
-  const table = calculateRoyaltyTable(pages, printType, channel);
-  const minPrice = minPriceForPositiveRoyalty(printCostUsd(pages, printType), channel);
+  const table = calculateRoyaltyTable(pages, printType, channel, trim);
+  const minPrice = minPriceForPositiveRoyalty(printCostUsd(pages, printType, trim), channel);
 
   const lines = [head, "=".repeat(64), "", "Precio USD | Impresión | Tarifa | Regalía | Margen %", "-".repeat(64)];
   table.forEach((row) => {
@@ -664,7 +680,7 @@ export function formatRoyaltyTable(pages, printType = "blackWhite", channel = "a
   lines.push("");
   lines.push(`Precio mínimo para regalía positiva: $${minPrice.toFixed(2)}`);
   const c = KDP_PRINT_COSTS[printType];
-  lines.push(`Impresión (tamaño grande): $${c.short.large.toFixed(2)} fijo con menos de 110 páginas; desde 110, $${c.fixedCost.toFixed(2)} + $${c.perPage.large}/página`);
+  lines.push(`Impresión (tamaño ${trim === "regular" ? "normal" : "grande"}): $${c.short[trim].toFixed(2)} fijo con menos de 110 páginas; desde 110, $${c.fixedCost.toFixed(2)} + $${c.perPage[trim]}/página`);
   lines.push("Coste de impresión tomado de guías de terceros, sin confirmar en la página oficial de KDP.");
   lines.push("Regalía = tarifa × precio de lista − impresión (fórmula de KDP).");
   lines.push(`Tarifas consultadas el ${KDP_RATES_AS_OF}: comprueba la calculadora de KDP antes de publicar.`);
@@ -678,7 +694,7 @@ export function formatRoyaltyTable(pages, printType = "blackWhite", channel = "a
  */
 export function generateFullListingText(opts) {
   const listing = generateBilingualListingListing(opts);
-  const royaltyTable = formatRoyaltyTable(opts.pages, opts.printType || "blackWhite", opts.channel || "amazon");
+  const royaltyTable = formatRoyaltyTable(opts.pages, opts.printType || "blackWhite", opts.channel || "amazon", opts.trim || "large");
 
   const lines = [
     "═══════════════════════════════════════════════════════════════",

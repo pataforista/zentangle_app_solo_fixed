@@ -327,7 +327,7 @@ export function validateFigureMeta(meta) {
     errors.push("El campo 'author' es obligatorio.");
   }
 
-  const validThemes = ["birds", "ocean", "cats", "adult", "kids", "dino", "bio", "cryptids", "flowers", "nature"];
+  const validThemes = ["birds", "ocean", "cats", "adult", "kids", "dino", "bio", "cryptids", "tarot", "christmas", "flowers", "nature"];
   if (meta.theme && !validThemes.includes(meta.theme)) {
     // Advertencia informativa, pero permitimos temas nuevos
   }

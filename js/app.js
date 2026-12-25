@@ -754,7 +754,7 @@ function bind() {
 
         // Estilo del tema elegido, con la silueta en su repertorio (el de adultos
         // es una copia de la lista y no se enteraba del registro).
-        const style = { kids: "zen_figure_kids", dino: "zen_figure_dino", bio: "zen_figure_bio", cryptids: "zen_figure_cryptids", ocean: "zen_figure_ocean", birds: "zen_figure_birds", cats: "zen_figure_cats" }[meta.theme] || "zen_figure";
+        const style = { kids: "zen_figure_kids", dino: "zen_figure_dino", bio: "zen_figure_bio", cryptids: "zen_figure_cryptids", ocean: "zen_figure_ocean", birds: "zen_figure_birds", cats: "zen_figure_cats", tarot: "zen_figure_tarot", christmas: "zen_figure_christmas" }[meta.theme] || "zen_figure";
         const list = ZENTANGLE_PRESETS[style].figures;
         if (!list.includes(meta.id)) list.push(meta.id);
         appState.excludedFigures.delete(meta.id);
