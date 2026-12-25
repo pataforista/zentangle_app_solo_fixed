@@ -961,6 +961,13 @@ Las 11 se redibujaron por puntos (`figureThemes.js`) y vuelven a los libros. Que
 resuelto: críptidos 20 figuras, océano 10, aves 10, gatos 9, Navidad 11 y un tema nuevo,
 tarot, con 22. Cada uno tiene tipo de libro de un clic y ninguna figura sale más de 2 veces.
 
+Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
+
+- Dinosaurios pasa de 11 a 17: los seis bípedos que compartían cuerpo tienen ahora cabeza y rasgo propios.
+- Redibujados: hoja, crin del caballo, campana, balanza de La Justicia, cara del pez, copete del loro y «zzz» del gato. El escarabajo recupera las patas y la antena del lado izquierdo.
+- Los fondos temáticos y las escenas usan solo motivos cerrados, colocados donde no hay figura (`MOTIFS`, `kidsBackdrop`). Gatos, aves y Navidad no tenían motivos propios.
+- Las figuritas escondidas miden la distancia a todo el contorno (`denseRings`), no solo a los vértices: ya no quedan medio tapadas.
+
 ## Fuentes
 
 1. [KDP — Coste de impresión de tapa blanda](https://kdp.amazon.com/en_US/help/topic/G201834340)

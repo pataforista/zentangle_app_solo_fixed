@@ -944,7 +944,7 @@ export const ZENTANGLE_PRESETS = {
   zen_figure_dino: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.dino,
-    themedBackground: "dino", // helechos prehistóricos
+    themedBackground: "dino", // helechos, huevos, huellas
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -958,7 +958,7 @@ export const ZENTANGLE_PRESETS = {
     figureStyle: "facet",
     figureAngular: true,
     figures: FIGURE_SETS.dinoOrigami,
-    themedBackground: "dino", // helechos prehistóricos
+    themedBackground: "dino", // helechos, huevos, huellas
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -969,7 +969,7 @@ export const ZENTANGLE_PRESETS = {
   },  zen_figure_bio: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.bio,
-    themedBackground: "bio", // moléculas, átomos, ADN
+    themedBackground: "bio", // moléculas, células
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1084,7 +1084,7 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.ocean,
     hidePool: ["fish", "koi", "whale", "turtle", "seahorse", "crab", "octopus"], // sin esto, la amonite escondía triceratops
-    themedBackground: "ocean", // olas, burbujas, corales
+    themedBackground: "ocean", // conchas, burbujas, estrellas
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1099,7 +1099,7 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.cats,
     hidePool: ["sittingcat", "catface", "mooncat", "heart", "fish", "moon"],
-    themedBackground: "cats", // ovillos, huellas, ratones
+    themedBackground: "cats", // corazones, flores
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1114,7 +1114,7 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.birds,
     hidePool: ["hummingbird", "swan", "flamingo", "bird", "feather", "leaf"],
-    themedBackground: "birds", // ramas, hojas, flores
+    themedBackground: "birds", // flores, mariposas, helechos
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1181,7 +1181,7 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.christmas,
     hidePool: ["snowflake", "candle", "pine", "bell", "gingerbread", "bauble", "stocking"],
-    themedBackground: "christmas", // estrellas, nieve, copos
+    themedBackground: "christmas", // estrellas, destellos
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,

@@ -111,14 +111,6 @@ const BG_GAP = 1.7;
 // (rng, frame, opts) y devuelve un string de elementos SVG dentro del frame.
 // Son formas simples para no interferir con la figura principal.
 
-// Escala de los motivos temáticos: sizeMul agranda cada motivo y countMul
-// cambia cuántos hay (como capa sobre el fondo de tangles: menos y mayores).
-function bgScale(rng, opts) {
-  const sm = Number(opts.sizeMul) > 0 ? Number(opts.sizeMul) : 1;
-  const cm = Number(opts.countMul) > 0 ? Number(opts.countMul) : 1;
-  return { sm, cnt: (lo, hi) => Math.max(1, Math.round(rInt(rng, lo, hi) * cm)) };
-}
-
 // Motivos temáticos «recortados» sobre un fondo de tangles: cada motivo lleva
 // debajo un halo blanco (aparta el tangle) y, si es cerrado, relleno blanco.
 // Así la estrella o la burbuja se lee como una pieza propia para colorear.
@@ -134,187 +126,10 @@ function knockoutThemed(svg, pad) {
   return halo.join("") + ink.join("");
 }
 
-// Helechos: tallo central curvo con hojas laterales (dinosaurios, prehistoria).
-function bgFerns(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const { sm, cnt } = bgScale(rng, opts);
-  const n = cnt(4, 7);
-  const parts = [];
-  for (let i = 0; i < n; i++) {
-    const bx = x0 + rng() * w, by = y0 + rng() * h;
-    const ang = rFloat(rng, -0.8, 0.8);
-    const len = rFloat(rng, h * 0.12, h * 0.25) * Math.min(sm, 1.3);
-    const side = rng() < 0.5 ? -1 : 1;
-    // Tallo central (curva suave).
-    const cx1 = bx + side * len * 0.15, cy1 = by - len * 0.4;
-    const cx2 = bx + side * len * 0.25, cy2 = by - len * 0.75;
-    const tx = bx + side * len * 0.1, ty = by - len;
-    parts.push(`<path d="M${fmt(bx)} ${fmt(by)} C${fmt(cx1)} ${fmt(cy1)} ${fmt(cx2)} ${fmt(cy2)} ${fmt(tx)} ${fmt(ty)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linecap="round"/>`);
-    // Hojas laterales (3-5 pares a lo largo del tallo).
-    const leaves = rInt(rng, 3, 6);
-    for (let j = 1; j <= leaves; j++) {
-      const t = j / (leaves + 1);
-      // Punto en la curva del tallo (aproximación lineal).
-      const lx = bx + (tx - bx) * t + (cx1 - bx) * 2 * t * (1 - t) + (cx2 - bx) * t * t * 0;
-      const ly = by + (ty - by) * t;
-      const leafLen = len * 0.15 * (1 - t * 0.5);
-      const leafAng = ang + (j % 2 === 0 ? 0.6 : -0.6);
-      const lex = lx + Math.cos(leafAng) * leafLen * (j % 2 === 0 ? 1 : -1);
-      const ley = ly - Math.abs(Math.sin(leafAng)) * leafLen * 0.5;
-      parts.push(`<path d="M${fmt(lx)} ${fmt(ly)} Q${fmt((lx + lex) / 2)} ${fmt(ly - leafLen * 0.3)} ${fmt(lex)} ${fmt(ley)}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.8)}" stroke-linecap="round"/>`);
-    }
-  }
-  return parts.join("");
-}
-
-// Burbujas: círculos de diferentes tamaños (océano, agua).
-function bgBubbles(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const { sm, cnt } = bgScale(rng, opts);
-  const n = cnt(12, 22);
-  const parts = [];
-  for (let i = 0; i < n; i++) {
-    const cx = x0 + rng() * w, cy = y0 + rng() * h;
-    const r = rFloat(rng, Math.min(w, h) * 0.01, Math.min(w, h) * 0.045) * sm;
-    parts.push(`<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(r)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}"/>`);
-    // Algunas burbujas llevan un brillo (arco interior).
-    if (rng() < 0.4) {
-      const br = r * 0.5;
-      const bx = cx - r * 0.2, by = cy - r * 0.2;
-      parts.push(`<path d="M${fmt(bx - br * 0.5)} ${fmt(by)} A${fmt(br)} ${fmt(br)} 0 0 1 ${fmt(bx)} ${fmt(by - br * 0.5)}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.6)}" stroke-linecap="round"/>`);
-    }
-  }
-  // Algas onduladas en la parte inferior (2-4).
-  const algae = cnt(2, 4);
-  for (let i = 0; i < algae; i++) {
-    const ax = x0 + w * (0.1 + rng() * 0.8);
-    const aH = h * rFloat(rng, 0.15, 0.3);
-    const ay = y1;
-    const segments = rInt(rng, 3, 5);
-    let d = `M${fmt(ax)} ${fmt(ay)}`;
-    for (let s = 1; s <= segments; s++) {
-      const t = s / segments;
-      const sx = ax + Math.sin(t * Math.PI * 2 + rng() * 2) * w * 0.03;
-      const sy = ay - aH * t;
-      d += ` Q${fmt(sx + rFloat(rng, -5, 5))} ${fmt(sy + aH / segments * 0.3)} ${fmt(sx)} ${fmt(sy)}`;
-    }
-    parts.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linecap="round"/>`);
-  }
-  return parts.join("");
-}
-
-// Estrellas y luna: cielo nocturno misterioso (críptidos).
-function bgStars(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const parts = [];
-  const { sm, cnt } = bgScale(rng, opts);
-  // Estrellas de 4 puntas (15-25).
-  const n = cnt(15, 25);
-  for (let i = 0; i < n; i++) {
-    const cx = x0 + rng() * w, cy = y0 + rng() * h;
-    const r = rFloat(rng, Math.min(w, h) * 0.008, Math.min(w, h) * 0.025) * sm;
-    // Estrella de 4 puntas: dos líneas cruzadas con rombo central.
-    const ri = r * 0.35; // radio interior
-    let d = "";
-    for (let p = 0; p < 8; p++) {
-      const ang = (p / 8) * TAU - Math.PI / 2;
-      const rad = p % 2 === 0 ? r : ri;
-      const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
-      d += (p === 0 ? "M" : "L") + `${fmt(px)} ${fmt(py)}`;
-    }
-    d += "Z";
-    parts.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.8)}" stroke-linejoin="round"/>`);
-  }
-  // Luna creciente (1, en una esquina superior).
-  if (rng() < 0.7) {
-    const mx = x0 + w * rFloat(rng, 0.1, 0.9);
-    const my = y0 + h * rFloat(rng, 0.05, 0.25);
-    const mr = Math.min(w, h) * rFloat(rng, 0.04, 0.07) * Math.min(sm, 1.4);
-    const offset = mr * 0.35;
-    // Luna = círculo exterior - círculo interior desplazado (dos arcos).
-    parts.push(`<path d="M${fmt(mx)} ${fmt(my - mr)} A${fmt(mr)} ${fmt(mr)} 0 1 1 ${fmt(mx)} ${fmt(my + mr)} A${fmt(mr * 0.85)} ${fmt(mr * 0.85)} 0 1 0 ${fmt(mx)} ${fmt(my - mr)}Z" fill="none" stroke="#000" stroke-width="${fmt(stroke)}"/>`);
-  }
-  // Puntos pequeños (estrellas lejanas, 8-15): círculos diminutos de contorno
-  // (sin relleno negro, apto para colorear).
-  const dots = cnt(8, 15);
-  for (let i = 0; i < dots; i++) {
-    const dx = x0 + rng() * w, dy = y0 + rng() * h;
-    const dr = rFloat(rng, 0.4, 1.2) * sm;
-    parts.push(`<circle cx="${fmt(dx)}" cy="${fmt(dy)}" r="${fmt(dr)}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.6)}"/>`);
-  }
-  return parts.join("");
-}
-
-// Moléculas: átomos (círculos) conectados por enlaces (líneas) (biología).
-function bgMolecules(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const parts = [];
-  // Generar átomos en una cuadrícula irregular (8-14 átomos).
-  const { sm, cnt } = bgScale(rng, opts);
-  const n = cnt(8, 14);
-  const atoms = [];
-  for (let i = 0; i < n; i++) {
-    atoms.push({ x: x0 + rng() * w, y: y0 + rng() * h, r: rFloat(rng, Math.min(w, h) * 0.012, Math.min(w, h) * 0.025) * sm });
-  }
-  // Dibujar átomos.
-  for (const at of atoms) {
-    parts.push(`<circle cx="${fmt(at.x)}" cy="${fmt(at.y)}" r="${fmt(at.r)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}"/>`);
-  }
-  // Dibujar enlaces: conectar cada átomo con sus 1-2 vecinos más cercanos.
-  const maxDist = Math.min(w, h) * 0.3;
-  for (let i = 0; i < atoms.length; i++) {
-    const dists = atoms.map((at, j) => j === i ? Infinity : Math.hypot(at.x - atoms[i].x, at.y - atoms[i].y));
-    // Conectar con los 1-2 más cercanos (si están dentro de maxDist).
-    const sorted = dists.map((d, j) => ({ d, j })).filter(o => o.d < maxDist).sort((a, b) => a.d - b.d).slice(0, rInt(rng, 1, 3));
-    for (const { d: dist, j } of sorted) {
-      if (j < i) continue; // evitar duplicados
-      const a = atoms[i], b = atoms[j];
-      // Línea con pequeño offset desde el borde del círculo.
-      const ang = Math.atan2(b.y - a.y, b.x - a.x);
-      const sx = a.x + Math.cos(ang) * a.r, sy = a.y + Math.sin(ang) * a.r;
-      const ex = b.x - Math.cos(ang) * b.r, ey = b.y - Math.sin(ang) * b.r;
-      parts.push(`<line x1="${fmt(sx)}" y1="${fmt(sy)}" x2="${fmt(ex)}" y2="${fmt(ey)}" stroke="#000" stroke-width="${fmt(stroke * 0.7)}"/>`);
-    }
-  }
-  // Algunas formas de ADN helicoidal (1-2 hélices).
-  const helices = cnt(1, 2);
-  for (let hi = 0; hi < helices; hi++) {
-    const hx = x0 + w * rFloat(rng, 0.15, 0.85);
-    const hy = y0 + h * rFloat(rng, 0.1, 0.4);
-    const hH = h * rFloat(rng, 0.2, 0.35);
-    const hW = w * 0.04;
-    const steps = 8;
-    let d1 = "", d2 = "";
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps;
-      const py = hy + hH * t;
-      const px1 = hx + Math.sin(t * Math.PI * 3) * hW;
-      const px2 = hx - Math.sin(t * Math.PI * 3) * hW;
-      d1 += (s === 0 ? "M" : "L") + `${fmt(px1)} ${fmt(py)}`;
-      d2 += (s === 0 ? "M" : "L") + `${fmt(px2)} ${fmt(py)}`;
-      // Travesaños cada 2 pasos.
-      if (s % 2 === 0 && s > 0 && s < steps) {
-        parts.push(`<line x1="${fmt(px1)}" y1="${fmt(py)}" x2="${fmt(px2)}" y2="${fmt(py)}" stroke="#000" stroke-width="${fmt(stroke * 0.5)}"/>`);
-      }
-    }
-    parts.push(`<path d="${d1}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.7)}" stroke-linecap="round"/>`);
-    parts.push(`<path d="${d2}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.7)}" stroke-linecap="round"/>`);
-  }
-  return parts.join("");
-}
-
 // Fondo infantil: nubes, corazones, estrellas, flores y soles
 // cerrados y grandes, uno por hueco. free(caja) dice si el sitio está libre
 // (sin figura, suelo, marco ni otro motivo); así ninguno queda cortado.
-function kidsBackdrop(rng, frame, { stroke, free }) {
+function kidsBackdrop(rng, frame, { stroke, free, theme = "kids" }) {
   const w = frame.x1 - frame.x0, h = frame.y1 - frame.y0, U = Math.min(w, h), out = [];
   const P = (pts) => `M${pts.map((p) => `${fmt(p[0])} ${fmt(p[1])}`).join("L")}Z`;
   const ring = (x, y, r) => `M${fmt(x - r)} ${fmt(y)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0Z`;
@@ -344,17 +159,28 @@ function kidsBackdrop(rng, frame, { stroke, free }) {
       const wing = (s) => `M${X(0.1 * s)} ${Y(-0.1)}C${X(0.3 * s)} ${Y(-1.1)} ${X(1.25 * s)} ${Y(-1.05)} ${X(1.05 * s)} ${Y(-0.25)}C${X(1 * s)} ${Y(0)} ${X(0.75 * s)} ${Y(0.1)} ${X(0.6 * s)} ${Y(0.1)}C${X(1.1 * s)} ${Y(0.25)} ${X(0.85 * s)} ${Y(1)} ${X(0.45 * s)} ${Y(0.8)}C${X(0.25 * s)} ${Y(0.7)} ${X(0.12 * s)} ${Y(0.4)} ${X(0.1 * s)} ${Y(0.25)}Z`;
       return wing(1) + wing(-1) + `M${X(0)} ${Y(-0.45)}C${X(0.16)} ${Y(-0.45)} ${X(0.12)} ${Y(0.6)} ${X(0)} ${Y(0.65)}C${X(-0.12)} ${Y(0.6)} ${X(-0.16)} ${Y(-0.45)} ${X(0)} ${Y(-0.45)}Z`;
     }],
+    // Motivos de los demás temas (mismo criterio: cerrados y enteros).
+    egg: [0.8, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(-1)}C${X(0.5)} ${Y(-1)} ${X(0.78)} ${Y(-0.2)} ${X(0.78)} ${Y(0.25)}C${X(0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(0.25)}C${X(-0.78)} ${Y(-0.2)} ${X(-0.5)} ${Y(-1)} ${X(0)} ${Y(-1)}Z` + ring(x - r * 0.2, y - r * 0.2, r * 0.2) + ring(x + r * 0.3, y + r * 0.3, r * 0.2); }],
+    paw: [1, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(-0.3)} ${Y(0.95)}L${X(-0.4)} ${Y(0.3)}L${X(-0.98)} ${Y(-0.35)}L${X(-0.7)} ${Y(-0.55)}L${X(-0.24)} ${Y(-0.1)}L${X(-0.18)} ${Y(-0.95)}L${X(0.18)} ${Y(-0.95)}L${X(0.24)} ${Y(-0.1)}L${X(0.7)} ${Y(-0.55)}L${X(0.98)} ${Y(-0.35)}L${X(0.4)} ${Y(0.3)}L${X(0.3)} ${Y(0.95)}Z`; }],
+    fern: [0.85, 1, (x, y, r) => {
+      const leaf = (x0, y0, a, q) => { const c = Math.cos(a), s = Math.sin(a), p = (u, v) => `${fmt(x + (x0 + (u * c - v * s) * q) * r)} ${fmt(y + (y0 + (u * s + v * c) * q) * r)}`; return `M${p(0, 0)}Q${p(0.5, -0.42)} ${p(1, 0)}Q${p(0.5, 0.42)} ${p(0, 0)}Z`; };
+      return leaf(0, -0.35, -Math.PI / 2, 0.65) + [[-0.2, 0.6], [0.25, 0.68], [0.7, 0.6]].map(([v, q]) => leaf(0.04, v, -0.6, q) + leaf(-0.04, v, Math.PI + 0.6, q)).join("");
+    }],
+    shell: [1, 0.9, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); const top = [-0.95, -0.6, -0.2, 0.2, 0.6, 0.95]; const yy = (u) => -0.05 - 0.6 * Math.sqrt(1 - u * u * 0.95); let d = `M${X(0)} ${Y(0.8)}L${X(-0.95)} ${Y(yy(-0.95))}`; for (let k = 1; k < 6; k++) { const u = (top[k] + top[k - 1]) / 2; d += `Q${X(u * 1.04)} ${Y(yy(u) - 0.32)} ${X(top[k])} ${Y(yy(top[k]))}`; } return d + "Z" + [-0.4, 0, 0.4].map((u) => `M${X(u * 0.16)} ${Y(0.5)}L${X(u * 1.1 - 0.07)} ${Y(-0.35)}L${X(u * 1.1 + 0.07)} ${Y(-0.35)}Z`).join(""); }],
+    molecule: [1.05, 1, (x, y, r, t0) => { const a = t0, q = r * 0.42; return ring(x, y, q) + [0, 1.9, 4.1].map((d, k) => ring(x + Math.cos(a + d) * r * 0.7, y + Math.sin(a + d) * r * 0.7, r * [0.26, 0.24, 0.28][k])).join(""); }],
+    hexa: [1, 1, (x, y, r, t0) => P(Array.from({ length: 6 }, (_, k) => [x + Math.cos(t0 + (k * Math.PI) / 3) * r * 0.95, y + Math.sin(t0 + (k * Math.PI) / 3) * r * 0.95])) + ring(x, y, r * 0.45)],
     // Remates pequeños: una sola pieza lisa cada uno.
     pearl: [0.8, 0.8, (x, y, r) => ring(x, y, r * 0.75)],
     spark: [1, 1, (x, y, r) => `M${fmt(x)} ${fmt(y - r)}Q${fmt(x + r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x + r)} ${fmt(y)}Q${fmt(x + r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x)} ${fmt(y + r)}Q${fmt(x - r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x - r)} ${fmt(y)}Q${fmt(x - r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x)} ${fmt(y - r)}Z`],
   };
   const low = ["flower", "butterfly", "heart", "flower", "bubble", "star"], high = ["cloud", "star", "moon", "butterfly", "cloud", "heart"], tiny = ["spark", "pearl", "spark", "pearl", "drop"];
   // De grandes a pequeños: los grandes toman los huecos amplios y los chicos rematan.
-  for (const [q, n] of [[0.09, 8], [0.064, 12], [0.046, 12], [0.026, 26]]) for (let i = 0; i < n; i++) {
+  const own = MOTIFS[theme], plan = own ? own[2] || [[0.064, 3], [0.046, 3], [0.026, 4]] : [[0.09, 8], [0.064, 12], [0.046, 12], [0.026, 26]];
+  for (const [q, n] of plan) for (let i = 0; i < n; i++) {
     const r = U * q * rFloat(rng, 0.9, 1.1), t0 = rFloat(rng, 0, TAU);
     for (let t = 0; t < 40; t++) {
       const x = rFloat(rng, frame.x0, frame.x1), y = rFloat(rng, frame.y0, frame.y1);
-      const set = q < 0.03 ? tiny : y < frame.y0 + h * 0.45 ? high : low, [kx, ky, draw] = kinds[set[(i + t) % set.length]];
+      const set = own ? own[q < 0.03 ? 1 : 0] : q < 0.03 ? tiny : y < frame.y0 + h * 0.45 ? high : low, [kx, ky, draw] = kinds[set[(i + t) % set.length]];
       if (!free({ x0: x - r * kx, x1: x + r * kx, y0: y - r * ky, y1: y + r * ky })) continue;
       out.push(`<path d="${draw(x, y, r, t0)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linejoin="round"/>`);
       break;
@@ -363,14 +189,35 @@ function kidsBackdrop(rng, frame, { stroke, free }) {
   return out.join("");
 }
 
+// Motivos de los libros con fondo de tangles: tema → [medianos, remates, reparto
+// (tamaño, cuántos) si no es el común]. Biología lleva menos: sus figuras son finas
+// y perdían contraste con el fondo.
+const MOTIFS = {
+  dino: [["egg", "fern", "paw", "fern"], ["pearl", "drop"]],
+  ocean: [["shell", "bubble", "star", "bubble"], ["pearl", "drop", "pearl"]],
+  bio: [["molecule", "bubble", "hexa"], ["pearl", "drop"], [[0.064, 1], [0.05, 3], [0.028, 2]]],
+  cryptids: [["moon", "star", "spark"], ["spark", "pearl", "spark"]],
+  tarot: [["star", "moon", "spark"], ["spark", "pearl", "spark"]],
+  cats: [["heart", "flower", "bubble"], ["pearl", "spark", "drop"]],
+  birds: [["flower", "butterfly", "fern"], ["drop", "pearl"]],
+  christmas: [["star", "spark", "heart"], ["pearl", "spark"]],
+  nature: [["flower", "butterfly", "heart"], ["pearl", "drop", "spark"]],
+};
+
 // Mapa: tema → generador de fondo temático.
+// Marco entero, para páginas sin figura; con figura, el dibujo espera a saber dónde
+// está (kidsBackdrop con su propio `free`). Infantil no dibuja nada aquí.
+const freeInFrame = (frame, gap = 3) => {
+  const taken = [];
+  return (q) => {
+    if (q.x0 < frame.x0 + gap || q.x1 > frame.x1 - gap || q.y0 < frame.y0 + gap || q.y1 > frame.y1 - gap) return false;
+    if (taken.some((b) => q.x0 < b.x1 + gap && q.x1 > b.x0 - gap && q.y0 < b.y1 + gap && q.y1 > b.y0 - gap)) return false;
+    return !!taken.push(q);
+  };
+};
 const THEME_BG_GENERATORS = {
-  dino: bgFerns,
-  ocean: bgBubbles,
-  cryptids: bgStars,
-  tarot: bgStars,
-  bio: bgMolecules,
-  kids: () => "", // lo dibuja kidsBackdrop, que necesita saber dónde está la figura
+  ...Object.fromEntries(Object.keys(MOTIFS).map((theme) => [theme, (rng, frame, o) => kidsBackdrop(rng, frame, { stroke: o._stroke, free: freeInFrame(frame), theme })])),
+  kids: () => "",
 };
 
 // Fracción del marco que cubre la silueta encajada (centrada): por debajo, la
@@ -412,6 +259,17 @@ function unionAreaUnit(groups, box, N = 260) {
   let hits = 0;
   for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) if (inside(box.x0 + (i + 0.5) * dx, box.y0 + (k + 0.5) * dy)) hits++;
   return hits * dx * dy;
+}
+
+// Puntos de los contornos a no más de `step` entre sí: en un lado recto largo
+// (maceta, caja) solo había vértices en las esquinas y la distancia fallaba.
+function denseRings(rings, step) {
+  const out = [];
+  for (const r of rings) for (let i = 0; i < r.length; i++) {
+    const p = r[i], q = r[(i + 1) % r.length], n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / step));
+    for (let k = 0; k < n; k++) out.push({ x: p.x + ((q.x - p.x) * k) / n, y: p.y + ((q.y - p.y) * k) / n });
+  }
+  return out;
 }
 
 // Recorta un polígono (cóncavo o no) a un rectángulo (Sutherland–Hodgman).
@@ -1029,59 +887,17 @@ export const FIGURES = {
   },
   chromosome: REDRAWN.chromosome,
   trex: REDRAWN.trex,
-  spinosaurus: {
-    parts: [{ cmds: SPINO4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [{ cmds: SPINO4_SAIL, tangle: "any" }, ],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.72, -0.6, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [SPINO4, SPINO4_SAIL], branch: 0.9,
-    science: "dino",
-  },
-  parasaurolophus: {
-    parts: [{ cmds: PARA4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [{ cmds: PARA4_CREST, tangle: null }, ],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.72, -0.62, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [PARA4, PARA4_CREST], branch: 0.9,
-    science: "dino",
-  },
+  spinosaurus: THEMED.spinosaurus,
+  parasaurolophus: THEMED.parasaurolophus,
   stegosaurus: REDRAWN.stegosaurus,
   triceratops: REDRAWN.triceratops,
   brachiosaurus: REDRAWN.brachiosaurus,
   ankylosaurus: REDRAWN.ankylosaurus,
   pterosaur: REDRAWN.pterosaur,
-  allosaurus: {
-    parts: [{ cmds: ALLO4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.74, -0.6, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [ALLO4], branch: 0.9,
-    science: "dino",
-  },
-  velociraptor: {
-    parts: [{ cmds: RAPTOR4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [...RAPTOR4_FEATHERS.map((cmds) => ({ cmds, tangle: null })), ],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.74, -0.58, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [RAPTOR4, ...RAPTOR4_FEATHERS], branch: 0.9,
-    science: "dino",
-  },
-  pachycephalosaurus: {
-    parts: [{ cmds: PACHY4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.78, -0.64, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [PACHY4], branch: 0.9,
-    science: "dino",
-  },
-  iguanodon: {
-    parts: [{ cmds: IGUANO4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.74, -0.62, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [IGUANO4], branch: 0.9,
-    science: "dino",
-  },
+  allosaurus: THEMED.allosaurus,
+  velociraptor: THEMED.velociraptor,
+  pachycephalosaurus: THEMED.pachycephalosaurus,
+  iguanodon: THEMED.iguanodon,
   diplodocus: REDRAWN.diplodocus,
   dimetrodon: REDRAWN.dimetrodon,
   plesiosaur: REDRAWN.plesiosaur,
@@ -1227,7 +1043,7 @@ export const FIGURES = {
   beetle: {
     mirror: true,
     parts: [{ cmds: BEETLE_ELYTRON, strings: { angle: 1.2, a: [2, 3], b: [2, 3] } }, { cmds: BEETLE_PRONOTUM, strings: { angle: 0.3, a: [1, 1], b: [1, 2] } }],
-    back: [...BEETLE_LEGS.map((cmds) => ({ cmds, tangle: null })), { cmds: BEETLE_ANT, tangle: null }],
+    back: [...BEETLE_LEGS, BEETLE_ANT].map((cmds) => ({ cmds, tangle: null, mirror: true })),
     center: () => [{ cmds: BEETLE_HEAD, fill: W }, { cmds: [["M", 0, -0.3], ["L", 0, 0.9]], fill: "none" },
       ...[1, -1].map((m) => ({ cmds: [["M", 0.06 * m, -0.83], ["Q", 0.1 * m, -0.92, 0.02 * m, -0.96]], fill: "none" }))],
     silhouette: [BEETLE_ELYTRON, BEETLE_PRONOTUM, BEETLE_HEAD, ...BEETLE_LEGS, BEETLE_ANT, ...[BEETLE_ELYTRON, BEETLE_PRONOTUM, ...BEETLE_LEGS, BEETLE_ANT].map((c) => xform(c, 0, 0, 0, -1, 1))],
@@ -1326,11 +1142,12 @@ export const FIGURE_SETS = {
 };
 // Temas de ciencia: se leen de la etiqueta `science` de cada figura.
 // Bípedos por esqueleto: en origami no se leen (5–6 vértices). En contorno suave sí,
-// pero los siete tienen casi la misma silueta: solo el T. rex va al libro.
+// y desde el motor 3.1 cada uno tiene su cabeza y su rasgo propio: van todos al libro.
 const BIPEDS = ["trex", "allosaurus", "velociraptor", "spinosaurus", "parasaurolophus", "pachycephalosaurus", "iguanodon"];
 // Libro de dinosaurios: todos ilustrados. El estegosaurio y el triceratops, ya
 // redibujados, dejan el origami (cabeza sin ojo y patas en bloque).
-FIGURE_SETS.dino = ["trex", "stegosaurus", "triceratops", "brachiosaurus", "diplodocus", "ankylosaurus", "dimetrodon", "pterosaur", "plesiosaur", "mosasaurus", "ammonite"];
+FIGURE_SETS.dino = ["trex", "stegosaurus", "triceratops", "brachiosaurus", "diplodocus", "ankylosaurus", "dimetrodon", "pterosaur", "plesiosaur", "mosasaurus", "ammonite",
+  "spinosaurus", "parasaurolophus", "allosaurus", "velociraptor", "pachycephalosaurus", "iguanodon"];
 FIGURE_SETS.ocean = ["whale", "turtle", "seahorse", "jellyfish", "koi", "fish", "nautilus", "ammonite", "octopus", "crab"];
 FIGURE_SETS.birds = ["hummingbird", "owl", "peacock", "bird", "penguin", "feather", "swan", "toucan", "flamingo", "parrot"];
 FIGURE_SETS.cats = ["sittingcat", "cat", "sleepycat", "playfulcat", "loafcat", "boxcat", "cupcat", "mooncat", "catface"];
@@ -2051,10 +1868,10 @@ export async function generateZenFigure(doc, opts) {
   // recortada al marco (resvg pierde contenido con recortes anidados grandes).
   body.push(bg.join(""));
   if (bgLines.length) body.push(`<g clip-path="url(#${frameClip})">${bgLines.join("")}</g>`);
-  if (themedOverlay) {
+  if (themedOverlay && (opts.backgroundOnly || opts.flowPage)) { // con figura, los motivos van después, en sitios libres
     // Semilla propia: la capa temática no mueve el sorteo de la figura.
     const trng = createRNG(hash(seed, 0x7e3d));
-    const motifs = themedBgFn(trng, frame, { _stroke: strStroke, sizeMul: 1.9, countMul: 0.45 });
+    const motifs = themedBgFn(trng, frame, { _stroke: strStroke });
     if (motifs) body.push(`<g clip-path="url(#${frameClip})" data-themed="${opts.themedBackground}">${knockoutThemed(motifs, gap * 2.2)}</g>`);
   }
   let miniBoxes = [];
@@ -2087,15 +1904,21 @@ export async function generateZenFigure(doc, opts) {
   }
   body.push(`<g clip-path="url(#${frameClip})">${auraEls.join("")}</g>`);
 
+  // Todas las piezas, no solo la silueta: varita, hoja, agua o «zzz» quedan fuera de ella.
+  const allRings = () => {
+    const loose = [...(def.back || []), ...(def.front || [])].flatMap((q) => (q.mirror ? [q.cmds, xform(q.cmds, 0, 0, 0, -1, 1)] : [q.cmds]));
+    if (def.deco) loose.push(...def.deco().map((q) => q.cmds));
+    return [...silCmds, ...loose].flatMap((cm) => flatten(cm, tf)).filter((r) => r.length);
+  };
+
   /* ---- 2b) Figuritas escondidas en el fondo («busca y encuentra») ---- */
   // 2–3 siluetas pequeñas de otras figuras, camufladas entre los tangles del
   // fondo con un tangle propio. Nunca tocan la figura, sus auras ni el marco.
   const nHidden = rich && fStyle === "strings" && opts.hiddenFigures !== false ? rInt(rng, 2, 3) : 0;
   if (nHidden) {
-    const mainPts = silCmds.flatMap((cm) => flatten(cm, tf)).flat();
-    const keep = aura * 2 * ringGap + gap * 3;
+    const mainSil = allRings(), mainPts = denseRings(mainSil, gap);
+    const keep = aura * ringGap + gap * 3; // aura y su halo blanco, más aire
     const near = (x, y) => mainPts.some((pt) => (pt.x - x) ** 2 + (pt.y - y) ** 2 < keep * keep);
-    const mainSil = silCmds.flatMap((cm) => flatten(cm, tf));
     let band = null;
     if (def.branch) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); band = [by - bh, by + bh]; }
     // Solo siluetas que se reconocen pequeñas y sin detalles interiores.
@@ -2111,8 +1934,9 @@ export async function generateZenFigure(doc, opts) {
       const other = FIGURES[pool[Math.floor(rng() * pool.length)]];
       const unit = other.silhouette.flatMap((cm) => flatten(cm, (u, v) => [u, v]));
       const ubm = bboxOf(unit), size = Math.min(a.w, a.h) * rFloat(rng, 0.14, 0.19);
-      const k = size / Math.max(ubm.x1 - ubm.x0, ubm.y1 - ubm.y0);
-      for (let tries = 0; tries < 60; tries++) {
+      const k0 = size / Math.max(ubm.x1 - ubm.x0, ubm.y1 - ubm.y0);
+      for (let tries = 0; tries < 160; tries++) {
+        const k = k0 * (tries < 80 ? 1 : 0.85); // sin sitio: algo más pequeña
         const px = rFloat(rng, frame.x0, frame.x1), py = rFloat(rng, frame.y0, frame.y1), ang = rFloat(rng, -0.4, 0.4);
         const cs = Math.cos(ang), ss = Math.sin(ang), cx0 = (ubm.x0 + ubm.x1) / 2, cy0 = (ubm.y0 + ubm.y1) / 2;
         const T = (u, v) => [px + ((u - cx0) * cs - (v - cy0) * ss) * k, py + ((u - cx0) * ss + (v - cy0) * cs) * k];
@@ -2142,9 +1966,9 @@ export async function generateZenFigure(doc, opts) {
     body.splice(minisAt, 0, ...out);
     miniBoxes = placed;
   }
-  if (kidsBg) {
-    const sil = silCmds.flatMap((cm) => flatten(cm, tf)), pts = sil.flat();
-    const keep = aura * 2 * ringGap + gap * 0.9, m = gap * 0.9;
+  if (kidsBg || themedOverlay) {
+    const sil = allRings(), pts = denseRings(sil, gap);
+    const keep = aura * 2 * ringGap + gap * (kidsBg ? 0.9 : 2.4), m = gap * (kidsBg ? 0.9 : 1.8);
     let floor = null;
     if (def.branch && opts.groundBand !== false) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); floor = [by - bh * 0.7, by + bh * 0.7]; }
     const taken = [...miniBoxes];
@@ -2159,7 +1983,8 @@ export async function generateZenFigure(doc, opts) {
       taken.push(q);
       return true;
     };
-    body.splice(minisAt, 0, `<g data-themed="kids">${kidsBackdrop(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free })}</g>`);
+    const motifs = kidsBackdrop(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke * (kidsBg ? 1 : 0.8), free, theme: opts.themedBackground });
+    body.splice(minisAt, 0, `<g data-themed="${opts.themedBackground}">${kidsBg ? motifs : knockoutThemed(motifs, gap * 1.6)}</g>`);
   }
 
   /* ---- 3) Rama / tallo (por delante del fondo, detrás de la figura) ---- */
@@ -2462,7 +2287,7 @@ export async function generateZenScene(doc, opts) {
     backgroundOnly: true,
     drawFrame: false,
     figureBackground: rng() < 0.5 ? "rays" : "strings",
-    themedBackground: THEME_BG_GENERATORS[theme] ? theme : null,
+    themedBackground: null, // los motivos van después, donde no haya figuras
     areaMm: a,
   });
 
@@ -2526,11 +2351,29 @@ export async function generateZenScene(doc, opts) {
     subBodies.push(subDoc.body.join(""));
   }
 
+  // 4) Motivos del tema en los sitios libres del fondo.
+  const rings = subBodies.flatMap((b) => ((b.match(/data-sil-d="([^"]+)"/) || [])[1] || "").split("M").filter(Boolean).map((s) => {
+    const v = (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), r = [];
+    for (let q = 0; q + 1 < v.length; q += 2) r.push({ x: v[q], y: v[q + 1] });
+    return r;
+  }));
+  const ringPts = denseRings(rings, 2), taken = [], KEEP = 6, GAP = 3;
+  const freeSpot = (q) => {
+    if (q.x0 < frame.x0 + 4 || q.x1 > frame.x1 - 4 || q.y0 < frame.y0 + 4 || q.y1 > (grounded ? baseY - 8 : frame.y1 - 4)) return false;
+    if (taken.some((b) => q.x0 < b.x1 + GAP && q.x1 > b.x0 - GAP && q.y0 < b.y1 + GAP && q.y1 > b.y0 - GAP)) return false;
+    if (rings.length && inside(rings, (q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2)) return false;
+    if (ringPts.some((p) => { const dx = Math.max(q.x0 - p.x, 0, p.x - q.x1), dy = Math.max(q.y0 - p.y, 0, p.y - q.y1); return dx * dx + dy * dy < KEEP * KEEP; })) return false;
+    taken.push(q);
+    return true;
+  };
+  const motifs = MOTIFS[theme] ? knockoutThemed(kidsBackdrop(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free: freeSpot, theme }), 2.4) : "";
+
   if (Array.isArray(doc.defs)) doc.defs.push(...subDefs);
   else doc.body.unshift(`<defs>${subDefs.join("")}</defs>`);
 
   doc.body.push(`<g data-scene="${theme}" data-figures="${picked.join(",")}">`);
   doc.body.push(`<g data-scene-bg="1">${bgDoc.body.join("")}</g>`);
+  if (motifs) doc.body.push(`<g data-themed="${theme}">${motifs}</g>`);
   if (ground) doc.body.push(ground);
   for (const b of subBodies) doc.body.push(b);
   doc.body.push(`<path d="${frameD}" fill="none" stroke="#000" stroke-width="${fmt(outStroke * 1.1)}" stroke-linejoin="round"/>`);

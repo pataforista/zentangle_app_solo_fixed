@@ -1537,9 +1537,17 @@ async function runTests() {
           // Temas completos: repertorio suficiente, con nombre, y todo figura existente.
           const { FIGURES: FG } = await import("./js/generators/figure.js");
           const { FIGURE_NAMES_ES: NM } = await import("./js/core/figureNames.js");
-          for (const [k, min] of [["cryptids", 20], ["cats", 9], ["ocean", 10], ["birds", 10], ["christmas", 11], ["tarot", 22]]) {
+          for (const [k, min] of [["dino", 17], ["cryptids", 20], ["cats", 9], ["ocean", 10], ["birds", 10], ["christmas", 11], ["tarot", 22]]) {
             assert.ok(SETS[k].length >= min && new Set(SETS[k]).size === SETS[k].length, `ERROR: repertorio ${k}: ${SETS[k].length}.`);
-            for (const f of SETS[k].filter((x) => !x.startsWith("imported"))) assert.ok(FG[f] && NM[f], `ERROR: ${f} (${k}) sin figura o sin nombre.`);
+            for (const f of SETS[k].filter((x) => !x.startsWith("imported") && !x.endsWith("_test"))) assert.ok(FG[f] && NM[f], `ERROR: ${f} (${k}) sin figura o sin nombre.`);
+          }
+          // Fondo temático: todos sus motivos son formas cerradas (ni un tallo suelto).
+          for (const p of ["dino", "ocean", "bio", "cryptids", "cats", "birds", "christmas", "tarot"].map((x) => `zen_figure_${x}`).concat("zen_scene", "zen_scene_dino", "zen_scene_ocean")) {
+            const d = { body: [], defs: [] };
+            await generateZentangle(d, { seed: 404, presetName: p, overrides: { seed: 404 }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
+            const g = (d.body.join("").match(/<g data-themed="[^"]+">(.*?)<\/g>/s) || [])[1] || "";
+            const ds = [...g.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+            assert.ok(ds.length >= 8 && ds.every((x) => x.trim().endsWith("Z")), `ERROR: ${p}: motivos de fondo escasos o abiertos (${ds.length}).`);
           }
           // Tarot: arcanos en orden, con número y nombre legibles (nunca en espejo).
           for (const k of [0, 13, 21, 22, 30]) {

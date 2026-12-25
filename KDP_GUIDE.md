@@ -96,7 +96,7 @@
     pingüino y zorro.
     Los huecos del fondo llevan motivos sueltos (nubes, lunas, mariposas, brillos)
     y las páginas de texto usan la versión infantil (`js/core/kidsTexts.js`).
-  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (11, todos con patrones: T. rex, triceratops, estegosaurio…),
+  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (17, todos con patrones: T. rex, triceratops, estegosaurio…),
     «Biología» (18: neurona, ADN, células, virus, ameba, tardígrado, escarabajo, matraz, brote…) y «Críptidos del mundo»
     (20: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa, ningen, trol…),
     «Tarot» (los 22 arcanos mayores en orden, con número y nombre), «Gatos» (9), «Océano» (10),
