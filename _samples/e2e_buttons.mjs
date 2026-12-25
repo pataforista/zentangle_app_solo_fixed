@@ -240,7 +240,10 @@ const parts = {
     const n = (await seeds()).length;
     const said = await page.evaluate(() => { document.querySelector('.book-tile[data-index="2"] .tile-remove').click(); return document.getElementById("status").textContent; });
     if (!/⏳/.test(said)) fail(`pulsar durante la descarga no avisa: ${said}.`);
-    await idle(); await page.waitForTimeout(1500);
+    await idle();
+    // El ZIP puede tardar con la máquina cargada; luego, 1.5 s más por si saliera un segundo archivo.
+    for (let k = 0; k < 40 && !log.downloads.some((x) => /\.zip$/.test(x)); k++) await page.waitForTimeout(500);
+    await page.waitForTimeout(1500);
     if ((await seeds()).length !== n) fail("se quitó una página durante la descarga.");
     if (log.downloads.filter((x) => /\.zip$/.test(x)).length !== 1) fail(`doble clic en «Descargar todo»: ${log.downloads}.`);
     // Dos clics seguidos en portada → un archivo.

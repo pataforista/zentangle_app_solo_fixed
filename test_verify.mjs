@@ -1391,6 +1391,16 @@ async function runTests() {
         const t = [...d.body.join("").matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1]).filter((x) => banned.includes(x));
         assert.deepStrictEqual(t, [], `ERROR: el infantil usa tangles excluidos: ${t.join(", ")}`);
       }
+      // Infantil: cada página lleva tangles grandes de la guía, y el fondo motivos de sobra (nada de páginas vacías).
+      const { TANGLE_INFO: KT } = await import("./js/generators/bookExtras.js");
+      for (const fig of FIGURE_SETS.kids) for (const seed of [5, 77]) {
+        const d = { body: [], defs: [] };
+        await generateZentangle(d, { seed, presetName: "zen_figure_kids", overrides: { seed, figureName: fig }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
+        const h = d.body.join(""), used = [...h.matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1]), sky = (h.split('data-themed="kids">')[1] || "").split("</g>")[0];
+        assert.ok(!/NaN|undefined|Infinity/.test(h), `ERROR: infantil ${fig}@${seed} con coordenadas inválidas.`);
+        assert.ok(new Set(used).size >= 4 && used.every((id) => KT[id]), `ERROR: infantil ${fig}@${seed} con pocos tangles o fuera de la guía: ${used.join(", ")}.`);
+        assert.ok((sky.match(/<path/g) || []).length >= 12, `ERROR: infantil ${fig}@${seed} con el fondo casi vacío.`);
+      }
       console.log(`✓ ${total} figuras delgadas sin falsas alarmas de cobertura, lomo centrado con sangrado, ${ids.length} figuras con nombre en español, PNG gris para el PDF, huella de parecido y libro infantil sin tangles avanzados.`);
     }
 

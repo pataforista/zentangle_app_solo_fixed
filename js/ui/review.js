@@ -269,7 +269,8 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
 
 function guideAndPassport(review, geo, texts) {
   const found = [...new Set(review.pages.flatMap((p) => p.tangles || []))];
-  const ids = found.length >= 3 ? found : Object.keys(TANGLE_INFO);
+  // El libro infantil se rellena con formas enteras, no con tangles: su guía enseña los más fáciles.
+  const ids = found.length >= 3 ? found : texts.kids ? Object.keys(TANGLE_INFO).filter((id) => TANGLE_INFO[id].level === 1).slice(0, 12) : Object.keys(TANGLE_INFO);
   const opts = { lineThicknessProfile: review.g.opts.lineThicknessProfile, texts };
   return { guide: tangleGuidePages(ids, geo, opts), passport: tanglePassportPage(ids, geo, opts) };
 }

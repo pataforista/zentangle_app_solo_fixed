@@ -965,7 +965,8 @@ Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
 
 - Dinosaurios pasa de 11 a 17: los seis bípedos que compartían cuerpo tienen ahora cabeza y rasgo propios.
 - Redibujados: hoja, crin del caballo, campana, balanza de La Justicia, cara del pez, copete del loro y «zzz» del gato. El escarabajo recupera las patas y la antena del lado izquierdo.
-- Los fondos temáticos y las escenas usan solo motivos cerrados, colocados donde no hay figura (`MOTIFS`, `kidsBackdrop`). Gatos, aves y Navidad no tenían motivos propios.
+- Los fondos temáticos y las escenas usan solo motivos cerrados, colocados donde no hay figura (`MOTIFS`, `themeMotifs`). Gatos, aves y Navidad no tenían motivos propios.
+- Infantil: cada zona de la figura, las colinas y las dunas llevan un tangle grande (`KID_TANGLES`): la red llega de borde a borde y los detalles van enteros o no van. Con los tangles de adulto a 3.5 mm solo quedaban rayitas sueltas. El cielo se llena siempre por el hueco más grande (`fillVoids`) y el suelo llega al marco si debajo solo cabría una franja lisa.
 - Las figuritas escondidas miden la distancia a todo el contorno (`denseRings`), no solo a los vértices: ya no quedan medio tapadas.
 
 ## Fuentes

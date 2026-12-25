@@ -126,61 +126,146 @@ function knockoutThemed(svg, pad) {
   return halo.join("") + ink.join("");
 }
 
+// Formas cerradas de los motivos: [medio ancho, medio alto, dibujo(x, y, r, giro)].
+const P = (pts) => `M${pts.map((p) => `${fmt(p[0])} ${fmt(p[1])}`).join("L")}Z`;
+const ring = (x, y, r) => `M${fmt(x - r)} ${fmt(y)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0Z`;
+const MOTIF_SHAPES = {
+  cloud: [1.5, 0.8, (x, y, r) => {
+    const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
+    return `M${X(-1.1)} ${Y(0.6)}C${X(-1.7)} ${Y(0.6)} ${X(-1.65)} ${Y(-0.2)} ${X(-1)} ${Y(-0.15)}C${X(-0.95)} ${Y(-0.85)} ${X(-0.1)} ${Y(-1)} ${X(0.15)} ${Y(-0.45)}C${X(0.6)} ${Y(-0.8)} ${X(1.15)} ${Y(-0.5)} ${X(1)} ${Y(-0.05)}C${X(1.6)} ${Y(-0.05)} ${X(1.6)} ${Y(0.6)} ${X(1.1)} ${Y(0.6)}Z`;
+  }],
+  heart: [1, 1, (x, y, r) => {
+    const H = (q) => { const X = (t) => fmt(x + t * r * q), Y = (t) => fmt(y + t * r * q); return `M${X(0)} ${Y(0.9)}C${X(-1.3)} ${Y(-0.05)} ${X(-0.85)} ${Y(-1.05)} ${X(0)} ${Y(-0.4)}C${X(0.85)} ${Y(-1.05)} ${X(1.3)} ${Y(-0.05)} ${X(0)} ${Y(0.9)}Z`; };
+    return H(1) + H(0.5);
+  }],
+  star: [1, 1, (x, y, r, t0) => P(Array.from({ length: 10 }, (_, k) => { const a = t0 + (k * Math.PI) / 5, q = k & 1 ? r * 0.48 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }))],
+  flower: [1, 1, (x, y, r, t0) => {
+    let d = "";
+    for (let k = 0; k < 5; k++) {
+      const a = t0 + (k * TAU) / 5, b = TAU / 10, p = (ang, q) => `${fmt(x + Math.cos(ang) * r * q)} ${fmt(y + Math.sin(ang) * r * q)}`;
+      d += `${k ? "" : `M${p(a - b, 0.5)}`}A${fmt(r * 0.34)} ${fmt(r * 0.34)} 0 1 1 ${p(a + b, 0.5)}`;
+    }
+    return d + "Z" + ring(x, y, r * 0.24);
+  }],
+  bubble: [1, 1, (x, y, r) => ring(x, y, r * 0.7) + ring(x, y, r * 0.32)],
+  moon: [1, 1, (x, y, r) => `M${fmt(x + r * 0.5)} ${fmt(y - r * 0.86)}A${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(x + r * 0.5)} ${fmt(y + r * 0.86)}A${fmt(r * 0.95)} ${fmt(r * 0.95)} 0 0 1 ${fmt(x + r * 0.5)} ${fmt(y - r * 0.86)}Z`],
+  drop: [0.7, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(-1)}C${X(0.15)} ${Y(-0.5)} ${X(0.65)} ${Y(-0.1)} ${X(0.65)} ${Y(0.35)}C${X(0.65)} ${Y(1.2)} ${X(-0.65)} ${Y(1.2)} ${X(-0.65)} ${Y(0.35)}C${X(-0.65)} ${Y(-0.1)} ${X(-0.15)} ${Y(-0.5)} ${X(0)} ${Y(-1)}Z`; }],
+  butterfly: [1.1, 0.9, (x, y, r) => {
+    const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
+    const wing = (s) => `M${X(0.1 * s)} ${Y(-0.1)}C${X(0.3 * s)} ${Y(-1.1)} ${X(1.25 * s)} ${Y(-1.05)} ${X(1.05 * s)} ${Y(-0.25)}C${X(1 * s)} ${Y(0)} ${X(0.75 * s)} ${Y(0.1)} ${X(0.6 * s)} ${Y(0.1)}C${X(1.1 * s)} ${Y(0.25)} ${X(0.85 * s)} ${Y(1)} ${X(0.45 * s)} ${Y(0.8)}C${X(0.25 * s)} ${Y(0.7)} ${X(0.12 * s)} ${Y(0.4)} ${X(0.1 * s)} ${Y(0.25)}Z`;
+    return wing(1) + wing(-1) + `M${X(0)} ${Y(-0.45)}C${X(0.16)} ${Y(-0.45)} ${X(0.12)} ${Y(0.6)} ${X(0)} ${Y(0.65)}C${X(-0.12)} ${Y(0.6)} ${X(-0.16)} ${Y(-0.45)} ${X(0)} ${Y(-0.45)}Z`;
+  }],
+  // Motivos de los demás temas (mismo criterio: cerrados y enteros).
+  egg: [0.8, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(-1)}C${X(0.5)} ${Y(-1)} ${X(0.78)} ${Y(-0.2)} ${X(0.78)} ${Y(0.25)}C${X(0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(0.25)}C${X(-0.78)} ${Y(-0.2)} ${X(-0.5)} ${Y(-1)} ${X(0)} ${Y(-1)}Z` + ring(x - r * 0.2, y - r * 0.2, r * 0.2) + ring(x + r * 0.3, y + r * 0.3, r * 0.2); }],
+  paw: [1, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(-0.3)} ${Y(0.95)}L${X(-0.4)} ${Y(0.3)}L${X(-0.98)} ${Y(-0.35)}L${X(-0.7)} ${Y(-0.55)}L${X(-0.24)} ${Y(-0.1)}L${X(-0.18)} ${Y(-0.95)}L${X(0.18)} ${Y(-0.95)}L${X(0.24)} ${Y(-0.1)}L${X(0.7)} ${Y(-0.55)}L${X(0.98)} ${Y(-0.35)}L${X(0.4)} ${Y(0.3)}L${X(0.3)} ${Y(0.95)}Z`; }],
+  fern: [0.85, 1, (x, y, r) => {
+    const leaf = (x0, y0, a, q) => { const c = Math.cos(a), s = Math.sin(a), p = (u, v) => `${fmt(x + (x0 + (u * c - v * s) * q) * r)} ${fmt(y + (y0 + (u * s + v * c) * q) * r)}`; return `M${p(0, 0)}Q${p(0.5, -0.42)} ${p(1, 0)}Q${p(0.5, 0.42)} ${p(0, 0)}Z`; };
+    return leaf(0, -0.35, -Math.PI / 2, 0.65) + [[-0.2, 0.6], [0.25, 0.68], [0.7, 0.6]].map(([v, q]) => leaf(0.04, v, -0.6, q) + leaf(-0.04, v, Math.PI + 0.6, q)).join("");
+  }],
+  shell: [1, 0.9, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); const top = [-0.95, -0.6, -0.2, 0.2, 0.6, 0.95]; const yy = (u) => -0.05 - 0.6 * Math.sqrt(1 - u * u * 0.95); let d = `M${X(0)} ${Y(0.8)}L${X(-0.95)} ${Y(yy(-0.95))}`; for (let k = 1; k < 6; k++) { const u = (top[k] + top[k - 1]) / 2; d += `Q${X(u * 1.04)} ${Y(yy(u) - 0.32)} ${X(top[k])} ${Y(yy(top[k]))}`; } return d + "Z" + [-0.4, 0, 0.4].map((u) => `M${X(u * 0.16)} ${Y(0.5)}L${X(u * 1.1 - 0.07)} ${Y(-0.35)}L${X(u * 1.1 + 0.07)} ${Y(-0.35)}Z`).join(""); }],
+  molecule: [1.05, 1, (x, y, r, t0) => { const a = t0, q = r * 0.42; return ring(x, y, q) + [0, 1.9, 4.1].map((d, k) => ring(x + Math.cos(a + d) * r * 0.7, y + Math.sin(a + d) * r * 0.7, r * [0.26, 0.24, 0.28][k])).join(""); }],
+  hexa: [1, 1, (x, y, r, t0) => P(Array.from({ length: 6 }, (_, k) => [x + Math.cos(t0 + (k * Math.PI) / 3) * r * 0.95, y + Math.sin(t0 + (k * Math.PI) / 3) * r * 0.95])) + ring(x, y, r * 0.45)],
+  // Remates pequeños: una sola pieza lisa cada uno.
+  pearl: [0.8, 0.8, (x, y, r) => ring(x, y, r * 0.75)],
+  spark: [1, 1, (x, y, r) => `M${fmt(x)} ${fmt(y - r)}Q${fmt(x + r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x + r)} ${fmt(y)}Q${fmt(x + r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x)} ${fmt(y + r)}Q${fmt(x - r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x - r)} ${fmt(y)}Q${fmt(x - r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x)} ${fmt(y - r)}Z`],
+  gem: [1, 1, (x, y, r, t0) => P([0, 1, 2, 3].map((k) => [x + Math.cos(t0 + (k * Math.PI) / 2) * r, y + Math.sin(t0 + (k * Math.PI) / 2) * r]))],
+  love: [1, 0.95, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(0.9)}C${X(-1.3)} ${Y(-0.05)} ${X(-0.85)} ${Y(-1.05)} ${X(0)} ${Y(-0.4)}C${X(0.85)} ${Y(-1.05)} ${X(1.3)} ${Y(-0.05)} ${X(0)} ${Y(0.9)}Z`; }],
+  fish: [1, 0.68, (x, y, r, t0) => {
+    const f = t0 > Math.PI ? -1 : 1, X = (t) => fmt(x + t * r * f), Y = (t) => fmt(y + t * r);
+    return `M${X(0.45)} ${Y(0)}C${X(0.1)} ${Y(-0.8)} ${X(-0.75)} ${Y(-0.8)} ${X(-1)} ${Y(0)}C${X(-0.75)} ${Y(0.8)} ${X(0.1)} ${Y(0.8)} ${X(0.45)} ${Y(0)}L${X(1)} ${Y(-0.5)}Q${X(0.8)} ${Y(0)} ${X(1)} ${Y(0.5)}Z` + ring(x - r * 0.55 * f, y - r * 0.12, r * 0.12);
+  }],
+  fan: [1, 0.85, (x, y, r) => {
+    const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r), a = fmt(r * 0.36);
+    return `M${X(0)} ${Y(0.8)}L${X(-0.95)} ${Y(-0.1)}A${a} ${a} 0 0 1 ${X(-0.4)} ${Y(-0.55)}A${a} ${a} 0 0 1 ${X(0.4)} ${Y(-0.55)}A${a} ${a} 0 0 1 ${X(0.95)} ${Y(-0.1)}ZL${X(-0.4)} ${Y(-0.55)}M${X(0)} ${Y(0.8)}L${X(0.4)} ${Y(-0.55)}`;
+  }],
+  sun: [1, 1, (x, y, r, t0) => P(Array.from({ length: 24 }, (_, k) => { const a = t0 + (k * Math.PI) / 12, q = k & 1 ? r * 0.7 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; })) + ring(x, y, r * 0.5)],
+};
+
+// Tangles en tamaño infantil. La red (`net`) llega de borde a borde y la cierra el
+// contorno de la zona; los detalles (`bits`) van enteros o no van. Así no quedan rayitas
+// sueltas. c = celda en mm, L = medio lado a cubrir, (u, v) = ejes propios del patrón.
+// Los identificadores son los de TANGLE_INFO: la guía del libro explica los mismos patrones.
+const kidRows = (L, s, f) => { const n = Math.ceil(L / s) + 1; for (let i = -n; i <= n; i++) f(i, i * s); };
+const kidScales = (T, L, c, inner) => {
+  let net = "";
+  const cap = (x, v, q) => { const g = (0.5 - Math.sqrt(Math.max(0, 0.25 - (0.5 - q) ** 2))) * c, R = fmt(q * c); return `M${T(x - q * c, v - g)}L${T(x - q * c, v)}A${R} ${R} 0 0 0 ${T(x + q * c, v)}L${T(x + q * c, v - g)}`; };
+  kidRows(L, c / 2, (i, v) => kidRows(L, c, (j, u) => { if (T.near(u + (i & 1 ? c / 2 : 0), v)) for (const q of [0.5, ...inner]) net += cap(u + (i & 1 ? c / 2 : 0), v, q); }));
+  return net;
+};
+const kidLattice = (T, L, w, h) => { let net = ""; const n = Math.ceil((L * (1 / w + 1 / h))) + 2; for (let k = -n; k <= n; k++) net += T.line([(2 * k - n) * w, -n * h], [(2 * k + n) * w, n * h]) + T.line([(2 * k + n) * w, -n * h], [(2 * k - n) * w, n * h]); return net; };
+const kidWave = (T, L, v, f, step = 1.5) => { const p = []; for (let u = -L; u <= L; u += step) p.push([u, v + f(u)]); return T.line(...p); };
+const kidZig = (T, L, v, w, h) => { const p = [], n = Math.ceil(L / w) + 1; for (let k = -n; k <= n; k++) p.push([k * w, v + (k & 1 ? h : 0)]); return T.line(...p); };
+const KID_TANGLES = {
+  escamas: (T, L, c) => { const bits = []; kidRows(L, c / 2, (i, v) => kidRows(L, c, (j, u) => bits.push([u + (i & 1 ? c / 2 : 0), v + c * 0.12, c * 0.15, "pearl"]))); return { net: kidScales(T, L, c, []), bits }; },
+  abanicos: (T, L, c0) => { const c = c0 * 1.25; return { net: kidScales(T, L, c, [0.3]), bits: [] }; },
+  marcos: (T, L, c) => {
+    let net = ""; const bits = [];
+    kidRows(L, c, (i, v) => { net += T.line([-L - c, v], [L + c, v]) + T.line([v, -L - c], [v, L + c]); kidRows(L, c, (j, u) => bits.push([u + c / 2, v + c / 2, c * 0.27, (i + j) & 1 ? "pearl" : "gem"])); });
+    return { net, bits };
+  },
+  cestas: (T, L, c) => {
+    let net = "";
+    kidRows(L, c, (i, v) => { net += T.line([-L - c, v], [L + c, v]) + T.line([v, -L - c], [v, L + c]); kidRows(L, c, (j, u) => { for (const q of [1 / 3, 2 / 3]) net += (i + j) & 1 ? T.line([u, v + c * q], [u + c, v + c * q]) : T.line([u + c * q, v], [u + c * q, v + c]); }); });
+    return { net, bits: [] };
+  },
+  rombos: (T, L, c) => { const w = c * 0.62, h = c * 0.8, bits = []; kidRows(L, h, (i, v) => kidRows(L, 2 * w, (j, u) => bits.push([u + (i & 1 ? w : 0), v, c * 0.3, "gem"]))); return { net: kidLattice(T, L, w, h), bits: bits.map(([u, v, q, k]) => [u + w, v, q, k]) }; },
+  rosetas: (T, L, c) => { const w = c * 0.85, h = c * 0.85, bits = []; kidRows(L, h, (i, v) => kidRows(L, 2 * w, (j, u) => bits.push([u + (i & 1 ? w : 0) + w, v, c * 0.36, "flower"]))); return { net: kidLattice(T, L, w, h), bits }; },
+  chevrones: (T, L, c) => {
+    let net = ""; const bits = [], w = c * 0.7, h = c * 0.55;
+    kidRows(L, c * 1.3, (i, v) => { net += kidZig(T, L, v, w, h) + kidZig(T, L, v + c * 0.75, w, h); kidRows(L, w, (j, u) => bits.push([u, v + (j & 1 ? h : 0) + c * 0.375, c * 0.17, "pearl"])); });
+    return { net, bits };
+  },
+  static: (T, L, c) => { let net = ""; kidRows(L, c * 0.55, (i, v) => { net += kidZig(T, L, v, c * 0.6, c * 0.5); }); return { net, bits: [] }; },
+  beadlines: (T, L, c) => {
+    let net = ""; const bits = [], f = (u) => Math.sin(u / (c * 0.75)) * c * 0.22;
+    kidRows(L, c * 1.35, (i, v) => { net += kidWave(T, L, v, f) + kidWave(T, L, v + c * 0.75, f); kidRows(L, c * 0.66, (j, u) => bits.push([u, v + c * 0.375 + f(u), c * 0.22, "pearl"])); });
+    return { net, bits };
+  },
+  ondas: (T, L, c) => { let net = ""; kidRows(L, c * 0.58, (i, v) => { net += kidWave(T, L, v, (u) => Math.sin(u / (c * 0.6)) * c * 0.2); }); return { net, bits: [] }; },
+  ladrillos: (T, L, c) => { let net = ""; const h = c * 0.6, w = c * 1.2; kidRows(L, h, (i, v) => { net += T.line([-L - w, v], [L + w, v]); kidRows(L, w, (j, u) => { const x = u + (i & 1 ? w / 2 : 0); net += T.line([x, v], [x, v + h]); }); }); return { net, bits: [] }; },
+  panal: (T, L, c) => {
+    let net = ""; const bits = [], R = c * 0.56, w = Math.sqrt(3) * R;
+    kidRows(L, 1.5 * R, (i, v) => kidRows(L, w, (j, u) => { const x = u + (i & 1 ? w / 2 : 0); net += T.line([x - w / 2, v + R / 2], [x - w / 2, v - R / 2], [x, v - R], [x + w / 2, v - R / 2]); bits.push([x, v, R * 0.42, "pearl"]); }));
+    return { net, bits };
+  },
+  flechas: (T, L, c) => { let net = ""; kidRows(L, c * 1.1, (j, u) => { net += T.line([u, -L - c], [u, L + c]); kidRows(L, c * 0.55, (i, v) => { net += T.line([u, v], [u + c * 0.55, v + c * 0.45], [u + c * 1.1, v]); }); }); return { net, bits: [] }; },
+};
+const KID_LAND = ["escamas", "marcos", "chevrones", "beadlines", "rombos", "panal"]; // con detalle cerrado: colinas y dunas
+
+// Relleno infantil del fondo: siempre en el hueco más grande que quede, con el
+// tamaño que quepa, hasta que no sobra sitio para el más pequeño. dist(x, y) es la
+// distancia al obstáculo más cercano (≤ 0 dentro de uno); setAt(x, y, chico) da los motivos.
+function fillVoids(rng, frame, { stroke, dist, setAt, pad = 2.7, rMin = 3, rMax = 15 }) {
+  const step = 2.5, cells = [], out = [];
+  for (let y = frame.y0 + step; y < frame.y1; y += step) for (let x = frame.x0 + step; x < frame.x1; x += step) { const d = dist(x, y); if (d > rMin + pad) cells.push({ x, y, d }); }
+  let last = "";
+  for (let n = 0; n < 160; n++) {
+    let b = null;
+    for (const q of cells) if (!b || q.d > b.d) b = q;
+    if (!b || b.d < rMin + pad) break;
+    const R = Math.min(rMax, b.d - pad) * (b.d > 9 ? rFloat(rng, 0.8, 1) : 1), set = setAt(b.x, b.y, R < 5.5).filter((k) => k !== last);
+    const kind = set[Math.floor(rng() * set.length)], [kx, ky, draw] = MOTIF_SHAPES[kind];
+    last = kind;
+    out.push(`<path d="${draw(b.x, b.y, R / Math.max(1, kx, ky), rFloat(rng, 0, TAU))}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linejoin="round"/>`);
+    // Los apaisados (nube) ocupan menos alto que ancho: el hueco de encima y debajo se aprovecha.
+    const ex = (R * kx) / Math.max(1, kx, ky), ey = (R * ky) / Math.max(1, kx, ky);
+    for (const q of cells) { const dx = Math.abs(q.x - b.x) / ex, dy = Math.abs(q.y - b.y) / ey, h = Math.hypot(dx, dy); q.d = Math.min(q.d, h < 1e-6 ? -1 : Math.hypot(q.x - b.x, q.y - b.y) * (1 - 1 / h)); }
+  }
+  return out.join("");
+}
+
 // Fondo infantil: nubes, corazones, estrellas, flores y soles
 // cerrados y grandes, uno por hueco. free(caja) dice si el sitio está libre
 // (sin figura, suelo, marco ni otro motivo); así ninguno queda cortado.
-function kidsBackdrop(rng, frame, { stroke, free, theme = "kids" }) {
+function themeMotifs(rng, frame, { stroke, free, theme }) {
   const w = frame.x1 - frame.x0, h = frame.y1 - frame.y0, U = Math.min(w, h), out = [];
-  const P = (pts) => `M${pts.map((p) => `${fmt(p[0])} ${fmt(p[1])}`).join("L")}Z`;
-  const ring = (x, y, r) => `M${fmt(x - r)} ${fmt(y)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0Z`;
-  const kinds = {
-    cloud: [1.5, 0.8, (x, y, r) => {
-      const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
-      return `M${X(-1.1)} ${Y(0.6)}C${X(-1.7)} ${Y(0.6)} ${X(-1.65)} ${Y(-0.2)} ${X(-1)} ${Y(-0.15)}C${X(-0.95)} ${Y(-0.85)} ${X(-0.1)} ${Y(-1)} ${X(0.15)} ${Y(-0.45)}C${X(0.6)} ${Y(-0.8)} ${X(1.15)} ${Y(-0.5)} ${X(1)} ${Y(-0.05)}C${X(1.6)} ${Y(-0.05)} ${X(1.6)} ${Y(0.6)} ${X(1.1)} ${Y(0.6)}Z`;
-    }],
-    heart: [1, 1, (x, y, r) => {
-      const H = (q) => { const X = (t) => fmt(x + t * r * q), Y = (t) => fmt(y + t * r * q); return `M${X(0)} ${Y(0.9)}C${X(-1.3)} ${Y(-0.05)} ${X(-0.85)} ${Y(-1.05)} ${X(0)} ${Y(-0.4)}C${X(0.85)} ${Y(-1.05)} ${X(1.3)} ${Y(-0.05)} ${X(0)} ${Y(0.9)}Z`; };
-      return H(1) + H(0.5);
-    }],
-    star: [1, 1, (x, y, r, t0) => P(Array.from({ length: 10 }, (_, k) => { const a = t0 + (k * Math.PI) / 5, q = k & 1 ? r * 0.48 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }))],
-    flower: [1, 1, (x, y, r, t0) => {
-      let d = "";
-      for (let k = 0; k < 5; k++) {
-        const a = t0 + (k * TAU) / 5, b = TAU / 10, p = (ang, q) => `${fmt(x + Math.cos(ang) * r * q)} ${fmt(y + Math.sin(ang) * r * q)}`;
-        d += `${k ? "" : `M${p(a - b, 0.5)}`}A${fmt(r * 0.34)} ${fmt(r * 0.34)} 0 1 1 ${p(a + b, 0.5)}`;
-      }
-      return d + "Z" + ring(x, y, r * 0.24);
-    }],
-    bubble: [1, 1, (x, y, r) => ring(x, y, r * 0.7) + ring(x, y, r * 0.32)],
-    moon: [1, 1, (x, y, r) => `M${fmt(x + r * 0.5)} ${fmt(y - r * 0.86)}A${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(x + r * 0.5)} ${fmt(y + r * 0.86)}A${fmt(r * 0.95)} ${fmt(r * 0.95)} 0 0 1 ${fmt(x + r * 0.5)} ${fmt(y - r * 0.86)}Z`],
-    drop: [0.7, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(-1)}C${X(0.15)} ${Y(-0.5)} ${X(0.65)} ${Y(-0.1)} ${X(0.65)} ${Y(0.35)}C${X(0.65)} ${Y(1.2)} ${X(-0.65)} ${Y(1.2)} ${X(-0.65)} ${Y(0.35)}C${X(-0.65)} ${Y(-0.1)} ${X(-0.15)} ${Y(-0.5)} ${X(0)} ${Y(-1)}Z`; }],
-    butterfly: [1.1, 0.9, (x, y, r) => {
-      const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
-      const wing = (s) => `M${X(0.1 * s)} ${Y(-0.1)}C${X(0.3 * s)} ${Y(-1.1)} ${X(1.25 * s)} ${Y(-1.05)} ${X(1.05 * s)} ${Y(-0.25)}C${X(1 * s)} ${Y(0)} ${X(0.75 * s)} ${Y(0.1)} ${X(0.6 * s)} ${Y(0.1)}C${X(1.1 * s)} ${Y(0.25)} ${X(0.85 * s)} ${Y(1)} ${X(0.45 * s)} ${Y(0.8)}C${X(0.25 * s)} ${Y(0.7)} ${X(0.12 * s)} ${Y(0.4)} ${X(0.1 * s)} ${Y(0.25)}Z`;
-      return wing(1) + wing(-1) + `M${X(0)} ${Y(-0.45)}C${X(0.16)} ${Y(-0.45)} ${X(0.12)} ${Y(0.6)} ${X(0)} ${Y(0.65)}C${X(-0.12)} ${Y(0.6)} ${X(-0.16)} ${Y(-0.45)} ${X(0)} ${Y(-0.45)}Z`;
-    }],
-    // Motivos de los demás temas (mismo criterio: cerrados y enteros).
-    egg: [0.8, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(-1)}C${X(0.5)} ${Y(-1)} ${X(0.78)} ${Y(-0.2)} ${X(0.78)} ${Y(0.25)}C${X(0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(0.25)}C${X(-0.78)} ${Y(-0.2)} ${X(-0.5)} ${Y(-1)} ${X(0)} ${Y(-1)}Z` + ring(x - r * 0.2, y - r * 0.2, r * 0.2) + ring(x + r * 0.3, y + r * 0.3, r * 0.2); }],
-    paw: [1, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(-0.3)} ${Y(0.95)}L${X(-0.4)} ${Y(0.3)}L${X(-0.98)} ${Y(-0.35)}L${X(-0.7)} ${Y(-0.55)}L${X(-0.24)} ${Y(-0.1)}L${X(-0.18)} ${Y(-0.95)}L${X(0.18)} ${Y(-0.95)}L${X(0.24)} ${Y(-0.1)}L${X(0.7)} ${Y(-0.55)}L${X(0.98)} ${Y(-0.35)}L${X(0.4)} ${Y(0.3)}L${X(0.3)} ${Y(0.95)}Z`; }],
-    fern: [0.85, 1, (x, y, r) => {
-      const leaf = (x0, y0, a, q) => { const c = Math.cos(a), s = Math.sin(a), p = (u, v) => `${fmt(x + (x0 + (u * c - v * s) * q) * r)} ${fmt(y + (y0 + (u * s + v * c) * q) * r)}`; return `M${p(0, 0)}Q${p(0.5, -0.42)} ${p(1, 0)}Q${p(0.5, 0.42)} ${p(0, 0)}Z`; };
-      return leaf(0, -0.35, -Math.PI / 2, 0.65) + [[-0.2, 0.6], [0.25, 0.68], [0.7, 0.6]].map(([v, q]) => leaf(0.04, v, -0.6, q) + leaf(-0.04, v, Math.PI + 0.6, q)).join("");
-    }],
-    shell: [1, 0.9, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); const top = [-0.95, -0.6, -0.2, 0.2, 0.6, 0.95]; const yy = (u) => -0.05 - 0.6 * Math.sqrt(1 - u * u * 0.95); let d = `M${X(0)} ${Y(0.8)}L${X(-0.95)} ${Y(yy(-0.95))}`; for (let k = 1; k < 6; k++) { const u = (top[k] + top[k - 1]) / 2; d += `Q${X(u * 1.04)} ${Y(yy(u) - 0.32)} ${X(top[k])} ${Y(yy(top[k]))}`; } return d + "Z" + [-0.4, 0, 0.4].map((u) => `M${X(u * 0.16)} ${Y(0.5)}L${X(u * 1.1 - 0.07)} ${Y(-0.35)}L${X(u * 1.1 + 0.07)} ${Y(-0.35)}Z`).join(""); }],
-    molecule: [1.05, 1, (x, y, r, t0) => { const a = t0, q = r * 0.42; return ring(x, y, q) + [0, 1.9, 4.1].map((d, k) => ring(x + Math.cos(a + d) * r * 0.7, y + Math.sin(a + d) * r * 0.7, r * [0.26, 0.24, 0.28][k])).join(""); }],
-    hexa: [1, 1, (x, y, r, t0) => P(Array.from({ length: 6 }, (_, k) => [x + Math.cos(t0 + (k * Math.PI) / 3) * r * 0.95, y + Math.sin(t0 + (k * Math.PI) / 3) * r * 0.95])) + ring(x, y, r * 0.45)],
-    // Remates pequeños: una sola pieza lisa cada uno.
-    pearl: [0.8, 0.8, (x, y, r) => ring(x, y, r * 0.75)],
-    spark: [1, 1, (x, y, r) => `M${fmt(x)} ${fmt(y - r)}Q${fmt(x + r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x + r)} ${fmt(y)}Q${fmt(x + r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x)} ${fmt(y + r)}Q${fmt(x - r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x - r)} ${fmt(y)}Q${fmt(x - r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x)} ${fmt(y - r)}Z`],
-  };
-  const low = ["flower", "butterfly", "heart", "flower", "bubble", "star"], high = ["cloud", "star", "moon", "butterfly", "cloud", "heart"], tiny = ["spark", "pearl", "spark", "pearl", "drop"];
   // De grandes a pequeños: los grandes toman los huecos amplios y los chicos rematan.
-  const own = MOTIFS[theme], plan = own ? own[2] || [[0.064, 3], [0.046, 3], [0.026, 4]] : [[0.09, 8], [0.064, 12], [0.046, 12], [0.026, 26]];
+  const own = MOTIFS[theme], plan = own[2] || [[0.064, 3], [0.046, 3], [0.026, 4]];
   for (const [q, n] of plan) for (let i = 0; i < n; i++) {
     const r = U * q * rFloat(rng, 0.9, 1.1), t0 = rFloat(rng, 0, TAU);
     for (let t = 0; t < 40; t++) {
       const x = rFloat(rng, frame.x0, frame.x1), y = rFloat(rng, frame.y0, frame.y1);
-      const set = own ? own[q < 0.03 ? 1 : 0] : q < 0.03 ? tiny : y < frame.y0 + h * 0.45 ? high : low, [kx, ky, draw] = kinds[set[(i + t) % set.length]];
+      const set = own[q < 0.03 ? 1 : 0], [kx, ky, draw] = MOTIF_SHAPES[set[(i + t) % set.length]];
       if (!free({ x0: x - r * kx, x1: x + r * kx, y0: y - r * ky, y1: y + r * ky })) continue;
       out.push(`<path d="${draw(x, y, r, t0)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linejoin="round"/>`);
       break;
@@ -206,7 +291,7 @@ const MOTIFS = {
 
 // Mapa: tema → generador de fondo temático.
 // Marco entero, para páginas sin figura; con figura, el dibujo espera a saber dónde
-// está (kidsBackdrop con su propio `free`). Infantil no dibuja nada aquí.
+// está (themeMotifs con su propio `free`). Infantil no dibuja nada aquí.
 const freeInFrame = (frame, gap = 3) => {
   const taken = [];
   return (q) => {
@@ -216,7 +301,7 @@ const freeInFrame = (frame, gap = 3) => {
   };
 };
 const THEME_BG_GENERATORS = {
-  ...Object.fromEntries(Object.keys(MOTIFS).map((theme) => [theme, (rng, frame, o) => kidsBackdrop(rng, frame, { stroke: o._stroke, free: freeInFrame(frame), theme })])),
+  ...Object.fromEntries(Object.keys(MOTIFS).map((theme) => [theme, (rng, frame, o) => themeMotifs(rng, frame, { stroke: o._stroke, free: freeInFrame(frame), theme })])),
   kids: () => "",
 };
 
@@ -1643,7 +1728,7 @@ export async function generateZenFigure(doc, opts) {
   // dejaban astillas). El tangle va después, recortado a la unión.
   // Antes, un halo blanco sin línea: los cortes del tangle de debajo se unen
   // al halo en vez de quedar como astillas pegadas al contorno.
-  const unionShape = (ds, w, inner) => `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.4)}" stroke-linejoin="round"/>`).join("")}` +
+  const unionShape = (ds, w, inner, halo = gap * 2.4) => `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${fmt(halo)}" stroke-linejoin="round"/>`).join("")}` +
     `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#000" stroke-width="${fmt(w * 2)}" stroke-linejoin="round"/>`).join("")}` +
     `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="none"/>`).join("")}${inner}`;
   const el = (d, fill = "none", w = stroke) => `<path d="${d}" fill="${fill}" stroke="#000" stroke-width="${fmt(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -1724,7 +1809,7 @@ export async function generateZenFigure(doc, opts) {
   const kidsBg = bgKind === "themed" && opts.themedBackground === "kids" && !empty;
   const frameRings = [[{ x: frame.x0, y: frame.y0 }, { x: frame.x1, y: frame.y0 }, { x: frame.x1, y: frame.y1 }, { x: frame.x0, y: frame.y1 }]];
   const frameClip = clipOf(frameD);
-  const bg = [], bgLines = [];
+  const bg = [], bgLines = [], landscape = []; // paisaje infantil (colinas o dunas)
   if (opts.figureBackground === "none") {
     // Escena: el fondo lo pone la página una sola vez (generateZenScene).
   } else if (bgKind === "themed") {
@@ -1732,8 +1817,21 @@ export async function generateZenFigure(doc, opts) {
     // que se recortan al marco. No usa tangles del BG_POOL, sino geometría
     // propia del tema (helechos, burbujas, estrellas, moléculas, nubes…).
     // Infantil: el fondo se coloca después, cuando ya se sabe dónde
-    // están la figura y las siluetas escondidas (kidsBackdrop).
+    // están la figura y las siluetas escondidas (themeMotifs).
     const themedSvg = kidsBg ? "" : themedBgFn(rng, frame, { _stroke: stroke });
+    if (kidsBg) {
+      // Paisaje: dos colinas detrás del suelo, o dos dunas si la figura nada.
+      const lrng = createRNG(hash(seed, 0x1a4d)), W0 = frame.x1 - frame.x0, H0 = frame.y1 - frame.y0;
+      const base = def.branch && opts.groundBand !== false ? Math.min(tf(0, def.branch + 0.06)[1], frame.y1) : null;
+      const rows = base === null ? [[frame.y1 - H0 * 0.2, H0 * 0.022, 2.2], [frame.y1 - H0 * 0.1, H0 * 0.018, 2.8]] : [[base - H0 * 0.3, H0 * 0.05, 1.3], [base - H0 * 0.16, H0 * 0.04, 1.7]];
+      for (const [y0, amp, waves] of rows) {
+        const ph = rFloat(lrng, 0, TAU), pts = [];
+        for (let k = 0; k <= 60; k++) pts.push({ x: frame.x0 + (W0 * k) / 60, y: y0 + amp * Math.sin((k / 60) * waves * TAU + ph) });
+        landscape.push(pts);
+        const b = pb(); smoothPath(b, pts);
+        bg.push(`<g clip-path="url(#${frameClip})">${el(b.d, "none", stroke * 1.1)}</g>`);
+      }
+    }
     if (themedSvg) bg.push(`<g clip-path="url(#${frameClip})">${themedSvg}</g>`);
   } else if (bgKind === "rays" && opts.flowPage) {
     // Estallido radial de página completa: disco central y tres anillos, cada uno
@@ -1886,6 +1984,39 @@ export async function generateZenFigure(doc, opts) {
     return { figure: null, background: bgKind };
   }
 
+  // Un tangle infantil para la caja `box`; ok(x, y, r) dice si un detalle cabe entero ahí.
+  let kidLast = [];
+  const kidTangle = (box, ok, ids = Object.keys(KID_TANGLES), mul = 1, tilt = 0.9) => {
+    const free = ids.filter((k) => !kidLast.includes(k)), id = free[Math.floor(rng() * free.length)];
+    kidLast = [...kidLast.slice(-4), id];
+    const w = box.x1 - box.x0, h = box.y1 - box.y0, an = rFloat(rng, -tilt, tilt), ca = Math.cos(an), sa = Math.sin(an);
+    // Celda grande al empezar el libro y menor al final; en zonas estrechas baja para que se lea el patrón.
+    const c = Math.max(7.5, Math.min(13 - 3.5 * (level ?? 0.5), Math.min(w, h) * 0.55)) * mul;
+    const cx = (box.x0 + box.x1) / 2 + rFloat(rng, -0.5, 0.5) * c, cy = (box.y0 + box.y1) / 2 + rFloat(rng, -0.5, 0.5) * c;
+    const at = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca], T = (u, v) => at(u, v).map(fmt).join(" ");
+    // Solo se emite lo que cae en la zona visible (con 2 mm de sobra): SVG ligero y sin coordenadas lejanas.
+    const X0 = Math.max(box.x0, frame.x0) - 2, X1 = Math.min(box.x1, frame.x1) + 2, Y0 = Math.max(box.y0, frame.y0) - 2, Y1 = Math.min(box.y1, frame.y1) + 2;
+    T.near = (u, v) => { const [x, y] = at(u, v); return x > X0 - c && x < X1 + c && y > Y0 - c && y < Y1 + c; };
+    T.line = (...uv) => {
+      let d = "", end = "";
+      for (let k = 1; k < uv.length; k++) {
+        const [x, y] = at(...uv[k - 1]), [x2, y2] = at(...uv[k]), dx = x2 - x, dy = y2 - y;
+        let t0 = 0, t1 = 1;
+        for (const [p, q] of [[-dx, x - X0], [dx, X1 - x], [-dy, y - Y0], [dy, Y1 - y]]) { if (Math.abs(p) < 1e-9) { if (q < 0) t0 = 2; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p); }
+        if (t0 >= t1) continue;
+        const from = `${fmt(x + dx * t0)} ${fmt(y + dy * t0)}`, to = `${fmt(x + dx * t1)} ${fmt(y + dy * t1)}`;
+        d += `${from === end ? "" : `M${from}`}L${to}`; end = to;
+      }
+      return d;
+    };
+    const { net, bits } = KID_TANGLES[id](T, Math.hypot(w, h) / 2 + c, c);
+    const whole = bits.map(([u, v, q, kind]) => [...at(u, v), q, kind]).filter(([x, y, q]) => ok(x, y, q));
+    if (!net) return "";
+    return `<g data-tangle="${id}">${el(net, "none", stroke)}${whole.map(([x, y, q, kind]) => el(MOTIF_SHAPES[kind][2](x, y, kind === "pearl" ? q / 0.75 : q, an), "none", stroke)).join("")}</g>`;
+  };
+
+  const hillsAt = body.length; // los tangles de colinas y dunas van aquí, detrás del aura
+
   /* ---- 2) Auras (eco del contorno) mediante trazos anchos negro/blanco ---- */
   const silD = silCmds.map((cm) => shapeD(cm, 0)).join(" ");
   const ringGap = gap * rFloat(rng, 1.5, 2.0);
@@ -1893,8 +2024,8 @@ export async function generateZenFigure(doc, opts) {
   // Halo blanco por fuera del aura exterior y margen junto al marco: los
   // tangles del fondo que cortan quedan unidos a ellos, no como astillas.
   // (Solo con strings: en facetado y vitral las líneas deben llegar al marco.)
-  if (rich && fStyle === "strings") auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(2 * aura * ringGap + stroke + gap * 3)}" stroke-linejoin="round"/>`,
-    ...(opts.figureBackground === "none" ? [] : [`<path d="${frameD}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 3)}"/>`]));
+  if (rich && fStyle === "strings") auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(2 * aura * ringGap + stroke + gap * (kidsBg ? 0 : 3))}" stroke-linejoin="round"/>`,
+    ...(opts.figureBackground === "none" || kidsBg ? [] : [`<path d="${frameD}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 3)}"/>`]));
   for (let k = aura; k >= 1; k--) {
     const wOut = 2 * k * ringGap;
     // Origami: esquinas rectas también en las auras.
@@ -1902,7 +2033,10 @@ export async function generateZenFigure(doc, opts) {
     auraEls.push(`<path d="${silD}" fill="none" stroke="#000" stroke-width="${fmt(wOut + stroke)}" ${lj}/>`);
     auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(wOut - stroke)}" ${lj}/>`);
   }
-  body.push(`<g clip-path="url(#${frameClip})">${auraEls.join("")}</g>`);
+  // Infantil: el aura no asoma por debajo del suelo.
+  const auraEnd = kidsBg && def.branch && opts.groundBand !== false ? Math.min(frame.y1, tf(0, def.branch + 0.06)[1]) : frame.y1;
+  const auraClip = auraEnd < frame.y1 ? clipOf(polyD([{ x: frame.x0, y: frame.y0 }, { x: frame.x1, y: frame.y0 }, { x: frame.x1, y: auraEnd }, { x: frame.x0, y: auraEnd }])) : frameClip;
+  body.push(`<g clip-path="url(#${auraClip})">${auraEls.join("")}</g>`);
 
   // Todas las piezas, no solo la silueta: varita, hoja, agua o «zzz» quedan fuera de ella.
   const allRings = () => {
@@ -1928,7 +2062,7 @@ export async function generateZenFigure(doc, opts) {
       : def.cryptid ? FIGURE_IDS.filter((f) => FIGURES[f].cryptid && FIGURES[f].hide && !RETIRED_FIGURES.includes(f)) : null;
     const adultMode = !FIGURE_SETS.kids.includes(figName);
     // hidePool (preset): repertorio propio del libro (océano, Navidad).
-    const pool = (Array.isArray(opts.hidePool) ? opts.hidePool : theme && theme.length > 1 ? theme : adultMode ? hiddenPoolFor(figName) : HIDEABLE).filter((f) => f !== figName && FIGURES[f]);
+    const pool = (Array.isArray(opts.hidePool) ? opts.hidePool : theme && theme.length > 1 ? theme : adultMode ? hiddenPoolFor(figName) : kidsBg && !def.branch ? ["fish", "whale", "turtle", "penguin", "snail", "heart"] : HIDEABLE).filter((f) => f !== figName && FIGURES[f]);
     const placed = [], out = [];
     for (let n = 0; n < nHidden; n++) {
       const other = FIGURES[pool[Math.floor(rng() * pool.length)]];
@@ -1959,7 +2093,7 @@ export async function generateZenFigure(doc, opts) {
         const eb = gap * 1.3, all = ds[big];
         const echo = `<g clip-path="url(#${cid})"><path d="${all}" fill="none" stroke="#000" stroke-width="${fmt(2 * eb + stroke)}" stroke-linejoin="round"/>` +
           `<path d="${all}" fill="none" stroke="#fff" stroke-width="${fmt(2 * eb - stroke)}" stroke-linejoin="round"/></g>`;
-        out.push(`<g data-hidden="${FIGURE_IDS.find((f) => FIGURES[f] === other)}">${unionShape(ds, strStroke, echo)}</g>`);
+        out.push(`<g data-hidden="${FIGURE_IDS.find((f) => FIGURES[f] === other)}">${unionShape(ds, strStroke, echo, kidsBg ? 0 : undefined)}</g>`);
         break;
       }
     }
@@ -1968,9 +2102,9 @@ export async function generateZenFigure(doc, opts) {
   }
   if (kidsBg || themedOverlay) {
     const sil = allRings(), pts = denseRings(sil, gap);
-    const keep = aura * 2 * ringGap + gap * (kidsBg ? 0.9 : 2.4), m = gap * (kidsBg ? 0.9 : 1.8);
+    const keep = aura * 2 * ringGap + gap * 2.4, m = gap * 1.8;
     let floor = null;
-    if (def.branch && opts.groundBand !== false) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); floor = [by - bh * 0.7, by + bh * 0.7]; }
+    if (def.branch && opts.groundBand !== false) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); floor = [by - bh * 0.7, kidsBg && frame.y1 - (by + bh * 0.6) < 13 ? frame.y1 : by + bh * 0.7]; }
     const taken = [...miniBoxes];
     const free = (q) => {
       const e = gap * 2; // el margen blanco junto al marco taparía el motivo
@@ -1983,18 +2117,66 @@ export async function generateZenFigure(doc, opts) {
       taken.push(q);
       return true;
     };
-    const motifs = kidsBackdrop(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke * (kidsBg ? 1 : 0.8), free, theme: opts.themedBackground });
-    body.splice(minisAt, 0, `<g data-themed="${opts.themedBackground}">${kidsBg ? motifs : knockoutThemed(motifs, gap * 1.6)}</g>`);
+    const mrng = createRNG(hash(seed, 0x7e3d));
+    let motifs;
+    if (kidsBg) {
+      const near2 = [...pts, ...denseRings(miniBoxes.map((b) => [{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }]), gap)];
+      const halo = aura * ringGap + stroke + gap * 0.2;
+      const horizon = (x, l = landscape[0]) => (l ? l[Math.max(0, Math.min(60, Math.round(((x - frame.x0) / (frame.x1 - frame.x0)) * 60)))].y : frame.y1);
+      const dist = (x, y) => {
+        if (inside(sil, x, y) || miniBoxes.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1)) return -1;
+        let d = Math.min(x - frame.x0, frame.x1 - x, y - frame.y0, frame.y1 - y);
+        if (floor) d = Math.min(d, y < (floor[0] + floor[1]) / 2 ? floor[0] - y : y - floor[1]);
+        if (y > horizon(x) && (!floor || y < floor[1])) return -1; // colinas y dunas ya llevan tangle
+        for (const p of landscape[0] || []) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
+        near2.forEach((p, k) => { d = Math.min(d, Math.hypot(p.x - x, p.y - y) - (k < pts.length ? halo : 0)); });
+        return d;
+      };
+      const sea = !floor;
+      const setAt = (x, y, small) => {
+        const up = y < horizon(x);
+        if (small) return sea ? ["pearl", "drop", "pearl", "love"] : up ? ["spark", "pearl", "love", "star"] : ["pearl", "love", "drop", "star"];
+        return sea ? ["bubble", "fish", "heart", "bubble", "fish", "fan", "star"] : up ? ["cloud", "star", "moon", "butterfly", "heart", "sun"] : ["flower", "butterfly", "flower", "heart"];
+      };
+      motifs = fillVoids(mrng, frame, { stroke: stroke * 1.1, dist, setAt });
+    } else motifs = knockoutThemed(themeMotifs(mrng, frame, { stroke: strStroke * 0.8, free, theme: opts.themedBackground }), gap * 1.6);
+    body.splice(minisAt, 0, `<g data-themed="${opts.themedBackground}">${motifs}</g>`);
+    if (landscape.length) {
+      const end = floor ? Math.min(frame.y1, (floor[0] + floor[1]) / 2) : frame.y1, halo2 = aura * ringGap + 1.2;
+      const hills = landscape.map((l, k) => {
+        const under = landscape[k + 1] || [{ x: frame.x0, y: end }, { x: frame.x1, y: end }], poly = [...l, ...[...under].reverse()], rings = [poly], edge = denseRings(rings, 1.5);
+        const ok = (x, y, q) => inside(rings, x, y) && !inside(sil, x, y) && !edge.some((p) => Math.hypot(p.x - x, p.y - y) < q + 1.2) && !pts.some((p) => Math.hypot(p.x - x, p.y - y) < q + halo2) && (!floor || y + q < floor[0] - 1)
+          && !miniBoxes.some((b) => x + q > b.x0 && x - q < b.x1 && y + q > b.y0 && y - q < b.y1);
+        return `<g clip-path="url(#${clipOf(polyD(clipToRect(poly, frame)))})">${kidTangle(bboxOf(rings), ok, KID_LAND, 1.1, 0.2)}</g>`;
+      });
+      body.splice(hillsAt, 0, ...hills);
+    }
   }
+
+  // Suelo infantil: banderines (un zigzag de borde a borde) con una bolita en cada triángulo.
+  const bunting = (y, h) => {
+    const W0 = frame.x1 - frame.x0, n = Math.max(4, Math.round(W0 / Math.max(15, h * 0.95))), w = W0 / n, r = Math.min(w, h) * 0.13, b = pb(0), dots = [];
+    const top = (x) => y - h / 2 - h * 0.15 * ((x - frame.x0) / W0), bot = (x) => y + h * 0.6 - h * 0.1 * ((x - frame.x0) / W0);
+    b.moveTo(frame.x0, top(frame.x0));
+    for (let k = 0; k < n; k++) {
+      const x = frame.x0 + k * w, m = x + w / 2;
+      b.lineTo(m, bot(m)).lineTo(x + w, top(x + w));
+      dots.push([m, top(m) + (bot(m) - top(m)) * 0.33]);
+      if (k) dots.push([x, top(x) + (bot(x) - top(x)) * 0.67]);
+    }
+    return el(b.d, "none", stroke * 1.1) + dots.map(([x, yy]) => el(ring(x, yy, r), W, stroke)).join("");
+  };
 
   /* ---- 3) Rama / tallo (por delante del fondo, detrás de la figura) ---- */
   if (def.branch && opts.groundBand !== false) {
-    const [, by] = tf(0, def.branch + 0.06);
-    const h = Math.max(gap * 5, s * 0.1);
+    const [, by0] = tf(0, def.branch + 0.06);
+    let h = Math.max(gap * 5, s * 0.1), by = by0;
+    // Infantil: si debajo del suelo solo quedaría una franja lisa, el suelo llega hasta el marco.
+    if (kidsBg && frame.y1 - (by + h * 0.6) < 13) { const top = by - h / 2; h = Math.max(6, frame.y1 - top + 1); by = top + h / 2; }
     const poly = clipToRect([{ x: frame.x0 - 2, y: by - h / 2 }, { x: frame.x1 + 2, y: by - h / 2 - h * 0.15 }, { x: frame.x1 + 2, y: by + h / 2 }, { x: frame.x0 - 2, y: by + h / 2 + h * 0.1 }], frame);
     const d = polyD(poly);
     const cid = clipOf(d);
-    body.push(`<path d="${d}" fill="#fff" stroke="none"/><g clip-path="url(#${cid})">${tangleIn(byId.get(rng() < 0.5 ? "static" : "keeko"), bboxOf([poly]), 1.1, 0.04)}</g>${el(d, "none", outStroke)}`);
+    body.push(`<path d="${d}" fill="#fff" stroke="none"/><g clip-path="url(#${cid})">${kidsBg ? bunting(by, h) : tangleIn(byId.get(rng() < 0.5 ? "static" : "keeko"), bboxOf([poly]), 1.1, 0.04)}</g>${el(d, "none", outStroke)}`);
   }
   if (def.stem) {
     const [sx, sy] = tf(0, 0.8);
@@ -2003,6 +2185,23 @@ export async function generateZenFigure(doc, opts) {
       .lineTo(a.x + a.w / 2 + 3, frame.y1 + 1).quadTo(sx + (a.x + a.w / 2 - sx) * 0.3 + 4, (sy + frame.y1) / 2, sx + 1.2, sy);
     body.push(`<g clip-path="url(#${frameClip})">${el(b.d, W, outStroke)}</g>`);
   }
+
+  /* ---- 3b) Relleno infantil: un tangle grande por zona (KID_TANGLES) ---- */
+  // Capas en orden de dibujo: donde tape una pieza posterior no van detalles.
+  const mirrored = (q) => ({ src: q, mir: true, rings: flatten(xform(q.cmds, 0, 0, 0, -1, 1), tf) });
+  const layered = (list) => list.flatMap((q) => [{ src: q, mir: false, rings: flatten(q.cmds, tf) }, ...(q.mirror ? [mirrored(q)] : [])]);
+  const kidLayers = kidsBg ? [...layered(back), ...layered(parts), ...layered(front), ...(def.deco ? layered(def.deco()) : [])].map((l) => ({ ...l, pts: denseRings(l.rings.filter((q) => q.length), 1.5) })) : [];
+  let kidHole = null;
+  const kidsFill = (src, mir, box, within) => {
+    const at = kidLayers.findIndex((l) => l.src === src && l.mir === mir);
+    const over = kidLayers.slice(at + 1).concat(kidHole ? [kidHole] : []);
+    const ok = (x, y, rr) => {
+      if (x - rr < frame.x0 + 1.5 || x + rr > frame.x1 - 1.5 || y - rr < frame.y0 + 1.5 || y + rr > frame.y1 - 1.5 || !within(x, y)) return false;
+      for (let k = 0; k < 12; k++) { const an = (k / 12) * TAU; if (!within(x + Math.cos(an) * (rr + 1.4), y + Math.sin(an) * (rr + 1.4))) return false; }
+      return !over.some((l) => (l.rings.length && inside(l.rings, x, y)) || l.pts.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < (rr + 2) ** 2));
+    };
+    return kidTangle(box, ok);
+  };
 
   /* ---- 4) Piezas con tangle propio (detrás / delante) ---- */
   const piece = (p, mirrorX = false, front = false) => {
@@ -2015,7 +2214,8 @@ export async function generateZenFigure(doc, opts) {
       return facetPartSvg({ cmds }, rings, dc, clipOf(dc));
     }
     let inner = "";
-    if (p.tangle && !empty && fStyle !== "glass") {
+    if (kidsBg && p.tangle) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFill(p, mirrorX, bb, (x, y) => inside(rings, x, y))}</g>`;
+    else if (p.tangle && !empty && fStyle !== "glass") {
       // M5: usar zona anatómica para filtrar tangles apropiados.
       // Si hay paleta definida (libro), priorizar la paleta sobre la zona.
       const basePool = p.tangle === "detail" ? DETAIL_POOL : p.tangle === "round" ? ["printemps", "purk", "tipple"] : POOL.map((t) => t.id);
@@ -2024,10 +2224,10 @@ export async function generateZenFigure(doc, opts) {
     }
     // Piezas de delante (orgánulos, caras): halo blanco fino para que el
     // tangle de debajo no deje astillas pegadas a su borde.
-    const halo = front && rich && p.halo !== false ? `<path d="${dc}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.2)}" stroke-linejoin="round"/>` : "";
+    const halo = front && rich && !kidsBg && p.halo !== false ? `<path d="${dc}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.2)}" stroke-linejoin="round"/>` : "";
     // Margen blanco interior: las celdas del tangle cortadas en el contorno se
     // unen al borde en vez de quedar como astillas (como en las secciones).
-    const margin = rich && inner ? `<path d="${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>` : "";
+    const margin = rich && inner && !kidsBg ? `<path d="${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>` : "";
     return `${halo}<path d="${dc}" fill="#fff" stroke="none"/>${inner}${margin}${el(d, "none", strStroke * 1.1)}`;
   };
   const pieces = (list, front = false) => list.flatMap((p) => (p.mirror ? [piece(p, false, front), piece(p, true, front)] : [piece(p, false, front)]));
@@ -2101,7 +2301,7 @@ export async function generateZenFigure(doc, opts) {
     }
     if (!cands.length) return "";
     for (let tries = 0; tries < 160; tries++) {
-      const k = [0.3, 0.25, 0.2, 0.16][Math.floor(tries / 40)] * rFloat(rng, 0.92, 1.05);
+      const k = (kidsBg ? [0.22, 0.2, 0.18, 0.16] : [0.3, 0.25, 0.2, 0.16])[Math.floor(tries / 40)] * rFloat(rng, 0.92, 1.05);
       const [cu, cv] = cands[Math.floor(rng() * cands.length)];
       const u0 = cu - k * scx, v0 = cv - k * scy;
       const cmdsList = miniCmds.map((cm) => xform(cm, u0, v0, 0, k));
@@ -2114,6 +2314,10 @@ export async function generateZenFigure(doc, opts) {
       if (frontRings.some((fr) => { const n = pts.filter((pt) => inside(fr, pt.x, pt.y)).length; return n > 0 && n < pts.length; })) continue;
       const ds = cmdsList.map((cm) => shapeD(cm, 0));
       const cid = clipOf(ds.join(" "));
+      if (kidsBg) {
+        kidHole = { rings: ringsM, pts: denseRings(ringsM, 1.5) };
+        return `<g data-hidden="${figName}">${unionShape(ds, strStroke * 1.1, "", 0)}</g>`;
+      }
       const t = pickTangle(POOL);
       return `<g data-hidden="${figName}">${unionShape(ds, strStroke * 1.1, `<g clip-path="url(#${cid})">${tangleIn(t, bm, 1.05)}</g>`)}</g>`;
     }
@@ -2145,7 +2349,13 @@ export async function generateZenFigure(doc, opts) {
     const lines = pb();
     for (const l of sec.lines) smoothPath(lines, l);
     const edgeD = `${lines.d} ${dc}`;
-    for (const q of sec.sections) {
+    for (const q of kidsBg ? sec.sections : []) {
+      let g = kidsFill(p, false, q, (x, y) => sec.labelAt(x, y) === q.i * 100 + q.j);
+      if (sec.nB) g = `<g clip-path="url(#${clipOf(polyD(sec.stripB(q.j)))})">${g}</g>`;
+      if (sec.nA) g = `<g clip-path="url(#${clipOf(polyD(sec.stripA(q.i)))})">${g}</g>`;
+      inner.push(g);
+    }
+    for (const q of kidsBg ? [] : sec.sections) {
       if (empty || q.area < gap * gap * 14) continue; // «Tu turno» o astilla: queda lisa
       // Muy alargada (p. ej. 60 × 5 mm en cola o pata): con el margen blanco el
       // tangle quedaría en astillas; se deja lisa (un canal fácil de colorear).
@@ -2212,7 +2422,8 @@ export async function generateZenFigure(doc, opts) {
     figure.push(`<g>${half}</g>`, `<g transform="translate(${fmt(2 * fcx)} 0) scale(-1 1)">${half}</g>`);
     if (def.center) figure.push(decoSvg(def.center()));
   } else {
-    figure.push(...parts.map(partSvg), ...pieces(front, true), nestedSvg());
+    const nest = kidsBg ? nestedSvg() : null; // infantil: antes que las partes, para que sus detalles la esquiven
+    figure.push(...parts.map(partSvg), ...pieces(front, true), nest ?? nestedSvg());
     if (def.deco) figure.push(decoSvg(def.deco()));
   }
   // Path de la silueta (sin sketchy) para auditoría de cobertura y contraste (M2, M10).
@@ -2366,7 +2577,7 @@ export async function generateZenScene(doc, opts) {
     taken.push(q);
     return true;
   };
-  const motifs = MOTIFS[theme] ? knockoutThemed(kidsBackdrop(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free: freeSpot, theme }), 2.4) : "";
+  const motifs = MOTIFS[theme] ? knockoutThemed(themeMotifs(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free: freeSpot, theme }), 2.4) : "";
 
   if (Array.isArray(doc.defs)) doc.defs.push(...subDefs);
   else doc.body.unshift(`<defs>${subDefs.join("")}</defs>`);
