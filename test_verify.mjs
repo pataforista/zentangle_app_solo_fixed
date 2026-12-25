@@ -1391,6 +1391,24 @@ async function runTests() {
         const t = [...d.body.join("").matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1]).filter((x) => banned.includes(x));
         assert.deepStrictEqual(t, [], `ERROR: el infantil usa tangles excluidos: ${t.join(", ")}`);
       }
+      // Temas de adulto: las caras lisas grandes llevan cenefa, sin coordenadas inválidas.
+      for (const [theme, fig] of [["cats", "cat"], ["cats", "mooncat"], ["cryptids", "wendigo"], ["cryptids", "bigfoot"], ["christmas", "gift"], ["birds", "penguin"]]) {
+        const d = { body: [], defs: [] };
+        await generateZentangle(d, { seed: 5, presetName: `zen_figure_${theme}`, overrides: { seed: 5, figureName: fig, figureLayout: "zoom" }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
+        const h = d.body.join("");
+        assert.ok(/data-face="band"/.test(h) && !/NaN|undefined|Infinity/.test(h), `ERROR: ${fig} (${theme}) con la cara lisa o coordenadas inválidas.`);
+      }
+      // Doble página: nunca pegada a otra página con la misma figura.
+      {
+        const { spreadFigureFor } = await import("./js/core/bookSeeds.js"), { singleFigureOf } = await import("./js/generators/zentangle.generator.js");
+        const { SPREAD_FIGURES } = await import("./js/generators/spread.js"), { designUnits } = await import("./js/core/bookPlan.js"), { ZENTANGLE_PRESETS } = await import("./js/generators/zentangle.presets.js");
+        const ids = ZENTANGLE_PRESETS.zen_figure.figures, units = designUnits(40, { spreads: true });
+        for (let b = 1; b <= 60; b++) {
+          const one = singleFigureOf(b * 7919, "zen_figure", ids); let n = 0, k = 0;
+          const book = units.map((u) => (u.kind === "spread" ? spreadFigureFor(ids, SPREAD_FIGURES, b * 7919, k++, units, one) : one(n++)));
+          assert.ok(book.every((f, i) => !i || f !== book[i - 1]), `ERROR: libro ${b * 7919} con dos páginas seguidas de la misma figura.`);
+        }
+      }
       // Infantil: cada página lleva tangles grandes de la guía, y el fondo motivos de sobra (nada de páginas vacías).
       const { TANGLE_INFO: KT } = await import("./js/generators/bookExtras.js");
       for (const fig of FIGURE_SETS.kids) for (const seed of [5, 77]) {

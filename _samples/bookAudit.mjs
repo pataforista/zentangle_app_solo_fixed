@@ -10,7 +10,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const ROOT = new URL("..", import.meta.url).href.replace(/\/$/, "");
-const { generateZentangle } = await import(ROOT + "/js/generators/zentangle.generator.js");
+const { generateZentangle, singleFigureOf } = await import(ROOT + "/js/generators/zentangle.generator.js");
 const { generateSpread, SPREAD_FIGURES } = await import(ROOT + "/js/generators/spread.js");
 const { ZENTANGLE_PRESETS } = await import(ROOT + "/js/generators/zentangle.presets.js");
 const { BOOK_RECIPES } = await import(ROOT + "/js/core/bookRecipes.js");
@@ -62,7 +62,8 @@ async function makePage(recipe, baseSeed, i, units, tries) {
   const difficulty = recipe.progressive ? difficultyAt(i, recipe.designs) : null;
   if (units[i].kind === "spread") {
     const nth = units.slice(0, i).filter((u) => u.kind === "spread").length;
-    const figureName = spreadFigureFor(ZENTANGLE_PRESETS[recipe.style]?.figures, SPREAD_FIGURES, baseSeed, nth);
+    const figs = ZENTANGLE_PRESETS[recipe.style]?.figures;
+    const figureName = spreadFigureFor(figs, SPREAD_FIGURES, baseSeed, nth, units, singleFigureOf(baseSeed, recipe.style, figs));
     const sp = await generateSpread({ paper: PAPER, marginMm: M, seed, difficulty, figureName, rasterize });
     const r = raster(sp.wide, Math.round(PAPER.w * 2 * QPX));
     return { svg: sp.wide, r, wMm: PAPER.w * 2, area: inner.w * inner.h * 2, preset: "spread", figure: sp.figure };
@@ -203,6 +204,7 @@ if (process.env.BASELINE_WRITE) {
   }
 }
 for (const r of out) {
+  if (r.seqRepeat) fails.push(`${r.recipe}: ${r.seqRepeat} páginas seguidas con la misma figura`);
   if (r.nearDupPairs) fails.push(`${r.recipe}: ${r.nearDupPairs} pares casi iguales`);
   const wide = r.recipe === "kids" || r.recipe === "glass";
   if (r.recipe === "kids" && r.maxBlankMm >= 15) fails.push(`kids: una página con hueco de ${r.maxBlankMm} mm (≥ 15)`);

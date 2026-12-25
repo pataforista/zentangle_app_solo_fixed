@@ -2190,7 +2190,9 @@ export async function generateZenFigure(doc, opts) {
   // Capas en orden de dibujo: donde tape una pieza posterior no van detalles.
   const mirrored = (q) => ({ src: q, mir: true, rings: flatten(xform(q.cmds, 0, 0, 0, -1, 1), tf) });
   const layered = (list) => list.flatMap((q) => [{ src: q, mir: false, rings: flatten(q.cmds, tf) }, ...(q.mirror ? [mirrored(q)] : [])]);
-  const kidLayers = kidsBg ? [...layered(back), ...layered(parts), ...layered(front), ...(def.deco ? layered(def.deco()).map((l) => ({ ...l, deco: true })) : [])].map((l) => ({ ...l, pts: denseRings(l.rings.filter((q) => q.length), 1.5) })) : [];
+  // Fuera del infantil, las piezas lisas grandes (caras, brazos, lazos) se adornan igual: `plain`.
+  const plain = rich && fStyle === "strings" && !kidsBg;
+  const kidLayers = kidsBg || plain ? [...layered(back), ...layered(parts), ...layered(front), ...(def.deco ? layered(def.deco()).map((l) => ({ ...l, deco: true })) : [])].map((l) => ({ ...l, pts: denseRings(l.rings.filter((q) => q.length), 1.5) })) : [];
   let kidHole = null;
   const kidsFill = (src, mir, box, within) => {
     const at = kidLayers.findIndex((l) => l.src === src && l.mir === mir);
@@ -2206,8 +2208,8 @@ export async function generateZenFigure(doc, opts) {
   /* ---- 3c) Caras infantiles: cenefa zentangle en el borde y centro limpio ---- */
   // La cenefa se estrecha sola hasta desaparecer a FACE_AIR mm de ojos, mejillas o boca.
   const FACE_AIR = 3;
-  const faceTrim = kidsBg ? ["perlas", "gajos", "zigzag", "ondas", "petalos", "hojas"][hash(seed, 0xface) % 6] : null;
-  const faceSpot = kidsBg ? ["flower", "love", "star", "gem"][hash(seed, 0xf10e) % 4] : null;
+  const faceTrim = ["perlas", "gajos", "zigzag", "ondas", "petalos", "hojas"][hash(seed, 0xface) % 6];
+  const faceSpot = ["flower", "love", "star", "gem"][hash(seed, 0xf10e) % 4];
   // Adornos de la cara: uno centrado en la frente (o en la mejilla, si `brow` es falso) y, solo si aún
   // queda un hueco de BIG mm de radio, otro ahí con su gemelo al otro lado.
   const BIG = 12.5;
@@ -2233,9 +2235,23 @@ export async function generateZenFigure(doc, opts) {
     }
     return out;
   };
+  // Radio (mm) del mayor hueco de una pieza, contando lo que se dibuja encima.
+  const plainGap = (p, mir, rings, bb) => {
+    const x0 = Math.max(bb.x0, frame.x0), x1 = Math.min(bb.x1, frame.x1), y0 = Math.max(bb.y0, frame.y0), y1 = Math.min(bb.y1, frame.y1);
+    if (Math.min(x1 - x0, y1 - y0) < 2 * PLAIN_MM) return 0;
+    const later = kidLayers.slice(kidLayers.findIndex((l) => l.src === p && l.mir === mir) + 1), walls = [...denseRings(rings, 1.5), ...later.flatMap((l) => l.pts)];
+    let best = 0;
+    for (let y = y0 + PLAIN_MM; y <= y1 - PLAIN_MM; y += 2) for (let x = x0 + PLAIN_MM; x <= x1 - PLAIN_MM; x += 2) {
+      if (!inside(rings, x, y) || later.some((l) => l.rings.length && inside(l.rings, x, y))) continue;
+      best = Math.max(best, walls.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 99));
+    }
+    return best;
+  };
+  const PLAIN_MM = 9;
   const kidsFace = (p, mir, rings, bb) => {
     const later = kidLayers.slice(kidLayers.findIndex((l) => l.src === p && l.mir === mir) + 1).concat(kidHole ? [kidHole] : []);
-    if (Array.isArray(p.kids)) {
+    const mode = p.kids || "band";
+    if (kidsBg && Array.isArray(p.kids)) {
       // Cuerpo con la cara arriba: el tangle empieza por debajo, tras una línea de cuello.
       const [v0, v1] = p.kids, cut = (v, sag) => Array.from({ length: 25 }, (_, k) => { const u = -1.3 + (k * 2.6) / 24, [x, y] = tf(u, v + sag * Math.cos(u * 1.4)); return { x, y }; });
       const top = cut(v0, 0.03), low = cut(v1, 0), zone = [[...top, ...[...low].reverse()]], b = pb(), within = (x, y) => inside(rings, x, y) && inside(zone, x, y);
@@ -2248,14 +2264,16 @@ export async function generateZenFigure(doc, opts) {
     const edge = denseRings([rings.reduce((a, q) => (q.length > a.length ? q : a))], 1), N = edge.length;
     const feats = later.flatMap((l) => l.pts).filter((q) => inside(rings, q.x, q.y));
     const gapTo = (x, y, list) => list.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 99);
-    const half = Math.min(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2, B = p.kids === "spots" || p.kids === "cheek" ? 0 : Math.max(5, Math.min(7.5, half * 0.26));
+    const half = Math.min(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2, B = mode === "spots" || mode === "cheek" ? 0 : kidsBg ? Math.max(5, Math.min(7.5, half * 0.26)) : Math.max(4, Math.min(6, half * 0.24));
     let out = "", inner = [];
     if (B && N > 30) {
       const nor = edge.map((q, k) => {
         const a = edge[(k + N - 3) % N], c = edge[(k + 3) % N], L = Math.hypot(c.x - a.x, c.y - a.y) || 1, n = { x: -(c.y - a.y) / L, y: (c.x - a.x) / L };
         return inside(rings, q.x + n.x, q.y + n.y) ? n : { x: -n.x, y: -n.y };
       });
-      const lim = edge.map((q) => Math.min(B, gapTo(q.x, q.y, feats) - FACE_AIR)), J = 6, win = Array.from({ length: 2 * J + 1 }, (_, i) => i - J);
+      // En puntas y esquinas (estrella, lazo) la cenefa se cruzaría consigo misma: ahí se estrecha.
+      const tight = (q, k) => { for (let w = B; w > 1; w -= 0.75) if (gapTo(q.x + nor[k].x * w, q.y + nor[k].y * w, edge) > w * 0.9) return w; return 0; };
+      const lim = edge.map((q, k) => Math.min(kidsBg ? B : tight(q, k), gapTo(q.x, q.y, feats) - FACE_AIR)), J = 6, win = Array.from({ length: 2 * J + 1 }, (_, i) => i - J);
       const low = lim.map((_, k) => Math.min(...win.map((i) => lim[(k + i + N) % N]))), wid = low.map((_, k) => Math.max(0, win.reduce((s, i) => s + low[(k + i + N) % N], 0) / win.length));
       const pt = (k, f) => { const i = ((Math.round(k) % N) + N) % N, q = edge[i], n = nor[i]; return { x: q.x + n.x * wid[i] * f, y: q.y + n.y * wid[i] * f, w: wid[i] }; };
       inner = edge.map((_, k) => pt(k, 1)).filter((q) => q.w > 0);
@@ -2265,6 +2283,7 @@ export async function generateZenFigure(doc, opts) {
       else for (let k = start, a = -1; k <= start + N; k++) { const on = wid[k % N] > 0; if (on && a < 0) a = k; if (!on && a >= 0) { if (k - a > 14 && Math.max(...Array.from({ length: k - a }, (_, i) => wid[(a + i) % N])) > 3) runs.push([a, k]); a = -1; } }
       const P2 = (q) => `${fmt(q.x)} ${fmt(q.y)}`;
       let thin = "";
+      const placed = []; // en curvas cerradas las piezas se amontonarían: se salta la que toque a otra
       const line2 = (a, b, f) => { let d = ""; for (let k = a; k <= b; k++) d += `${k > a ? "L" : "M"}${P2(pt(k, f(k)))}`; return d; };
       for (const [a, b] of runs) {
         out += el(line2(a, b, () => 1), "none", stroke * 1.1);
@@ -2273,6 +2292,7 @@ export async function generateZenFigure(doc, opts) {
         for (let j = 0; j < n; j++) {
           const k = a + (j + 0.5) * sp, m = pt(k, 0.5), i0 = pt(k - sp / 2, 0), i1 = pt(k + sp / 2, 0);
           if (m.w < 2.6) continue;
+          if (!kidsBg) { if (placed.some((q) => Math.hypot(q.x - m.x, q.y - m.y) < Math.max(2.4, (q.w + m.w) * (faceTrim === "perlas" ? 0.36 : 0.3)))) continue; placed.push(m); }
           if (faceTrim === "perlas") thin += ring(m.x, m.y, m.w * 0.3);
           else if (faceTrim === "gajos") thin += `M${P2(i0)}L${P2(pt(k - sp / 2, 1))}` + (j & 1 && m.w > 4 ? ring(m.x, m.y, m.w * 0.18) : "");
           else if (faceTrim === "zigzag") thin += `M${P2(i0)}L${P2(pt(k, 1))}L${P2(i1)}`;
@@ -2282,10 +2302,10 @@ export async function generateZenFigure(doc, opts) {
       }
       if (thin) out += el(thin, "none", stroke);
     }
-    if (p.kids === "ring") return `<g data-face="ring">${out}</g>`;
+    if (mode === "ring") return `<g data-face="ring">${out}</g>`;
     out += faceSpots((x, y) => inside(rings, x, y) && !later.some((l) => l.rings.length && inside(l.rings, x, y)), [...feats, ...edge, ...inner],
-      later.filter((l) => l.deco).flatMap((l) => l.pts).filter((q) => inside(rings, q.x, q.y)), bb, p.kids !== "cheek");
-    return `<g data-face="${p.kids}">${out}</g>`;
+      later.filter((l) => l.deco).flatMap((l) => l.pts).filter((q) => inside(rings, q.x, q.y)), bb, mode !== "cheek");
+    return `<g data-face="${Array.isArray(mode) ? "neck" : mode}">${out}</g>`;
   };
 
   /* ---- 4) Piezas con tangle propio (detrás / delante) ---- */
@@ -2301,6 +2321,7 @@ export async function generateZenFigure(doc, opts) {
     let inner = "";
     if (kidsBg && p.tangle) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFill(p, mirrorX, bb, (x, y) => inside(rings, x, y))}</g>`;
     else if (kidsBg && p.kids) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFace(p, mirrorX, rings, bb)}</g>`;
+    else if (plain && !p.tangle && plainGap(p, mirrorX, rings, bb) >= PLAIN_MM) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFace(p, mirrorX, rings, bb)}</g>`;
     else if (p.tangle && !empty && fStyle !== "glass") {
       // M5: usar zona anatómica para filtrar tangles apropiados.
       // Si hay paleta definida (libro), priorizar la paleta sobre la zona.
@@ -2313,7 +2334,7 @@ export async function generateZenFigure(doc, opts) {
     const halo = front && rich && !kidsBg && p.halo !== false ? `<path d="${dc}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.2)}" stroke-linejoin="round"/>` : "";
     // Margen blanco interior: las celdas del tangle cortadas en el contorno se
     // unen al borde en vez de quedar como astillas (como en las secciones).
-    const margin = rich && inner && !kidsBg ? `<path d="${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>` : "";
+    const margin = rich && inner && p.tangle && !kidsBg ? `<path d="${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>` : "";
     return `${halo}<path d="${dc}" fill="#fff" stroke="none"/>${inner}${margin}${el(d, "none", strStroke * 1.1)}`;
   };
   const pieces = (list, front = false) => list.flatMap((p) => (p.mirror ? [piece(p, false, front), piece(p, true, front)] : [piece(p, false, front)]));

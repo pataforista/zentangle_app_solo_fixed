@@ -969,6 +969,9 @@ Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
 - Infantil: cada zona de la figura, las colinas y las dunas llevan un tangle grande (`KID_TANGLES`): la red llega de borde a borde y los detalles van enteros o no van. Con los tangles de adulto a 3.5 mm solo quedaban rayitas sueltas. El cielo se llena siempre por el hueco más grande (`fillVoids`) y el suelo llega al marco si debajo solo cabría una franja lisa.
 - Caras infantiles (`kidFace`, `kidsFace`): cenefa zentangle por el borde, que se estrecha hasta desaparecer a 3 mm de ojos, mejillas y boca, y un adorno centrado en la frente. Un tangle que cruce los ojos borra la expresión. En zorro, elefante y ballena la cenefa no cabe; caracol y hongo llevan el tangle por debajo de la cara.
 - Huecos infantiles (`faceSpots`): la cría escondida y los lunares del hongo también llevan adorno; donde quede un hueco de 12.5 mm de radio o más se añade otro. `audit:books` falla si una página infantil llega a 15 mm.
+- Temas de adulto (`plain`): las caras y piezas lisas con un hueco de 9 mm de radio o más llevan la misma cenefa, más fina, y adorno. En puntas y curvas cerradas la cenefa se estrecha y se salta la pieza que tocaría a otra.
+- Dobles páginas (`spreadFigureFor`): eligen la figura que queda más lejos de otra página con la misma. Antes, en 154 de 500 libros de 40 diseños la doble iba pegada a su repetida; ahora en ninguno.
+- resvg (solo pruebas) pierde a veces un tangle recortado, p. ej. el cromosoma en primer plano con semilla 6; Chromium lo dibuja bien. Un hueco grande en la auditoría se confirma en el navegador antes de tocar el dibujo.
 - Las figuritas escondidas miden la distancia a todo el contorno (`denseRings`), no solo a los vértices: ya no quedan medio tapadas.
 
 ## Fuentes

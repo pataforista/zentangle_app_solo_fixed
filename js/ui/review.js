@@ -47,7 +47,7 @@ import { createSvgDoc } from "../core/svgDoc.js";
 import { renderSvgToString } from "../core/svgRender.js";
 import { downloadTextFile } from "../core/export.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
-import { generateZentangle } from "../generators/zentangle.generator.js";
+import { generateZentangle, singleFigureOf } from "../generators/zentangle.generator.js";
 import { planSequence, designUnits, difficultyAt, kdpInsideMarginMm, printSafeOpts } from "../core/bookPlan.js";
 import { pageSeed, spreadFigureFor, singlesBefore } from "../core/bookSeeds.js";
 import { generateSpread, SPREAD_FIGURES } from "../generators/spread.js";
@@ -239,7 +239,8 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
   const footer = lv ? footerSvg(geo, { text: isKidsBook(g) ? kidsFooter(lv.level, 0) : `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
   if (kind === "spread") {
     const nth = plan.units.slice(0, pageIndex).filter((u) => u.kind === "spread").length;
-    const figureName = pick?.figure || spreadFigureFor(g.opts.figures || ZENTANGLE_PRESETS[g.zPresetKey]?.figures, SPREAD_FIGURES, bookSeed, nth);
+    const figs = g.opts.figures || ZENTANGLE_PRESETS[g.zPresetKey]?.figures;
+    const figureName = pick?.figure || spreadFigureFor(figs, SPREAD_FIGURES, bookSeed, nth, plan.units, singleFigureOf(bookSeed, g.zPresetKey, figs));
     const sp = await generateSpread({ paper: g.paper, marginMm: g.marginMm, seed, difficulty, figureName, rasterize: rasterizeSvg });
     const right = appendToSvg(sp.right, footer);
     const url = thumb ? await thumbUrl(sp.wide, g.paper.w * 2, g.paper.h) : null;
