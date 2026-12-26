@@ -130,7 +130,8 @@ export function belongsToPage({ w, h, m }, { texts = {}, lineThicknessProfile = 
 
 // Página de prueba de color: pequeño diseño para verificar calidad de impresión
 // antes de empezar el libro. Incluye líneas de diferentes grosores y formas simples.
-export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard" } = {}) {
+export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard", texts = {} } = {}) {
+  if (texts.kids) return kidsColorPage({ w, h, m }, lineThicknessProfile);
   const out = [pageOpen(w, h)];
   
   // Título
@@ -152,8 +153,9 @@ export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard" }
   let y = section1Y + 12;
   
   // Líneas de fino a grueso
-  [0.2, 0.4, 0.6, 0.8, 1.0].forEach((thickness, i) => {
-    const sw = scaleStrokeForProfile(thickness, lineThicknessProfile);
+  [0.2, 0.4, 0.6, 0.8, 1.0].forEach((thickness) => {
+    // Grosor exacto, sin el perfil de línea: la etiqueta dice la medida real.
+    const sw = thickness;
     out.push(`<line x1="${fmt(lineStartX)}" y1="${fmt(y)}" x2="${fmt(lineEndX)}" y2="${fmt(y)}" stroke="#000" stroke-width="${sw}" stroke-linecap="round"/>`);
     out.push(`<text x="${fmt(lineEndX + 3)}" y="${fmt(y + 1)}" ${FONT} font-size="2.5">${thickness} mm</text>`);
     y += lineSpacing;
@@ -199,6 +201,32 @@ export function colorTestPage({ w, h, m }, { lineThicknessProfile = "standard" }
   // Nota al pie
   out.push(`<text x="${fmt(w / 2)}" y="${fmt(h - m - 5)}" ${FONT} font-size="3" text-anchor="middle" font-style="italic">Si las líneas y formas se ven claras, tu impresión es correcta.</text>`);
   
+  out.push("</svg>");
+  return out.join("");
+}
+
+// La misma página para niños: seis dibujos grandes para probar los colores.
+function kidsColorPage({ w, h, m }, profile) {
+  const out = [pageOpen(w, h)], sw = fmt(scaleStrokeForProfile(0.7, profile));
+  const line = (t, y, size, bold) => { while (size > 3 && textWidthMm(t, size) > w - 2 * m) size -= 0.25; out.push(`<text x="${fmt(w / 2)}" y="${fmt(y)}" ${FONT} font-size="${fmt(size)}"${bold ? ' font-weight="bold"' : ""} text-anchor="middle">${esc(t)}</text>`); };
+  line("Prueba tus colores", m + 12, 9, true);
+  line("Pinta cada dibujo de un color distinto.", m + 22, 5.5);
+  const top = m + 30, cw = (w - 2 * m) / 2, ch = (h - m - 14 - top) / 3, r = Math.min(cw, ch) * 0.38;
+  const poly = (n, f, a0 = -Math.PI / 2) => "M" + Array.from({ length: n }, (_, k) => { const a = a0 + (k * 2 * Math.PI) / n, q = f(k); return `${fmt(Math.cos(a) * q)} ${fmt(Math.sin(a) * q)}`; }).join("L") + "Z";
+  const ring = (x, y, q) => `M${fmt(x - q)} ${fmt(y)}a${fmt(q)} ${fmt(q)} 0 1 0 ${fmt(2 * q)} 0a${fmt(q)} ${fmt(q)} 0 1 0 ${fmt(-2 * q)} 0Z`;
+  const P = (s) => s.replace(/-?\d+(\.\d+)?/g, (n) => fmt(Number(n) * r)); // trazado en radios → mm
+  const petals = Array.from({ length: 6 }, (_, k) => ring(Math.cos((k * Math.PI) / 3) * r * 0.64, Math.sin((k * Math.PI) / 3) * r * 0.64, r * 0.32)).join("");
+  const rays = Array.from({ length: 8 }, (_, k) => { const a = (k * Math.PI) / 4, p = (ang, q) => `${fmt(Math.cos(ang) * q * r)} ${fmt(Math.sin(ang) * q * r)}`; return `M${p(a - 0.24, 0.68)}L${p(a, 1.02)}L${p(a + 0.24, 0.68)}Z`; }).join("");
+  const shapes = [
+    P("M0 0.9C-1.3 -0.05 -0.85 -1.05 0 -0.4C0.85 -1.05 1.3 -0.05 0 0.9Z"),
+    poly(10, (k) => (k & 1 ? r * 0.48 : r)),
+    ring(0, 0, r * 0.56) + rays,
+    petals + ring(0, 0, r * 0.3),
+    P("M-1 0.5C-1.5 0.5 -1.45 -0.2 -0.9 -0.15C-0.85 -0.8 -0.1 -0.95 0.13 -0.42C0.55 -0.75 1.05 -0.48 0.92 -0.05C1.45 -0.05 1.45 0.5 1 0.5Z"),
+    P("M0 0.95C-0.7 0.95 -0.85 0.2 -0.5 -0.25C-0.3 -0.5 -0.1 -0.75 0 -1C0.1 -0.75 0.3 -0.5 0.5 -0.25C0.85 0.2 0.7 0.95 0 0.95Z"),
+  ];
+  shapes.forEach((d, i) => out.push(`<g transform="translate(${fmt(m + cw * ((i % 2) + 0.5))} ${fmt(top + ch * (Math.floor(i / 2) + 0.5))})"><path d="${d}" fill="none" stroke="#000" stroke-width="${sw}" stroke-linejoin="round"/></g>`));
+  line("¿Listo? ¡Pasa la página!", h - m - 4, 5.5);
   out.push("</svg>");
   return out.join("");
 }

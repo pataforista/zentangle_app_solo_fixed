@@ -944,11 +944,7 @@ export const ZENTANGLE_PRESETS = {
   zen_figure_dino: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.dino,
-    origamiMix: FIGURE_SETS.dinoOrigamiMix,
-    // 1 de cada 5 páginas en origami: con 2 figuras origami y 8 normales, cada
-    // figura sale 2 veces en un libro de 20.
-    origamiEvery: 5,
-    themedBackground: "dino", // helechos prehistóricos
+    themedBackground: "dino", // helechos, huevos, huellas
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -962,7 +958,7 @@ export const ZENTANGLE_PRESETS = {
     figureStyle: "facet",
     figureAngular: true,
     figures: FIGURE_SETS.dinoOrigami,
-    themedBackground: "dino", // helechos prehistóricos
+    themedBackground: "dino", // helechos, huevos, huellas
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -973,7 +969,7 @@ export const ZENTANGLE_PRESETS = {
   },  zen_figure_bio: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.bio,
-    themedBackground: "bio", // moléculas, átomos, ADN
+    themedBackground: "bio", // moléculas, células
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1081,15 +1077,14 @@ export const ZENTANGLE_PRESETS = {
   },
 
   // ========== NUEVOS TEMAS (FASE 4) ==========
-  // Presets placeholder para nuevos temas. Requieren figuras SVG específicas
-  // que se implementarán en una fase posterior. Por ahora usan figuras existentes.
+  // Temas con repertorio propio (figureThemes.js y figureTarot.js).
 
   // Océano: tortugas, medusas, ballenas, rayos, pulpos, caballitos de mar.
-  // Placeholder: usa figuras de adultos con fondo temático oceánico.
   zen_figure_ocean: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.ocean,
-    themedBackground: "ocean", // olas, burbujas, corales
+    hidePool: ["fish", "koi", "whale", "turtle", "seahorse", "crab", "octopus"], // sin esto, la amonite escondía triceratops
+    themedBackground: "ocean", // conchas, burbujas, estrellas
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1097,16 +1092,14 @@ export const ZENTANGLE_PRESETS = {
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
-    // Nota: cuando se implementen las figuras de océano, cambiar a:
-    // figures: FIGURE_SETS.ocean
   },
 
   // Gatos: diferentes poses y razas de gatos con patrones.
-  // Placeholder: usa figuras de kids (animales tiernos) como base.
   zen_figure_cats: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.cats,
-    themedBackground: "cats", // ovillos, huellas, ratones
+    hidePool: ["sittingcat", "catface", "mooncat", "heart", "fish", "moon"],
+    themedBackground: "cats", // corazones, flores
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1114,16 +1107,14 @@ export const ZENTANGLE_PRESETS = {
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
-    // Nota: cuando se implementen las figuras de gatos, cambiar a:
-    // figures: FIGURE_SETS.cats
   },
 
   // Aves: colibríes, loros, águilas, búhos, pavos reales, flamencos.
-  // Placeholder: usa figuras de adultos (incluye colibrí).
   zen_figure_birds: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.birds,
-    themedBackground: "birds", // ramas, hojas, flores
+    hidePool: ["hummingbird", "swan", "flamingo", "bird", "feather", "leaf"],
+    themedBackground: "birds", // flores, mariposas, helechos
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1131,12 +1122,8 @@ export const ZENTANGLE_PRESETS = {
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
-    // Nota: cuando se implementen las figuras de aves, cambiar a:
-    // figures: FIGURE_SETS.birds
   },
 
-  // Navidad: árboles, estrellas, adornos, regalos, renos, muñecos de nieve.
-  // Placeholder: usa figuras de kids (animales tiernos) con fondo festivo.
   // Escenas con múltiples figuras (Fase 5: manada, arrecife, hábitat con suelo y horizonte).
   zen_scene: {
     cellLayout: "zen_scene",
@@ -1174,10 +1161,12 @@ export const ZENTANGLE_PRESETS = {
     fillDeadSpace: false,
   },
 
-  zen_figure_christmas: {
+  // Tarot: 22 arcanos mayores con cartela (número y nombre).
+  zen_figure_tarot: {
     cellLayout: "zen_figure",
-    figures: FIGURE_SETS.christmas,
-    themedBackground: "christmas", // estrellas, nieve, copos
+    figures: FIGURE_SETS.tarot,
+    hidePool: ["moon", "heart", "tarot19", "tarot17"],
+    themedBackground: "tarot", // estrellas
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,
@@ -1185,7 +1174,20 @@ export const ZENTANGLE_PRESETS = {
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
-    // Nota: cuando se implementen las figuras de Navidad, cambiar a:
-    // figures: FIGURE_SETS.christmas
+  },
+
+  // Navidad: pino, muñeco de nieve, reno, corona, regalos…
+  zen_figure_christmas: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.christmas,
+    hidePool: ["snowflake", "candle", "pine", "bell", "gingerbread", "bauble", "stocking"],
+    themedBackground: "christmas", // estrellas, destellos
+    cellCount: 1,
+    cellBorderWidthMm: 1.2,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.75,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
   },
 };

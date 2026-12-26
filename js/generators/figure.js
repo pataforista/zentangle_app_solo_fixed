@@ -9,6 +9,9 @@
 // Todo es contorno sobre blanco (apto para colorear). Las secciones se
 // recortan con clipPath anidados: figura ∩ franja A ∩ franja B, así cada
 // tangle termina exactamente en su string sin cálculo de polígonos.
+//
+// Las figuras redibujadas (adultas elegantes, infantiles kawaii) están en
+// figureShapes.js; la geometría común, en figureGeometry.js.
 import { createRNG, hash, rFloat, rInt } from "../core/prng.js";
 import { PathBuilder } from "../core/pathBuilder.js";
 import { CLASSIC_TANGLES, smoothPath } from "./patterns/classicTangles.js";
@@ -16,6 +19,13 @@ import { fillCadent, fillFlorz } from "./patterns/tangles.js";
 import { ORIGINAL_TANGLES } from "./patterns/originalTangles.js";
 import { BOLD_TANGLES } from "./patterns/boldTangles.js";
 import { REFINED } from "./patterns/refinedTangles.js";
+
+import { textWidthMm } from "./frontMatter.js";
+import { THEMED } from "./figureThemes.js";
+import { TAROT } from "./figureTarot.js";
+import { flatten, inside, bboxOf, ell, xform, arcCmds, polyCmds, taper, qpts, smoothPoly, bone, unionOutline } from "./figureGeometry.js";
+import { SCIENCE } from "./figureScience.js";
+import { REDRAWN } from "./figureShapes.js";
 
 const TAU = Math.PI * 2;
 const W = "#fff";
@@ -102,14 +112,6 @@ const BG_GAP = 1.7;
 // (rng, frame, opts) y devuelve un string de elementos SVG dentro del frame.
 // Son formas simples para no interferir con la figura principal.
 
-// Escala de los motivos temáticos: sizeMul agranda cada motivo y countMul
-// cambia cuántos hay (como capa sobre el fondo de tangles: menos y mayores).
-function bgScale(rng, opts) {
-  const sm = Number(opts.sizeMul) > 0 ? Number(opts.sizeMul) : 1;
-  const cm = Number(opts.countMul) > 0 ? Number(opts.countMul) : 1;
-  return { sm, cnt: (lo, hi) => Math.max(1, Math.round(rInt(rng, lo, hi) * cm)) };
-}
-
 // Motivos temáticos «recortados» sobre un fondo de tangles: cada motivo lleva
 // debajo un halo blanco (aparta el tangle) y, si es cerrado, relleno blanco.
 // Así la estrella o la burbuja se lee como una pieza propia para colorear.
@@ -125,218 +127,146 @@ function knockoutThemed(svg, pad) {
   return halo.join("") + ink.join("");
 }
 
-// Helechos: tallo central curvo con hojas laterales (dinosaurios, prehistoria).
-function bgFerns(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const { sm, cnt } = bgScale(rng, opts);
-  const n = cnt(4, 7);
-  const parts = [];
-  for (let i = 0; i < n; i++) {
-    const bx = x0 + rng() * w, by = y0 + rng() * h;
-    const ang = rFloat(rng, -0.8, 0.8);
-    const len = rFloat(rng, h * 0.12, h * 0.25) * Math.min(sm, 1.3);
-    const side = rng() < 0.5 ? -1 : 1;
-    // Tallo central (curva suave).
-    const cx1 = bx + side * len * 0.15, cy1 = by - len * 0.4;
-    const cx2 = bx + side * len * 0.25, cy2 = by - len * 0.75;
-    const tx = bx + side * len * 0.1, ty = by - len;
-    parts.push(`<path d="M${fmt(bx)} ${fmt(by)} C${fmt(cx1)} ${fmt(cy1)} ${fmt(cx2)} ${fmt(cy2)} ${fmt(tx)} ${fmt(ty)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linecap="round"/>`);
-    // Hojas laterales (3-5 pares a lo largo del tallo).
-    const leaves = rInt(rng, 3, 6);
-    for (let j = 1; j <= leaves; j++) {
-      const t = j / (leaves + 1);
-      // Punto en la curva del tallo (aproximación lineal).
-      const lx = bx + (tx - bx) * t + (cx1 - bx) * 2 * t * (1 - t) + (cx2 - bx) * t * t * 0;
-      const ly = by + (ty - by) * t;
-      const leafLen = len * 0.15 * (1 - t * 0.5);
-      const leafAng = ang + (j % 2 === 0 ? 0.6 : -0.6);
-      const lex = lx + Math.cos(leafAng) * leafLen * (j % 2 === 0 ? 1 : -1);
-      const ley = ly - Math.abs(Math.sin(leafAng)) * leafLen * 0.5;
-      parts.push(`<path d="M${fmt(lx)} ${fmt(ly)} Q${fmt((lx + lex) / 2)} ${fmt(ly - leafLen * 0.3)} ${fmt(lex)} ${fmt(ley)}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.8)}" stroke-linecap="round"/>`);
-    }
-  }
-  return parts.join("");
-}
-
-// Burbujas: círculos de diferentes tamaños (océano, agua).
-function bgBubbles(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const { sm, cnt } = bgScale(rng, opts);
-  const n = cnt(12, 22);
-  const parts = [];
-  for (let i = 0; i < n; i++) {
-    const cx = x0 + rng() * w, cy = y0 + rng() * h;
-    const r = rFloat(rng, Math.min(w, h) * 0.01, Math.min(w, h) * 0.045) * sm;
-    parts.push(`<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(r)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}"/>`);
-    // Algunas burbujas llevan un brillo (arco interior).
-    if (rng() < 0.4) {
-      const br = r * 0.5;
-      const bx = cx - r * 0.2, by = cy - r * 0.2;
-      parts.push(`<path d="M${fmt(bx - br * 0.5)} ${fmt(by)} A${fmt(br)} ${fmt(br)} 0 0 1 ${fmt(bx)} ${fmt(by - br * 0.5)}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.6)}" stroke-linecap="round"/>`);
-    }
-  }
-  // Algas onduladas en la parte inferior (2-4).
-  const algae = cnt(2, 4);
-  for (let i = 0; i < algae; i++) {
-    const ax = x0 + w * (0.1 + rng() * 0.8);
-    const aH = h * rFloat(rng, 0.15, 0.3);
-    const ay = y1;
-    const segments = rInt(rng, 3, 5);
-    let d = `M${fmt(ax)} ${fmt(ay)}`;
-    for (let s = 1; s <= segments; s++) {
-      const t = s / segments;
-      const sx = ax + Math.sin(t * Math.PI * 2 + rng() * 2) * w * 0.03;
-      const sy = ay - aH * t;
-      d += ` Q${fmt(sx + rFloat(rng, -5, 5))} ${fmt(sy + aH / segments * 0.3)} ${fmt(sx)} ${fmt(sy)}`;
-    }
-    parts.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linecap="round"/>`);
-  }
-  return parts.join("");
-}
-
-// Estrellas y luna: cielo nocturno misterioso (críptidos).
-function bgStars(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const parts = [];
-  const { sm, cnt } = bgScale(rng, opts);
-  // Estrellas de 4 puntas (15-25).
-  const n = cnt(15, 25);
-  for (let i = 0; i < n; i++) {
-    const cx = x0 + rng() * w, cy = y0 + rng() * h;
-    const r = rFloat(rng, Math.min(w, h) * 0.008, Math.min(w, h) * 0.025) * sm;
-    // Estrella de 4 puntas: dos líneas cruzadas con rombo central.
-    const ri = r * 0.35; // radio interior
+// Formas cerradas de los motivos: [medio ancho, medio alto, dibujo(x, y, r, giro)].
+const P = (pts) => `M${pts.map((p) => `${fmt(p[0])} ${fmt(p[1])}`).join("L")}Z`;
+const ring = (x, y, r) => `M${fmt(x - r)} ${fmt(y)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0Z`;
+const MOTIF_SHAPES = {
+  cloud: [1.5, 0.8, (x, y, r) => {
+    const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
+    return `M${X(-1.1)} ${Y(0.6)}C${X(-1.7)} ${Y(0.6)} ${X(-1.65)} ${Y(-0.2)} ${X(-1)} ${Y(-0.15)}C${X(-0.95)} ${Y(-0.85)} ${X(-0.1)} ${Y(-1)} ${X(0.15)} ${Y(-0.45)}C${X(0.6)} ${Y(-0.8)} ${X(1.15)} ${Y(-0.5)} ${X(1)} ${Y(-0.05)}C${X(1.6)} ${Y(-0.05)} ${X(1.6)} ${Y(0.6)} ${X(1.1)} ${Y(0.6)}Z`;
+  }],
+  heart: [1, 1, (x, y, r) => {
+    const H = (q) => { const X = (t) => fmt(x + t * r * q), Y = (t) => fmt(y + t * r * q); return `M${X(0)} ${Y(0.9)}C${X(-1.3)} ${Y(-0.05)} ${X(-0.85)} ${Y(-1.05)} ${X(0)} ${Y(-0.4)}C${X(0.85)} ${Y(-1.05)} ${X(1.3)} ${Y(-0.05)} ${X(0)} ${Y(0.9)}Z`; };
+    return H(1) + H(0.5);
+  }],
+  star: [1, 1, (x, y, r, t0) => P(Array.from({ length: 10 }, (_, k) => { const a = t0 + (k * Math.PI) / 5, q = k & 1 ? r * 0.48 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }))],
+  flower: [1, 1, (x, y, r, t0) => {
     let d = "";
-    for (let p = 0; p < 8; p++) {
-      const ang = (p / 8) * TAU - Math.PI / 2;
-      const rad = p % 2 === 0 ? r : ri;
-      const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
-      d += (p === 0 ? "M" : "L") + `${fmt(px)} ${fmt(py)}`;
+    for (let k = 0; k < 5; k++) {
+      const a = t0 + (k * TAU) / 5, b = TAU / 10, p = (ang, q) => `${fmt(x + Math.cos(ang) * r * q)} ${fmt(y + Math.sin(ang) * r * q)}`;
+      d += `${k ? "" : `M${p(a - b, 0.5)}`}A${fmt(r * 0.34)} ${fmt(r * 0.34)} 0 1 1 ${p(a + b, 0.5)}`;
     }
-    d += "Z";
-    parts.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.8)}" stroke-linejoin="round"/>`);
-  }
-  // Luna creciente (1, en una esquina superior).
-  if (rng() < 0.7) {
-    const mx = x0 + w * rFloat(rng, 0.1, 0.9);
-    const my = y0 + h * rFloat(rng, 0.05, 0.25);
-    const mr = Math.min(w, h) * rFloat(rng, 0.04, 0.07) * Math.min(sm, 1.4);
-    const offset = mr * 0.35;
-    // Luna = círculo exterior - círculo interior desplazado (dos arcos).
-    parts.push(`<path d="M${fmt(mx)} ${fmt(my - mr)} A${fmt(mr)} ${fmt(mr)} 0 1 1 ${fmt(mx)} ${fmt(my + mr)} A${fmt(mr * 0.85)} ${fmt(mr * 0.85)} 0 1 0 ${fmt(mx)} ${fmt(my - mr)}Z" fill="none" stroke="#000" stroke-width="${fmt(stroke)}"/>`);
-  }
-  // Puntos pequeños (estrellas lejanas, 8-15): círculos diminutos de contorno
-  // (sin relleno negro, apto para colorear).
-  const dots = cnt(8, 15);
-  for (let i = 0; i < dots; i++) {
-    const dx = x0 + rng() * w, dy = y0 + rng() * h;
-    const dr = rFloat(rng, 0.4, 1.2) * sm;
-    parts.push(`<circle cx="${fmt(dx)}" cy="${fmt(dy)}" r="${fmt(dr)}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.6)}"/>`);
-  }
-  return parts.join("");
-}
+    return d + "Z" + ring(x, y, r * 0.24);
+  }],
+  bubble: [1, 1, (x, y, r) => ring(x, y, r * 0.7) + ring(x, y, r * 0.32)],
+  moon: [1, 1, (x, y, r) => `M${fmt(x + r * 0.5)} ${fmt(y - r * 0.86)}A${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(x + r * 0.5)} ${fmt(y + r * 0.86)}A${fmt(r * 0.95)} ${fmt(r * 0.95)} 0 0 1 ${fmt(x + r * 0.5)} ${fmt(y - r * 0.86)}Z`],
+  drop: [0.7, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(-1)}C${X(0.15)} ${Y(-0.5)} ${X(0.65)} ${Y(-0.1)} ${X(0.65)} ${Y(0.35)}C${X(0.65)} ${Y(1.2)} ${X(-0.65)} ${Y(1.2)} ${X(-0.65)} ${Y(0.35)}C${X(-0.65)} ${Y(-0.1)} ${X(-0.15)} ${Y(-0.5)} ${X(0)} ${Y(-1)}Z`; }],
+  butterfly: [1.1, 0.9, (x, y, r) => {
+    const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
+    const wing = (s) => `M${X(0.1 * s)} ${Y(-0.1)}C${X(0.3 * s)} ${Y(-1.1)} ${X(1.25 * s)} ${Y(-1.05)} ${X(1.05 * s)} ${Y(-0.25)}C${X(1 * s)} ${Y(0)} ${X(0.75 * s)} ${Y(0.1)} ${X(0.6 * s)} ${Y(0.1)}C${X(1.1 * s)} ${Y(0.25)} ${X(0.85 * s)} ${Y(1)} ${X(0.45 * s)} ${Y(0.8)}C${X(0.25 * s)} ${Y(0.7)} ${X(0.12 * s)} ${Y(0.4)} ${X(0.1 * s)} ${Y(0.25)}Z`;
+    return wing(1) + wing(-1) + `M${X(0)} ${Y(-0.45)}C${X(0.16)} ${Y(-0.45)} ${X(0.12)} ${Y(0.6)} ${X(0)} ${Y(0.65)}C${X(-0.12)} ${Y(0.6)} ${X(-0.16)} ${Y(-0.45)} ${X(0)} ${Y(-0.45)}Z`;
+  }],
+  // Motivos de los demás temas (mismo criterio: cerrados y enteros).
+  egg: [0.8, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(-1)}C${X(0.5)} ${Y(-1)} ${X(0.78)} ${Y(-0.2)} ${X(0.78)} ${Y(0.25)}C${X(0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(1.25)} ${X(-0.78)} ${Y(0.25)}C${X(-0.78)} ${Y(-0.2)} ${X(-0.5)} ${Y(-1)} ${X(0)} ${Y(-1)}Z` + ring(x - r * 0.2, y - r * 0.2, r * 0.2) + ring(x + r * 0.3, y + r * 0.3, r * 0.2); }],
+  paw: [1, 1, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(-0.3)} ${Y(0.95)}L${X(-0.4)} ${Y(0.3)}L${X(-0.98)} ${Y(-0.35)}L${X(-0.7)} ${Y(-0.55)}L${X(-0.24)} ${Y(-0.1)}L${X(-0.18)} ${Y(-0.95)}L${X(0.18)} ${Y(-0.95)}L${X(0.24)} ${Y(-0.1)}L${X(0.7)} ${Y(-0.55)}L${X(0.98)} ${Y(-0.35)}L${X(0.4)} ${Y(0.3)}L${X(0.3)} ${Y(0.95)}Z`; }],
+  fern: [0.85, 1, (x, y, r) => {
+    const leaf = (x0, y0, a, q) => { const c = Math.cos(a), s = Math.sin(a), p = (u, v) => `${fmt(x + (x0 + (u * c - v * s) * q) * r)} ${fmt(y + (y0 + (u * s + v * c) * q) * r)}`; return `M${p(0, 0)}Q${p(0.5, -0.42)} ${p(1, 0)}Q${p(0.5, 0.42)} ${p(0, 0)}Z`; };
+    return leaf(0, -0.35, -Math.PI / 2, 0.65) + [[-0.2, 0.6], [0.25, 0.68], [0.7, 0.6]].map(([v, q]) => leaf(0.04, v, -0.6, q) + leaf(-0.04, v, Math.PI + 0.6, q)).join("");
+  }],
+  shell: [1, 0.9, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); const top = [-0.95, -0.6, -0.2, 0.2, 0.6, 0.95]; const yy = (u) => -0.05 - 0.6 * Math.sqrt(1 - u * u * 0.95); let d = `M${X(0)} ${Y(0.8)}L${X(-0.95)} ${Y(yy(-0.95))}`; for (let k = 1; k < 6; k++) { const u = (top[k] + top[k - 1]) / 2; d += `Q${X(u * 1.04)} ${Y(yy(u) - 0.32)} ${X(top[k])} ${Y(yy(top[k]))}`; } return d + "Z" + [-0.4, 0, 0.4].map((u) => `M${X(u * 0.16)} ${Y(0.5)}L${X(u * 1.1 - 0.07)} ${Y(-0.35)}L${X(u * 1.1 + 0.07)} ${Y(-0.35)}Z`).join(""); }],
+  molecule: [1.05, 1, (x, y, r, t0) => { const a = t0, q = r * 0.42; return ring(x, y, q) + [0, 1.9, 4.1].map((d, k) => ring(x + Math.cos(a + d) * r * 0.7, y + Math.sin(a + d) * r * 0.7, r * [0.26, 0.24, 0.28][k])).join(""); }],
+  hexa: [1, 1, (x, y, r, t0) => P(Array.from({ length: 6 }, (_, k) => [x + Math.cos(t0 + (k * Math.PI) / 3) * r * 0.95, y + Math.sin(t0 + (k * Math.PI) / 3) * r * 0.95])) + ring(x, y, r * 0.45)],
+  // Remates pequeños: una sola pieza lisa cada uno.
+  pearl: [0.8, 0.8, (x, y, r) => ring(x, y, r * 0.75)],
+  spark: [1, 1, (x, y, r) => `M${fmt(x)} ${fmt(y - r)}Q${fmt(x + r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x + r)} ${fmt(y)}Q${fmt(x + r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x)} ${fmt(y + r)}Q${fmt(x - r * 0.2)} ${fmt(y + r * 0.2)} ${fmt(x - r)} ${fmt(y)}Q${fmt(x - r * 0.2)} ${fmt(y - r * 0.2)} ${fmt(x)} ${fmt(y - r)}Z`],
+  gem: [1, 1, (x, y, r, t0) => P([0, 1, 2, 3].map((k) => [x + Math.cos(t0 + (k * Math.PI) / 2) * r, y + Math.sin(t0 + (k * Math.PI) / 2) * r]))],
+  love: [1, 0.95, (x, y, r) => { const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r); return `M${X(0)} ${Y(0.9)}C${X(-1.3)} ${Y(-0.05)} ${X(-0.85)} ${Y(-1.05)} ${X(0)} ${Y(-0.4)}C${X(0.85)} ${Y(-1.05)} ${X(1.3)} ${Y(-0.05)} ${X(0)} ${Y(0.9)}Z`; }],
+  fish: [1, 0.68, (x, y, r, t0) => {
+    const f = t0 > Math.PI ? -1 : 1, X = (t) => fmt(x + t * r * f), Y = (t) => fmt(y + t * r);
+    return `M${X(0.45)} ${Y(0)}C${X(0.1)} ${Y(-0.8)} ${X(-0.75)} ${Y(-0.8)} ${X(-1)} ${Y(0)}C${X(-0.75)} ${Y(0.8)} ${X(0.1)} ${Y(0.8)} ${X(0.45)} ${Y(0)}L${X(1)} ${Y(-0.5)}Q${X(0.8)} ${Y(0)} ${X(1)} ${Y(0.5)}Z` + ring(x - r * 0.55 * f, y - r * 0.12, r * 0.12);
+  }],
+  fan: [1, 0.85, (x, y, r) => {
+    const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r), a = fmt(r * 0.36);
+    return `M${X(0)} ${Y(0.8)}L${X(-0.95)} ${Y(-0.1)}A${a} ${a} 0 0 1 ${X(-0.4)} ${Y(-0.55)}A${a} ${a} 0 0 1 ${X(0.4)} ${Y(-0.55)}A${a} ${a} 0 0 1 ${X(0.95)} ${Y(-0.1)}ZL${X(-0.4)} ${Y(-0.55)}M${X(0)} ${Y(0.8)}L${X(0.4)} ${Y(-0.55)}`;
+  }],
+  sun: [1, 1, (x, y, r, t0) => P(Array.from({ length: 24 }, (_, k) => { const a = t0 + (k * Math.PI) / 12, q = k & 1 ? r * 0.7 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; })) + ring(x, y, r * 0.5)],
+};
 
-// Moléculas: átomos (círculos) conectados por enlaces (líneas) (biología).
-function bgMolecules(rng, frame, opts) {
-  const { x0, y0, x1, y1 } = frame;
-  const w = x1 - x0, h = y1 - y0;
-  const stroke = opts._stroke || 0.35;
-  const parts = [];
-  // Generar átomos en una cuadrícula irregular (8-14 átomos).
-  const { sm, cnt } = bgScale(rng, opts);
-  const n = cnt(8, 14);
-  const atoms = [];
-  for (let i = 0; i < n; i++) {
-    atoms.push({ x: x0 + rng() * w, y: y0 + rng() * h, r: rFloat(rng, Math.min(w, h) * 0.012, Math.min(w, h) * 0.025) * sm });
-  }
-  // Dibujar átomos.
-  for (const at of atoms) {
-    parts.push(`<circle cx="${fmt(at.x)}" cy="${fmt(at.y)}" r="${fmt(at.r)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}"/>`);
-  }
-  // Dibujar enlaces: conectar cada átomo con sus 1-2 vecinos más cercanos.
-  const maxDist = Math.min(w, h) * 0.3;
-  for (let i = 0; i < atoms.length; i++) {
-    const dists = atoms.map((at, j) => j === i ? Infinity : Math.hypot(at.x - atoms[i].x, at.y - atoms[i].y));
-    // Conectar con los 1-2 más cercanos (si están dentro de maxDist).
-    const sorted = dists.map((d, j) => ({ d, j })).filter(o => o.d < maxDist).sort((a, b) => a.d - b.d).slice(0, rInt(rng, 1, 3));
-    for (const { d: dist, j } of sorted) {
-      if (j < i) continue; // evitar duplicados
-      const a = atoms[i], b = atoms[j];
-      // Línea con pequeño offset desde el borde del círculo.
-      const ang = Math.atan2(b.y - a.y, b.x - a.x);
-      const sx = a.x + Math.cos(ang) * a.r, sy = a.y + Math.sin(ang) * a.r;
-      const ex = b.x - Math.cos(ang) * b.r, ey = b.y - Math.sin(ang) * b.r;
-      parts.push(`<line x1="${fmt(sx)}" y1="${fmt(sy)}" x2="${fmt(ex)}" y2="${fmt(ey)}" stroke="#000" stroke-width="${fmt(stroke * 0.7)}"/>`);
-    }
-  }
-  // Algunas formas de ADN helicoidal (1-2 hélices).
-  const helices = cnt(1, 2);
-  for (let hi = 0; hi < helices; hi++) {
-    const hx = x0 + w * rFloat(rng, 0.15, 0.85);
-    const hy = y0 + h * rFloat(rng, 0.1, 0.4);
-    const hH = h * rFloat(rng, 0.2, 0.35);
-    const hW = w * 0.04;
-    const steps = 8;
-    let d1 = "", d2 = "";
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps;
-      const py = hy + hH * t;
-      const px1 = hx + Math.sin(t * Math.PI * 3) * hW;
-      const px2 = hx - Math.sin(t * Math.PI * 3) * hW;
-      d1 += (s === 0 ? "M" : "L") + `${fmt(px1)} ${fmt(py)}`;
-      d2 += (s === 0 ? "M" : "L") + `${fmt(px2)} ${fmt(py)}`;
-      // Travesaños cada 2 pasos.
-      if (s % 2 === 0 && s > 0 && s < steps) {
-        parts.push(`<line x1="${fmt(px1)}" y1="${fmt(py)}" x2="${fmt(px2)}" y2="${fmt(py)}" stroke="#000" stroke-width="${fmt(stroke * 0.5)}"/>`);
-      }
-    }
-    parts.push(`<path d="${d1}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.7)}" stroke-linecap="round"/>`);
-    parts.push(`<path d="${d2}" fill="none" stroke="#000" stroke-width="${fmt(stroke * 0.7)}" stroke-linecap="round"/>`);
-  }
-  return parts.join("");
-}
+// Tangles en tamaño infantil. La red (`net`) llega de borde a borde y la cierra el
+// contorno de la zona; los detalles (`bits`) van enteros o no van. Así no quedan rayitas
+// sueltas. c = celda en mm, L = medio lado a cubrir, (u, v) = ejes propios del patrón.
+// Los identificadores son los de TANGLE_INFO: la guía del libro explica los mismos patrones.
+const kidRows = (L, s, f) => { const n = Math.ceil(L / s) + 1; for (let i = -n; i <= n; i++) f(i, i * s); };
+const kidScales = (T, L, c, inner) => {
+  let net = "";
+  const cap = (x, v, q) => { const g = (0.5 - Math.sqrt(Math.max(0, 0.25 - (0.5 - q) ** 2))) * c, R = fmt(q * c); return `M${T(x - q * c, v - g)}L${T(x - q * c, v)}A${R} ${R} 0 0 0 ${T(x + q * c, v)}L${T(x + q * c, v - g)}`; };
+  kidRows(L, c / 2, (i, v) => kidRows(L, c, (j, u) => { if (T.near(u + (i & 1 ? c / 2 : 0), v)) for (const q of [0.5, ...inner]) net += cap(u + (i & 1 ? c / 2 : 0), v, q); }));
+  return net;
+};
+const kidLattice = (T, L, w, h) => { let net = ""; const n = Math.ceil((L * (1 / w + 1 / h))) + 2; for (let k = -n; k <= n; k++) net += T.line([(2 * k - n) * w, -n * h], [(2 * k + n) * w, n * h]) + T.line([(2 * k + n) * w, -n * h], [(2 * k - n) * w, n * h]); return net; };
+const kidWave = (T, L, v, f, step = 1.5) => { const p = []; for (let u = -L; u <= L; u += step) p.push([u, v + f(u)]); return T.line(...p); };
+const kidZig = (T, L, v, w, h) => { const p = [], n = Math.ceil(L / w) + 1; for (let k = -n; k <= n; k++) p.push([k * w, v + (k & 1 ? h : 0)]); return T.line(...p); };
+const KID_TANGLES = {
+  escamas: (T, L, c) => { const bits = []; kidRows(L, c / 2, (i, v) => kidRows(L, c, (j, u) => bits.push([u + (i & 1 ? c / 2 : 0), v + c * 0.12, c * 0.15, "pearl"]))); return { net: kidScales(T, L, c, []), bits }; },
+  abanicos: (T, L, c0) => { const c = c0 * 1.25; return { net: kidScales(T, L, c, [0.3]), bits: [] }; },
+  marcos: (T, L, c) => {
+    let net = ""; const bits = [];
+    kidRows(L, c, (i, v) => { net += T.line([-L - c, v], [L + c, v]) + T.line([v, -L - c], [v, L + c]); kidRows(L, c, (j, u) => bits.push([u + c / 2, v + c / 2, c * 0.27, (i + j) & 1 ? "pearl" : "gem"])); });
+    return { net, bits };
+  },
+  cestas: (T, L, c) => {
+    let net = "";
+    kidRows(L, c, (i, v) => { net += T.line([-L - c, v], [L + c, v]) + T.line([v, -L - c], [v, L + c]); kidRows(L, c, (j, u) => { for (const q of [1 / 3, 2 / 3]) net += (i + j) & 1 ? T.line([u, v + c * q], [u + c, v + c * q]) : T.line([u + c * q, v], [u + c * q, v + c]); }); });
+    return { net, bits: [] };
+  },
+  rombos: (T, L, c) => { const w = c * 0.62, h = c * 0.8, bits = []; kidRows(L, h, (i, v) => kidRows(L, 2 * w, (j, u) => bits.push([u + (i & 1 ? w : 0), v, c * 0.3, "gem"]))); return { net: kidLattice(T, L, w, h), bits: bits.map(([u, v, q, k]) => [u + w, v, q, k]) }; },
+  rosetas: (T, L, c) => { const w = c * 0.85, h = c * 0.85, bits = []; kidRows(L, h, (i, v) => kidRows(L, 2 * w, (j, u) => bits.push([u + (i & 1 ? w : 0) + w, v, c * 0.36, "flower"]))); return { net: kidLattice(T, L, w, h), bits }; },
+  chevrones: (T, L, c) => {
+    let net = ""; const bits = [], w = c * 0.7, h = c * 0.55;
+    kidRows(L, c * 1.3, (i, v) => { net += kidZig(T, L, v, w, h) + kidZig(T, L, v + c * 0.75, w, h); kidRows(L, w, (j, u) => bits.push([u, v + (j & 1 ? h : 0) + c * 0.375, c * 0.17, "pearl"])); });
+    return { net, bits };
+  },
+  static: (T, L, c) => { let net = ""; kidRows(L, c * 0.55, (i, v) => { net += kidZig(T, L, v, c * 0.6, c * 0.5); }); return { net, bits: [] }; },
+  beadlines: (T, L, c) => {
+    let net = ""; const bits = [], f = (u) => Math.sin(u / (c * 0.75)) * c * 0.22;
+    kidRows(L, c * 1.35, (i, v) => { net += kidWave(T, L, v, f) + kidWave(T, L, v + c * 0.75, f); kidRows(L, c * 0.66, (j, u) => bits.push([u, v + c * 0.375 + f(u), c * 0.22, "pearl"])); });
+    return { net, bits };
+  },
+  ondas: (T, L, c) => { let net = ""; kidRows(L, c * 0.58, (i, v) => { net += kidWave(T, L, v, (u) => Math.sin(u / (c * 0.6)) * c * 0.2); }); return { net, bits: [] }; },
+  ladrillos: (T, L, c) => { let net = ""; const h = c * 0.6, w = c * 1.2; kidRows(L, h, (i, v) => { net += T.line([-L - w, v], [L + w, v]); kidRows(L, w, (j, u) => { const x = u + (i & 1 ? w / 2 : 0); net += T.line([x, v], [x, v + h]); }); }); return { net, bits: [] }; },
+  panal: (T, L, c) => {
+    let net = ""; const bits = [], R = c * 0.56, w = Math.sqrt(3) * R;
+    kidRows(L, 1.5 * R, (i, v) => kidRows(L, w, (j, u) => { const x = u + (i & 1 ? w / 2 : 0); net += T.line([x - w / 2, v + R / 2], [x - w / 2, v - R / 2], [x, v - R], [x + w / 2, v - R / 2]); bits.push([x, v, R * 0.42, "pearl"]); }));
+    return { net, bits };
+  },
+  flechas: (T, L, c) => { let net = ""; kidRows(L, c * 1.1, (j, u) => { net += T.line([u, -L - c], [u, L + c]); kidRows(L, c * 0.55, (i, v) => { net += T.line([u, v], [u + c * 0.55, v + c * 0.45], [u + c * 1.1, v]); }); }); return { net, bits: [] }; },
+};
+const KID_LAND = ["escamas", "marcos", "chevrones", "beadlines", "rombos", "panal"]; // con detalle cerrado: colinas y dunas
 
+// Relleno infantil del fondo: siempre en el hueco más grande que quede, con el
+// tamaño que quepa, hasta que no sobra sitio para el más pequeño. dist(x, y) es la
+// distancia al obstáculo más cercano (≤ 0 dentro de uno); setAt(x, y, chico) da los motivos.
+function fillVoids(rng, frame, { stroke, dist, setAt, pad = 2.7, rMin = 3, rMax = 15 }) {
+  const step = 2.5, cells = [], out = [];
+  for (let y = frame.y0 + step; y < frame.y1; y += step) for (let x = frame.x0 + step; x < frame.x1; x += step) { const d = dist(x, y); if (d > rMin + pad) cells.push({ x, y, d }); }
+  let last = "";
+  for (let n = 0; n < 160; n++) {
+    let b = null;
+    for (const q of cells) if (!b || q.d > b.d) b = q;
+    if (!b || b.d < rMin + pad) break;
+    const R = Math.min(rMax, b.d - pad) * (b.d > 9 ? rFloat(rng, 0.8, 1) : 1), set = setAt(b.x, b.y, R < 5.5).filter((k) => k !== last);
+    const kind = set[Math.floor(rng() * set.length)], [kx, ky, draw] = MOTIF_SHAPES[kind];
+    last = kind;
+    out.push(`<path d="${draw(b.x, b.y, R / Math.max(1, kx, ky), rFloat(rng, 0, TAU))}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linejoin="round"/>`);
+    // Los apaisados (nube) ocupan menos alto que ancho: el hueco de encima y debajo se aprovecha.
+    const ex = (R * kx) / Math.max(1, kx, ky), ey = (R * ky) / Math.max(1, kx, ky);
+    for (const q of cells) { const dx = Math.abs(q.x - b.x) / ex, dy = Math.abs(q.y - b.y) / ey, h = Math.hypot(dx, dy); q.d = Math.min(q.d, h < 1e-6 ? -1 : Math.hypot(q.x - b.x, q.y - b.y) * (1 - 1 / h)); }
+  }
+  return out.join("");
+}
 
 // Fondo infantil: nubes, corazones, estrellas, flores y soles
 // cerrados y grandes, uno por hueco. free(caja) dice si el sitio está libre
 // (sin figura, suelo, marco ni otro motivo); así ninguno queda cortado.
-function kidsBackdrop(rng, frame, { stroke, free }) {
+function themeMotifs(rng, frame, { stroke, free, theme }) {
   const w = frame.x1 - frame.x0, h = frame.y1 - frame.y0, U = Math.min(w, h), out = [];
-  const P = (pts) => `M${pts.map((p) => `${fmt(p[0])} ${fmt(p[1])}`).join("L")}Z`;
-  const ring = (x, y, r) => `M${fmt(x - r)} ${fmt(y)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0Z`;
-  const kinds = {
-    cloud: [1.5, 0.8, (x, y, r) => {
-      const X = (t) => fmt(x + t * r), Y = (t) => fmt(y + t * r);
-      return `M${X(-1.1)} ${Y(0.6)}C${X(-1.7)} ${Y(0.6)} ${X(-1.65)} ${Y(-0.2)} ${X(-1)} ${Y(-0.15)}C${X(-0.95)} ${Y(-0.85)} ${X(-0.1)} ${Y(-1)} ${X(0.15)} ${Y(-0.45)}C${X(0.6)} ${Y(-0.8)} ${X(1.15)} ${Y(-0.5)} ${X(1)} ${Y(-0.05)}C${X(1.6)} ${Y(-0.05)} ${X(1.6)} ${Y(0.6)} ${X(1.1)} ${Y(0.6)}Z`;
-    }],
-    heart: [1, 1, (x, y, r) => {
-      const H = (q) => { const X = (t) => fmt(x + t * r * q), Y = (t) => fmt(y + t * r * q); return `M${X(0)} ${Y(0.9)}C${X(-1.3)} ${Y(-0.05)} ${X(-0.85)} ${Y(-1.05)} ${X(0)} ${Y(-0.4)}C${X(0.85)} ${Y(-1.05)} ${X(1.3)} ${Y(-0.05)} ${X(0)} ${Y(0.9)}Z`; };
-      return H(1) + H(0.5);
-    }],
-    star: [1, 1, (x, y, r, t0) => P(Array.from({ length: 10 }, (_, k) => { const a = t0 + (k * Math.PI) / 5, q = k & 1 ? r * 0.48 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }))],
-    flower: [1, 1, (x, y, r, t0) => {
-      let d = "";
-      for (let k = 0; k < 5; k++) {
-        const a = t0 + (k * TAU) / 5, b = TAU / 10, p = (ang, q) => `${fmt(x + Math.cos(ang) * r * q)} ${fmt(y + Math.sin(ang) * r * q)}`;
-        d += `${k ? "" : `M${p(a - b, 0.42)}`}C${p(a - b * 1.25, 1.2)} ${p(a + b * 1.25, 1.2)} ${p(a + b, 0.42)}`;
-      }
-      return d + "Z" + ring(x, y, r * 0.27);
-    }],
-    bubble: [1, 1, (x, y, r) => ring(x, y, r * 0.7) + ring(x, y, r * 0.32)],
-  };
-  const low = ["flower", "heart", "bubble", "star", "flower"], high = ["cloud", "star", "cloud", "heart"];
   // De grandes a pequeños: los grandes toman los huecos amplios y los chicos rematan.
-  for (const [q, n] of [[0.085, 7], [0.06, 8], [0.045, 7]]) for (let i = 0; i < n; i++) {
+  const own = MOTIFS[theme], plan = own[2] || [[0.064, 3], [0.046, 3], [0.026, 4]];
+  for (const [q, n] of plan) for (let i = 0; i < n; i++) {
     const r = U * q * rFloat(rng, 0.9, 1.1), t0 = rFloat(rng, 0, TAU);
     for (let t = 0; t < 40; t++) {
       const x = rFloat(rng, frame.x0, frame.x1), y = rFloat(rng, frame.y0, frame.y1);
-      const set = y < frame.y0 + h * 0.45 ? high : low, [kx, ky, draw] = kinds[set[(i + t) % set.length]];
+      const set = own[q < 0.03 ? 1 : 0], [kx, ky, draw] = MOTIF_SHAPES[set[(i + t) % set.length]];
       if (!free({ x0: x - r * kx, x1: x + r * kx, y0: y - r * ky, y1: y + r * ky })) continue;
       out.push(`<path d="${draw(x, y, r, t0)}" fill="none" stroke="#000" stroke-width="${fmt(stroke)}" stroke-linejoin="round"/>`);
       break;
@@ -345,13 +275,35 @@ function kidsBackdrop(rng, frame, { stroke, free }) {
   return out.join("");
 }
 
+// Motivos de los libros con fondo de tangles: tema → [medianos, remates, reparto
+// (tamaño, cuántos) si no es el común]. Biología lleva menos: sus figuras son finas
+// y perdían contraste con el fondo.
+const MOTIFS = {
+  dino: [["egg", "fern", "paw", "fern"], ["pearl", "drop"]],
+  ocean: [["shell", "bubble", "star", "bubble"], ["pearl", "drop", "pearl"]],
+  bio: [["molecule", "bubble", "hexa"], ["pearl", "drop"], [[0.064, 1], [0.05, 3], [0.028, 2]]],
+  cryptids: [["moon", "star", "spark"], ["spark", "pearl", "spark"]],
+  tarot: [["star", "moon", "spark"], ["spark", "pearl", "spark"]],
+  cats: [["heart", "flower", "bubble"], ["pearl", "spark", "drop"]],
+  birds: [["flower", "butterfly", "fern"], ["drop", "pearl"]],
+  christmas: [["star", "spark", "heart"], ["pearl", "spark"]],
+  nature: [["flower", "butterfly", "heart"], ["pearl", "drop", "spark"]],
+};
+
 // Mapa: tema → generador de fondo temático.
+// Marco entero, para páginas sin figura; con figura, el dibujo espera a saber dónde
+// está (themeMotifs con su propio `free`). Infantil no dibuja nada aquí.
+const freeInFrame = (frame, gap = 3) => {
+  const taken = [];
+  return (q) => {
+    if (q.x0 < frame.x0 + gap || q.x1 > frame.x1 - gap || q.y0 < frame.y0 + gap || q.y1 > frame.y1 - gap) return false;
+    if (taken.some((b) => q.x0 < b.x1 + gap && q.x1 > b.x0 - gap && q.y0 < b.y1 + gap && q.y1 > b.y0 - gap)) return false;
+    return !!taken.push(q);
+  };
+};
 const THEME_BG_GENERATORS = {
-  dino: bgFerns,
-  ocean: bgBubbles,
-  cryptids: bgStars,
-  bio: bgMolecules,
-  kids: () => "", // lo dibuja kidsBackdrop, que necesita saber dónde está la figura
+  ...Object.fromEntries(Object.keys(MOTIFS).map((theme) => [theme, (rng, frame, o) => themeMotifs(rng, frame, { stroke: o._stroke, free: freeInFrame(frame), theme })])),
+  kids: () => "",
 };
 
 // Fracción del marco que cubre la silueta encajada (centrada): por debajo, la
@@ -375,38 +327,6 @@ function emitPath(b, cmds, tf) {
   return b;
 }
 
-// Aplana a anillos de puntos (para pertenencia y extensión).
-function flatten(cmds, tf) {
-  const rings = [];
-  let cur = null, px = 0, py = 0, sx = 0, sy = 0;
-  const push = (x, y) => { cur.push({ x, y }); px = x; py = y; };
-  for (const c of cmds) {
-    const [op, ...a] = c;
-    if (op === "M") { cur = []; rings.push(cur); const [x, y] = tf(a[0], a[1]); push(x, y); sx = x; sy = y; }
-    else if (op === "L") { const [x, y] = tf(a[0], a[1]); push(x, y); }
-    else if (op === "Q") {
-      const [qx, qy] = tf(a[0], a[1]), [x, y] = tf(a[2], a[3]), x0 = px, y0 = py;
-      for (let s = 1; s <= 12; s++) { const t = s / 12, m = 1 - t; push(m * m * x0 + 2 * m * t * qx + t * t * x, m * m * y0 + 2 * m * t * qy + t * t * y); }
-    } else if (op === "C") {
-      const [c1x, c1y] = tf(a[0], a[1]), [c2x, c2y] = tf(a[2], a[3]), [x, y] = tf(a[4], a[5]), x0 = px, y0 = py;
-      for (let s = 1; s <= 18; s++) {
-        const t = s / 18, m = 1 - t;
-        push(m * m * m * x0 + 3 * m * m * t * c1x + 3 * m * t * t * c2x + t * t * t * x, m * m * m * y0 + 3 * m * m * t * c1y + 3 * m * t * t * c2y + t * t * t * y);
-      }
-    } else if (op === "Z" && cur) { push(sx, sy); }
-  }
-  return rings.filter((r) => r.length > 2);
-}
-
-function inside(rings, x, y) {
-  let c = false;
-  for (const p of rings) for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const a = p[i], b = p[j];
-    if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) c = !c;
-  }
-  return c;
-}
-
 // Área de la unión de varias siluetas (cada grupo = piezas de una silueta, paridad par-impar
 // dentro de cada grupo y unión entre grupos), medida con una rejilla sobre su caja.
 function unionAreaUnit(groups, box, N = 260) {
@@ -427,10 +347,15 @@ function unionAreaUnit(groups, box, N = 260) {
   return hits * dx * dy;
 }
 
-function bboxOf(rings) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of rings) for (const q of p) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
-  return { x0, y0, x1, y1 };
+// Puntos de los contornos a no más de `step` entre sí: en un lado recto largo
+// (maceta, caja) solo había vértices en las esquinas y la distancia fallaba.
+function denseRings(rings, step) {
+  const out = [];
+  for (const r of rings) for (let i = 0; i < r.length; i++) {
+    const p = r[i], q = r[(i + 1) % r.length], n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / step));
+    for (let k = 0; k < n; k++) out.push({ x: p.x + ((q.x - p.x) * k) / n, y: p.y + ((q.y - p.y) * k) / n });
+  }
+  return out;
 }
 
 // Recorta un polígono (cóncavo o no) a un rectángulo (Sutherland–Hodgman).
@@ -458,48 +383,12 @@ function clipToRect(poly, r) {
 // Un sector que cae fuera del marco no tiene puntos: sin trazo («M Z» no es válido).
 const polyD = (pts) => !pts.length ? "" : `M ${pts.map((p) => `${fmt(p.x)} ${fmt(p.y)}`).join(" L ")} Z`;
 
-// Elipse/círculo como comandos (unidades de figura).
-const ell = (cx, cy, rx, ry = rx) => {
-  const k = 0.5523;
-  return [["M", cx + rx, cy], ["C", cx + rx, cy + ry * k, cx + rx * k, cy + ry, cx, cy + ry], ["C", cx - rx * k, cy + ry, cx - rx, cy + ry * k, cx - rx, cy],
-    ["C", cx - rx, cy - ry * k, cx - rx * k, cy - ry, cx, cy - ry], ["C", cx + rx * k, cy - ry, cx + rx, cy - ry * k, cx + rx, cy], ["Z"]];
-};
-// Gira y traslada comandos (unidades de figura).
-const xform = (cmds, ox, oy, rot = 0, sx = 1, sy = sx) => {
-  const c = Math.cos(rot), s = Math.sin(rot);
-  const P = (x, y) => [ox + (x * sx) * c - (y * sy) * s, oy + (x * sx) * s + (y * sy) * c];
-  return cmds.map(([op, ...a]) => {
-    const out = [op];
-    for (let i = 0; i < a.length; i += 2) out.push(...P(a[i], a[i + 1]));
-    return out;
-  });
-};
-
 /* ============================ Figuras ============================ */
 // parts: regiones grandes que se subdividen con strings (spec: ángulo de los
 //   strings, nº de cortes en cada familia, forma de la familia B).
 // back / front: piezas con un tangle propio (sin subdividir) por detrás o por
 //   delante de las partes. deco: detalles de línea (ojos, pico, bigotes...).
 // silhouette: piezas que forman el contorno exterior (para las auras).
-
-const OWL_BODY = [["M", 0, 0.95], ["C", 0.45, 0.95, 0.78, 0.62, 0.78, 0.15], ["C", 0.78, -0.25, 0.7, -0.5, 0.66, -0.62], ["L", 0.76, -1.0],
-  ["C", 0.5, -0.84, 0.25, -0.76, 0, -0.76], ["C", -0.25, -0.76, -0.5, -0.84, -0.76, -1.0], ["L", -0.66, -0.62],
-  ["C", -0.7, -0.5, -0.78, -0.25, -0.78, 0.15], ["C", -0.78, 0.62, -0.45, 0.95, 0, 0.95], ["Z"]];
-const OWL_WING = [["M", 0.5, -0.12], ["C", 0.98, 0.06, 0.98, 0.56, 0.56, 0.86], ["C", 0.44, 0.56, 0.4, 0.2, 0.5, -0.12], ["Z"]];
-
-const CAT_BODY = [["M", 0, -0.46], ["C", 0.1, -0.47, 0.16, -0.48, 0.22, -0.52], ["L", 0.38, -0.86], ["L", 0.45, -0.42],
-  ["C", 0.55, -0.3, 0.55, -0.12, 0.42, -0.02], ["C", 0.7, 0.18, 0.78, 0.6, 0.66, 0.92], ["C", 0.45, 1.0, -0.45, 1.0, -0.66, 0.92],
-  ["C", -0.78, 0.6, -0.7, 0.18, -0.42, -0.02], ["C", -0.55, -0.12, -0.55, -0.3, -0.45, -0.42], ["L", -0.38, -0.86], ["L", -0.22, -0.52],
-  ["C", -0.16, -0.48, -0.1, -0.47, 0, -0.46], ["Z"]];
-const CAT_TAIL = [["M", 0.5, 0.95], ["C", 0.95, 0.98, 1.08, 0.62, 0.98, 0.32], ["C", 0.94, 0.16, 0.8, 0.14, 0.8, 0.28],
-  ["C", 0.86, 0.5, 0.86, 0.74, 0.5, 0.8], ["Z"]];
-const CAT_FACE = ell(0, -0.22, 0.4, 0.27);
-
-const FISH_BODY = [["M", 0.78, 0], ["C", 0.62, -0.44, -0.1, -0.52, -0.46, -0.08], ["L", -0.46, 0.08], ["C", -0.1, 0.52, 0.62, 0.44, 0.78, 0], ["Z"]];
-const FISH_TAIL = [["M", -0.4, -0.1], ["L", -0.92, -0.5], ["C", -0.78, -0.18, -0.78, 0.18, -0.92, 0.5], ["L", -0.4, 0.1], ["Z"]];
-const FISH_DORSAL = [["M", -0.12, -0.36], ["C", -0.05, -0.72, 0.28, -0.74, 0.38, -0.3], ["Z"]];
-const FISH_BUBBLES = [ell(0.98, -0.3, 0.06), ell(1.06, -0.48, 0.045), ell(0.97, -0.64, 0.035)];
-const FISH_VENTRAL = [["M", 0.0, 0.36], ["C", 0.04, 0.6, 0.22, 0.62, 0.28, 0.32], ["Z"]];
 
 const BF_UP = [["M", 0.05, -0.08], ["C", 0.25, -0.88, 0.98, -0.98, 0.98, -0.46], ["C", 0.98, -0.14, 0.62, 0.02, 0.05, 0.02], ["Z"]];
 const BF_LOW = [["M", 0.05, 0.06], ["C", 0.46, 0.04, 0.82, 0.26, 0.72, 0.62], ["C", 0.62, 0.94, 0.26, 0.82, 0.05, 0.22], ["Z"]];
@@ -508,10 +397,6 @@ const BF_BODY = ell(0, 0.08, 0.065, 0.5);
 const HEART = [["M", 0, 0.92], ["C", -0.15, 0.78, -1, 0.22, -1, -0.35], ["C", -1, -0.8, -0.66, -1, -0.4, -1],
   ["C", -0.2, -1, -0.05, -0.88, 0, -0.68], ["C", 0.05, -0.88, 0.2, -1, 0.4, -1], ["C", 0.66, -1, 1, -0.8, 1, -0.35],
   ["C", 1, 0.22, 0.15, 0.78, 0, 0.92], ["Z"]];
-
-const TURTLE_SHELL = ell(0, 0.06, 0.6, 0.7);
-const TURTLE_HEAD = [["M", -0.14, -0.58], ["C", -0.2, -1.0, 0.2, -1.0, 0.14, -0.58], ["Z"]];
-const FLIPPER = [["M", 0, 0], ["C", 0.2, -0.12, 0.42, -0.06, 0.48, 0.06], ["C", 0.36, 0.16, 0.16, 0.16, 0, 0.1], ["Z"]];
 
 const PETAL = [["M", 0, -0.16], ["C", 0.24, -0.38, 0.27, -0.8, 0, -1], ["C", -0.27, -0.8, -0.24, -0.38, 0, -0.16], ["Z"]];
 
@@ -534,22 +419,9 @@ function eyeDeco(u, v, r, petals = 12) {
   return out;
 }
 
-
 /* ---- Figuras añadidas: elefante, caracol, pájaro, ballena, libélula,
    hongo, árbol y luna ---- */
 
-// Arco de circunferencia como cúbicas (tramos de ≤ 90°), sin el "M" inicial.
-function arcCmds(cx, cy, r, a0, a1) {
-  const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 2)));
-  const da = (a1 - a0) / n, k = (4 / 3) * Math.tan(da / 4);
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const t0 = a0 + i * da, t1 = t0 + da;
-    const [x0, y0] = [cx + r * Math.cos(t0), cy + r * Math.sin(t0)], [x1, y1] = [cx + r * Math.cos(t1), cy + r * Math.sin(t1)];
-    out.push(["C", x0 - k * r * Math.sin(t0), y0 + k * r * Math.cos(t0), x1 + k * r * Math.sin(t1), y1 - k * r * Math.cos(t1), x1, y1]);
-  }
-  return out;
-}
 // Estrella de cinco puntas (contorno).
 const starCmds = (cx, cy, ro, ri = ro * 0.45, rot = 0) => {
   const out = [];
@@ -560,44 +432,12 @@ const starCmds = (cx, cy, ro, ri = ro * 0.45, rot = 0) => {
   return [...out, ["Z"]];
 };
 
-// Elefante de perfil (mira a la derecha): cuerpo, cabeza, trompa y patas en
-// un solo contorno; la oreja va delante con su propio tangle.
-const ELE_BODY = [["M", -0.55, -0.45], ["C", -0.2, -0.75, 0.35, -0.72, 0.52, -0.48], ["C", 0.74, -0.36, 0.8, -0.06, 0.82, 0.2],
-  ["C", 0.84, 0.48, 0.92, 0.64, 1.04, 0.62], ["C", 1.08, 0.7, 1.02, 0.8, 0.92, 0.79], ["C", 0.74, 0.74, 0.68, 0.52, 0.66, 0.32],
-  ["C", 0.62, 0.28, 0.56, 0.3, 0.5, 0.34], ["L", 0.5, 0.9], ["L", 0.25, 0.9], ["L", 0.25, 0.5],
-  ["C", 0.06, 0.56, -0.12, 0.55, -0.3, 0.48], ["L", -0.3, 0.9], ["L", -0.58, 0.9], ["L", -0.6, 0.42],
-  ["C", -0.82, 0.2, -0.82, -0.24, -0.55, -0.45], ["Z"]];
-const ELE_EAR = [["M", 0.26, -0.46], ["C", 0.0, -0.56, -0.18, -0.26, -0.12, 0.02], ["C", -0.06, 0.24, 0.16, 0.32, 0.34, 0.22],
-  ["C", 0.44, 0.04, 0.44, -0.3, 0.26, -0.46], ["Z"]];
-
 // Caracol: concha de círculos tangentes que giran (se lee como espiral) y pie.
 const SNAIL_SHELL = [[-0.22, -0.12, 0.62]];
 {
   let [x, y, r] = SNAIL_SHELL[0], a = 0.6;
   for (const k of [0.68, 0.64, 0.56]) { const r2 = r * k; x += Math.cos(a) * (r - r2); y += Math.sin(a) * (r - r2); r = r2; SNAIL_SHELL.push([x, y, r]); a += Math.PI / 2; }
 }
-const SNAIL_BODY = [["M", -0.88, 0.56], ["C", -0.6, 0.46, 0.3, 0.5, 0.52, 0.3], ["C", 0.6, 0.02, 0.7, -0.18, 0.84, -0.2],
-  ["C", 0.98, -0.2, 1.02, -0.02, 0.96, 0.14], ["C", 0.9, 0.36, 0.86, 0.62, 0.6, 0.68], ["L", -0.72, 0.7],
-  ["C", -0.86, 0.7, -0.96, 0.62, -0.88, 0.56], ["Z"]];
-
-// Pájaro cantor posado (mira a la derecha).
-const BIRD_BODY = [["M", 0.55, -0.55], ["C", 0.78, -0.55, 0.92, -0.4, 0.9, -0.22], ["C", 0.88, -0.05, 0.76, 0.08, 0.72, 0.18],
-  ["C", 0.68, 0.52, 0.4, 0.8, 0, 0.8], ["C", -0.35, 0.8, -0.62, 0.6, -0.66, 0.35], ["C", -0.6, 0, -0.2, -0.28, 0.2, -0.32],
-  ["C", 0.32, -0.48, 0.42, -0.55, 0.55, -0.55], ["Z"]];
-const BIRD_TAIL = [["M", -0.55, 0.3], ["L", -1.06, 0.6], ["C", -1.1, 0.72, -1.02, 0.82, -0.92, 0.8], ["L", -0.42, 0.62], ["Z"]];
-const BIRD_WING = [["M", 0.26, -0.1], ["C", -0.05, -0.16, -0.46, 0.04, -0.64, 0.42], ["C", -0.3, 0.56, 0.1, 0.46, 0.3, 0.2],
-  ["C", 0.38, 0.08, 0.37, -0.05, 0.26, -0.1], ["Z"]];
-const BIRD_BEAK = [["M", 0.88, -0.33], ["L", 1.08, -0.23], ["L", 0.87, -0.13], ["Z"]];
-
-// Ballena (mira a la derecha) con aleta caudal levantada y chorro.
-const WHALE_BODY = [["M", 0.95, 0.05], ["C", 0.95, -0.36, 0.55, -0.5, 0, -0.45], ["C", -0.4, -0.42, -0.62, -0.26, -0.74, -0.08],
-  ["C", -0.8, 0.02, -0.78, 0.1, -0.7, 0.13], ["C", -0.48, 0.32, -0.1, 0.42, 0.35, 0.38], ["C", 0.7, 0.35, 0.95, 0.3, 0.95, 0.05], ["Z"]];
-const WHALE_FLUKE = [["M", -0.7, 0.02], ["C", -0.84, -0.16, -0.98, -0.4, -1.08, -0.58], ["C", -0.96, -0.56, -0.88, -0.48, -0.83, -0.4],
-  ["C", -0.8, -0.56, -0.7, -0.68, -0.54, -0.74], ["C", -0.6, -0.5, -0.6, -0.24, -0.62, 0.04], ["Z"]];
-const WHALE_FIN = [["M", 0.3, 0.22], ["C", 0.2, 0.42, 0, 0.56, -0.2, 0.56], ["C", -0.08, 0.42, 0.04, 0.3, 0.12, 0.2], ["Z"]];
-// Chorro: salpicadura cerrada en forma de Y (sin tangle detrás).
-const WHALE_SPOUT = [["M", 0.52, -0.46], ["C", 0.5, -0.6, 0.42, -0.72, 0.26, -0.78], ["C", 0.36, -0.88, 0.5, -0.82, 0.56, -0.7],
-  ["C", 0.62, -0.82, 0.76, -0.88, 0.86, -0.78], ["C", 0.7, -0.72, 0.62, -0.6, 0.6, -0.46], ["Z"]];
 
 // Libélula (simétrica): dos alas largas por lado.
 // Alas estrechadas (×0.78 en x): así la figura llena la página en alto.
@@ -605,25 +445,6 @@ const DF_UP = xform([["M", 0.06, -0.42], ["C", 0.3, -0.7, 0.9, -0.8, 1.02, -0.56
 const DF_LOW = xform([["M", 0.06, -0.26], ["C", 0.42, -0.22, 0.98, -0.18, 0.98, 0.04], ["C", 0.94, 0.2, 0.46, 0.06, 0.06, -0.17], ["Z"]], 0, 0, 0, 0.78, 1);
 const DF_TAIL = [["M", 0, -0.22], ["C", 0.07, -0.1, 0.06, 0.6, 0, 0.98], ["C", -0.06, 0.6, -0.07, -0.1, 0, -0.22], ["Z"]];
 
-// Hongo: sombrero con manchas lisas, pie y un hongo pequeño al lado.
-const MUSH_CAP = [["M", -1, 0], ["C", -1, -0.75, -0.5, -0.95, 0, -0.95], ["C", 0.5, -0.95, 1, -0.75, 1, 0], ["C", 0.6, 0.12, -0.6, 0.12, -1, 0], ["Z"]];
-const MUSH_STEM = [["M", -0.3, 0.06], ["C", -0.35, 0.4, -0.38, 0.7, -0.42, 0.9], ["C", -0.15, 0.98, 0.15, 0.98, 0.42, 0.9],
-  ["C", 0.38, 0.7, 0.35, 0.4, 0.3, 0.06], ["Z"]];
-const MUSH_SMALL = [["M", 0.56, 0.52], ["C", 0.56, 0.24, 0.98, 0.24, 0.98, 0.52], ["C", 0.86, 0.56, 0.68, 0.56, 0.56, 0.52], ["Z"]];
-const MUSH_SMALL_STEM = [["M", 0.69, 0.53], ["L", 0.67, 0.92], ["L", 0.87, 0.92], ["L", 0.85, 0.53], ["Z"]];
-
-// Árbol: copa ondulada (8 lóbulos) y tronco con corteza en V.
-const TREE_CROWN = (() => {
-  const cx = 0, cy = -0.28, n = 8, out = [];
-  const P = (a, r) => [cx + Math.cos(a) * r * 1.05, cy + Math.sin(a) * r * 0.9];
-  for (let k = 0; k <= n; k++) {
-    const a = -Math.PI / 2 + (k / n) * Math.PI * 2;
-    if (!k) { out.push(["M", ...P(a, 0.66)]); continue; }
-    out.push(["Q", ...P(a - Math.PI / n, 0.95), ...P(a, 0.66)]);
-  }
-  return [...out, ["Z"]];
-})();
-const TREE_TRUNK = [["M", -0.13, 0.22], ["C", -0.13, 0.55, -0.2, 0.8, -0.36, 0.95], ["L", 0.36, 0.95], ["C", 0.2, 0.8, 0.13, 0.55, 0.13, 0.22], ["Z"]];
 
 // Luna creciente y estrellas.
 const MOON = (() => {
@@ -640,60 +461,7 @@ const MOON = (() => {
 })();
 const MOON_STARS = [starCmds(0.62, 0.22, 0.2, 0.09, 0.1), starCmds(0.66, -0.6, 0.12, 0.055, -0.2), starCmds(1.02, -0.12, 0.1, 0.045, 0.3)];
 
-// Animales tiernos de frente: oso, conejo, pingüino y zorro (formas
-// redondas y grandes, cómodas también en facetado y vitral).
-const BEAR_HEAD = ell(0, -0.45, 0.42, 0.38);
-const BEAR_BODY = ell(0, 0.36, 0.6, 0.56);
-const BEAR_EARS = [ell(0.32, -0.78, 0.15), ell(-0.32, -0.78, 0.15)];
-const BEAR_ARMS = [xform(ell(0, 0, 0.13, 0.28), 0.52, 0.16, -0.5), xform(ell(0, 0, 0.13, 0.28), -0.52, 0.16, 0.5)];
-const BEAR_FEET = [ell(0.3, 0.88, 0.2, 0.12), ell(-0.3, 0.88, 0.2, 0.12)];
-
-const RAB_HEAD = ell(0, -0.12, 0.38, 0.34);
-const RAB_BODY = ell(0, 0.52, 0.5, 0.44);
-const RAB_EARS = [xform(ell(0, 0, 0.12, 0.4), 0.18, -0.74, 0.14), xform(ell(0, 0, 0.12, 0.4), -0.18, -0.74, -0.14)];
-const RAB_FEET = [ell(0.26, 0.94, 0.2, 0.09), ell(-0.26, 0.94, 0.2, 0.09)];
-
-const PENG_BODY = [["M", 0, -0.95], ["C", 0.4, -0.95, 0.56, -0.5, 0.58, 0], ["C", 0.6, 0.5, 0.42, 0.88, 0, 0.88], ["C", -0.42, 0.88, -0.6, 0.5, -0.58, 0],
-  ["C", -0.56, -0.5, -0.4, -0.95, 0, -0.95], ["Z"]];
-const PENG_BELLY = [["M", 0, -0.62], ["C", 0.18, -0.62, 0.22, -0.48, 0.3, -0.4], ["C", 0.44, -0.2, 0.44, 0.5, 0.3, 0.7], ["C", 0.18, 0.82, -0.18, 0.82, -0.3, 0.7],
-  ["C", -0.44, 0.5, -0.44, -0.2, -0.3, -0.4], ["C", -0.22, -0.48, -0.18, -0.62, 0, -0.62], ["Z"]];
-const PENG_WINGS = [[["M", 0.52, -0.25], ["C", 0.8, -0.05, 0.86, 0.3, 0.8, 0.5], ["C", 0.7, 0.4, 0.6, 0.2, 0.56, 0.1], ["Z"]],
-  [["M", -0.52, -0.25], ["C", -0.8, -0.05, -0.86, 0.3, -0.8, 0.5], ["C", -0.7, 0.4, -0.6, 0.2, -0.56, 0.1], ["Z"]]];
-const PENG_FEET = [ell(0.2, 0.9, 0.16, 0.07), ell(-0.2, 0.9, 0.16, 0.07)];
-
-const FOX_HEAD = [["M", -0.6, -0.86], ["L", -0.3, -0.5], ["C", -0.15, -0.56, 0.15, -0.56, 0.3, -0.5], ["L", 0.6, -0.86], ["L", 0.56, -0.36],
-  ["C", 0.52, -0.16, 0.2, 0.0, 0, 0.08], ["C", -0.2, 0.0, -0.52, -0.16, -0.56, -0.36], ["Z"]];
-const FOX_BODY = [["M", -0.26, -0.08], ["C", -0.56, 0.2, -0.52, 0.74, -0.42, 0.92], ["L", 0.42, 0.92], ["C", 0.52, 0.74, 0.56, 0.2, 0.26, -0.08], ["Z"]];
-const FOX_TAIL = [["M", 0.36, 0.9], ["C", 0.9, 0.96, 1.06, 0.48, 0.9, 0.16], ["C", 0.8, -0.02, 0.62, 0.04, 0.68, 0.26], ["C", 0.78, 0.52, 0.62, 0.74, 0.4, 0.76], ["Z"]];
-const FOX_BIB = [["M", -0.22, 0.06], ["C", -0.1, 0.3, 0.1, 0.3, 0.22, 0.06], ["C", 0.12, 0.5, 0.08, 0.66, 0, 0.72], ["C", -0.08, 0.66, -0.12, 0.5, -0.22, 0.06], ["Z"]];
-
 /* ---- Figuras para adultos (sin caritas) y composiciones abstractas ---- */
-
-// Polígono suave a partir de puntos (comandos L; el muestreo es fino).
-const polyCmds = (pts) => [["M", ...pts[0]], ...pts.slice(1).map((p) => ["L", ...p]), ["Z"]];
-
-// Koi en S: cuerpo, cola en abanico y aletas largas.
-const KOI_RAW = [["M", 0.42, -0.92], ["C", 0.64, -0.88, 0.68, -0.6, 0.56, -0.34], ["C", 0.44, -0.06, 0.14, 0.12, 0.06, 0.36],
-  ["C", 0.03, 0.46, 0.0, 0.53, -0.02, 0.58], ["L", -0.15, 0.56], ["C", -0.2, 0.3, -0.12, 0.0, 0.08, -0.25], ["C", 0.2, -0.42, 0.22, -0.72, 0.42, -0.92], ["Z"]];
-// Cuerpo más lleno: ensanchado ×1.45 alrededor de su eje.
-const KOI_BODY = xform(xform(KOI_RAW, -0.25, 0, 0), 0.25, 0, 0, 1.45, 1);
-const KOI_TAIL = [["M", -0.02, 0.55], ["C", 0.26, 0.6, 0.48, 0.8, 0.44, 1.0], ["C", 0.26, 0.9, 0.1, 0.86, -0.08, 0.9], ["C", -0.26, 0.95, -0.44, 0.98, -0.58, 0.9],
-  ["C", -0.46, 0.74, -0.3, 0.6, -0.15, 0.54], ["Z"]];
-const KOI_FIN_R = [["M", 0.52, -0.38], ["C", 0.78, -0.34, 0.94, -0.12, 0.88, 0.04], ["C", 0.72, -0.08, 0.62, -0.18, 0.46, -0.24], ["Z"]];
-const KOI_FIN_L = [["M", 0.14, -0.32], ["C", -0.14, -0.34, -0.36, -0.16, -0.36, 0.02], ["C", -0.2, -0.05, -0.04, -0.12, 0.08, -0.16], ["Z"]];
-
-// Colibrí en vuelo (mira a la izquierda): ala alzada con plumas en V.
-const HUM_BODY = [["M", -0.56, -0.45], ["C", -0.56, -0.62, -0.3, -0.67, -0.22, -0.5], ["C", -0.12, -0.36, 0.1, -0.28, 0.26, -0.1],
-  ["C", 0.39, 0.05, 0.46, 0.22, 0.43, 0.38], ["L", 0.3, 0.42], ["C", 0.18, 0.25, 0, 0.12, -0.18, 0], ["C", -0.4, -0.12, -0.56, -0.28, -0.56, -0.45], ["Z"]];
-const HUM_WING = [["M", -0.12, -0.36], ["C", -0.02, -0.82, 0.4, -1.02, 0.88, -0.96], ["C", 0.72, -0.74, 0.46, -0.48, 0.16, -0.22], ["Z"]];
-const HUM_WING2 = [["M", 0.02, -0.28], ["C", 0.22, -0.6, 0.62, -0.72, 0.98, -0.56], ["C", 0.78, -0.4, 0.48, -0.24, 0.22, -0.13], ["Z"]];
-const HUM_TAIL = [["M", 0.32, 0.36], ["L", 0.52, 0.88], ["L", 0.47, 0.56], ["L", 0.76, 0.82], ["L", 0.46, 0.34], ["Z"]];
-const HUM_BEAK = [["M", -0.53, -0.48], ["L", -1.06, -0.62], ["L", -0.55, -0.4], ["Z"]];
-
-// Pluma grande: vano con barbas en V y un corte; cañón abajo.
-const FEATHER = [["M", 0, -1], ["C", 0.3, -0.8, 0.38, -0.2, 0.26, 0.4], ["C", 0.2, 0.62, 0.09, 0.75, 0.03, 0.8], ["L", -0.03, 0.8],
-  ["C", -0.14, 0.7, -0.27, 0.5, -0.31, 0.22], ["L", -0.2, 0.12], ["L", -0.34, 0.02], ["C", -0.38, -0.36, -0.26, -0.8, 0, -1], ["Z"]];
-const FEATHER_QUILL = [["M", -0.025, 0.78], ["L", 0.025, 0.78], ["L", 0.012, 1.08], ["L", -0.012, 1.08], ["Z"]];
 
 // Nautilus: espiral logarítmica (crece ×3 por vuelta) dividida en cámaras
 // con tabiques curvos. Vuelta exterior: 9 cámaras; interior: 7.
@@ -714,11 +482,6 @@ const NAUT = (() => {
   return { outerCh, innerCh, shell: polyCmds(shell), core: ell(0, 0, r(-4 * Math.PI) * 1.1) };
 })();
 
-// Polilla luna (simétrica): alas falcadas y colas largas.
-const MOTH_UP = [["M", 0.05, -0.15], ["C", 0.3, -0.7, 0.86, -0.78, 0.92, -0.42], ["C", 0.94, -0.2, 0.6, -0.04, 0.05, 0.0], ["Z"]];
-const MOTH_LOW = [["M", 0.05, 0.05], ["C", 0.46, 0.0, 0.66, 0.2, 0.56, 0.46], ["C", 0.49, 0.62, 0.43, 0.8, 0.4, 1.0], ["C", 0.31, 0.85, 0.22, 0.65, 0.05, 0.36], ["Z"]];
-const MOTH_BODY = ell(0, 0.1, 0.07, 0.4);
-
 // Mano hamsa (simétrica; mitad derecha con medio dedo central).
 const HAMSA = [["M", 0, -0.96], ["C", 0.08, -0.98, 0.13, -0.93, 0.13, -0.8], ["L", 0.13, -0.3], ["L", 0.18, -0.3], ["L", 0.18, -0.74],
   ["C", 0.18, -0.88, 0.37, -0.88, 0.37, -0.74], ["L", 0.37, -0.28], ["L", 0.41, -0.28], ["C", 0.48, -0.4, 0.55, -0.5, 0.62, -0.56],
@@ -729,22 +492,6 @@ const VASE = [["M", 0, -0.95], ["L", 0.24, -0.95], ["C", 0.21, -0.86, 0.15, -0.8
   ["C", 0.64, 0.45, 0.36, 0.7, 0.2, 0.78], ["L", 0.25, 0.94], ["L", 0, 0.94], ["Z"]];
 const VASE_HANDLE = [["M", 0.15, -0.62], ["C", 0.46, -0.78, 0.66, -0.56, 0.52, -0.3], ["L", 0.43, -0.35], ["C", 0.53, -0.53, 0.42, -0.64, 0.17, -0.52], ["Z"]];
 
-// Cintas: tres bandas en S que se cruzan (abstracto).
-const RIBBONS = (() => {
-  const band = (p0, c1, c2, p1, w0, w1) => {
-    const B = (t) => { const m = 1 - t; return [m * m * m * p0[0] + 3 * m * m * t * c1[0] + 3 * m * t * t * c2[0] + t * t * t * p1[0], m * m * m * p0[1] + 3 * m * m * t * c1[1] + 3 * m * t * t * c2[1] + t * t * t * p1[1]]; };
-    const L = [], R = [];
-    for (let i = 0; i <= 40; i++) {
-      const t = i / 40, [x, y] = B(t), [x2, y2] = B(Math.min(1, t + 0.01)), [x1, y1] = B(Math.max(0, t - 0.01));
-      const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)) + 0.03;
-      L.push([x - (dy / d) * w, y + (dx / d) * w]); R.push([x + (dy / d) * w, y - (dx / d) * w]);
-    }
-    return polyCmds([...L, ...R.reverse()]);
-  };
-  return [band([-0.95, -0.7], [0.2, -1.1], [-0.4, 0.6], [0.9, 0.85], 0.2, 0.26),
-    band([-0.9, 0.75], [-0.2, 0.2], [0.5, -0.1], [0.75, -0.95], 0.24, 0.16),
-    band([-0.7, -0.05], [-0.2, -0.5], [0.4, 0.5], [0.95, 0.05], 0.15, 0.2)];
-})();
 
 // Gotas y orbes (abstracto, piezas que se solapan).
 const DROP = [["M", 0, -1], ["C", 0.15, -0.55, 0.78, -0.05, 0.78, 0.42], ["C", 0.78, 0.8, 0.42, 1, 0, 1], ["C", -0.42, 1, -0.78, 0.8, -0.78, 0.42], ["C", -0.78, -0.05, -0.15, -0.55, 0, -1], ["Z"]];
@@ -758,66 +505,7 @@ const GEMS = [[0, 0, 0, 0.6], [-0.55, 0.3, -0.35, 0.42], [0.58, 0.35, 0.3, 0.38]
 
 /* ---- Ciencia: biología ---- */
 
-// Rama ahusada a lo largo de una polilínea (ancho w0 → w1), como polígono.
-function taper(pts, w0, w1) {
-  const L = [], R = [];
-  pts.forEach(([x, y], i) => {
-    const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)];
-    const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1, w = w0 + (w1 - w0) * (i / (pts.length - 1));
-    L.push([x - (dy / d) * w, y + (dx / d) * w]); R.push([x + (dy / d) * w, y - (dx / d) * w]);
-  });
-  return polyCmds([...L, ...R.reverse()]);
-}
-// Curva cuadrática muestreada (para ramas suaves).
-const qpts = (p0, c, p1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, m = 1 - t; return [m * m * p0[0] + 2 * m * t * c[0] + t * t * p1[0], m * m * p0[1] + 2 * m * t * c[1] + t * t * p1[1]]; });
 
-// Neurona: soma con núcleo, dendritas ramificadas, axón con vainas de
-// mielina y terminales con botones sinápticos.
-const NEURON = (() => {
-  const soma = [["M", -0.38, 0], ["C", -0.38, -0.2, -0.52, -0.3, -0.62, -0.26], ["C", -0.78, -0.24, -0.86, -0.1, -0.82, 0.04],
-    ["C", -0.8, 0.2, -0.66, 0.3, -0.52, 0.26], ["C", -0.42, 0.22, -0.38, 0.12, -0.38, 0], ["Z"]];
-  const dends = [
-    taper(qpts([-0.7, -0.2], [-0.8, -0.5], [-0.98, -0.72]), 0.05, 0.012), taper(qpts([-0.86, -0.62], [-0.82, -0.8], [-0.72, -0.95]), 0.022, 0.01),
-    taper(qpts([-0.55, -0.25], [-0.45, -0.55], [-0.5, -0.88]), 0.045, 0.012), taper(qpts([-0.47, -0.6], [-0.3, -0.7], [-0.24, -0.86]), 0.022, 0.01),
-    taper(qpts([-0.8, 0.02], [-0.95, 0.02], [-1.06, -0.2]), 0.045, 0.012),
-    taper(qpts([-0.75, 0.2], [-0.9, 0.5], [-1.0, 0.7]), 0.05, 0.012), taper(qpts([-0.9, 0.48], [-0.78, 0.66], [-0.8, 0.86]), 0.022, 0.01),
-    taper(qpts([-0.55, 0.25], [-0.5, 0.55], [-0.6, 0.9]), 0.045, 0.012),
-  ];
-  const axonPts = qpts([-0.4, 0.02], [0.15, -0.2], [0.72, 0.1], 24);
-  const axon = taper(axonPts, 0.035, 0.03);
-  const sheaths = [5, 9, 13, 17].map((i) => {
-    const [x, y] = axonPts[i], [x2, y2] = axonPts[i + 2], ang = Math.atan2(y2 - y, x2 - x);
-    return xform(ell(0, 0, 0.12, 0.065), (x + x2) / 2, (y + y2) / 2, ang);
-  });
-  const terms = [taper(qpts([0.7, 0.1], [0.85, -0.05], [0.95, -0.3]), 0.025, 0.012), taper(qpts([0.7, 0.1], [0.9, 0.12], [1.02, 0.02]), 0.025, 0.012),
-    taper(qpts([0.7, 0.1], [0.82, 0.3], [0.9, 0.45]), 0.025, 0.012)];
-  const buttons = [ell(0.95, -0.33, 0.05), ell(1.04, 0.0, 0.05), ell(0.9, 0.49, 0.05)];
-  return { soma, dends, axon, sheaths, terms, buttons };
-})();
-
-// Cerebro (vista lateral, mira a la izquierda): hemisferio con circunvoluciones
-// (strings), lóbulo temporal, cerebelo y tronco.
-const BRAIN = [["M", -0.92, 0.05], ["C", -1.0, -0.42, -0.68, -0.82, -0.18, -0.86], ["C", 0.32, -0.9, 0.86, -0.62, 0.94, -0.12], ["C", 0.98, 0.18, 0.86, 0.36, 0.62, 0.38],
-  ["C", 0.42, 0.4, 0.3, 0.3, 0.1, 0.36], ["C", -0.2, 0.46, -0.5, 0.42, -0.7, 0.32], ["C", -0.86, 0.24, -0.9, 0.15, -0.92, 0.05], ["Z"]];
-const BRAIN_TEMPORAL = [["M", -0.6, 0.18], ["C", -0.4, 0.06, 0.05, 0.06, 0.28, 0.18], ["C", 0.36, 0.3, 0.3, 0.42, 0.1, 0.46], ["C", -0.2, 0.52, -0.5, 0.46, -0.62, 0.34], ["C", -0.7, 0.28, -0.68, 0.22, -0.6, 0.18], ["Z"]];
-const CEREBELLUM = [["M", 0.35, 0.42], ["C", 0.5, 0.3, 0.9, 0.32, 0.92, 0.52], ["C", 0.92, 0.7, 0.6, 0.76, 0.42, 0.66], ["C", 0.3, 0.6, 0.28, 0.5, 0.35, 0.42], ["Z"]];
-const BRAINSTEM = [["M", 0.16, 0.4], ["L", 0.36, 0.42], ["C", 0.36, 0.6, 0.32, 0.8, 0.3, 0.98], ["L", 0.14, 0.98], ["C", 0.16, 0.8, 0.16, 0.6, 0.16, 0.4], ["Z"]];
-
-// Doble hélice de ADN: dos hebras que se cruzan y peldaños (pares de bases).
-const DNA = (() => {
-  const strand = (ph) => {
-    const pts = Array.from({ length: 61 }, (_, i) => { const y = -1 + (2 * i) / 60; return [0.38 * Math.sin(Math.PI * 1.25 * y + ph), y]; });
-    return taper(pts, 0.075, 0.075);
-  };
-  const rungs = [];
-  for (let k = 0; k < 14; k++) {
-    const y = -0.93 + k * 0.143, xa = 0.38 * Math.sin(Math.PI * 1.25 * y), xb = -xa;
-    if (Math.abs(xa - xb) < 0.24) continue;
-    const x0 = Math.min(xa, xb) + 0.05, x1 = Math.max(xa, xb) - 0.05;
-    rungs.push([["M", x0, y - 0.03], ["L", x1, y - 0.03], ["L", x1, y + 0.03], ["L", x0, y + 0.03], ["Z"]]);
-  }
-  return { a: strand(0), b: strand(Math.PI), rungs };
-})();
 
 // Célula vegetal: pared poligonal, citoplasma, vacuola, núcleo, cloroplastos.
 const PCELL_WALL = [["M", -0.5, -0.95], ["L", 0.52, -0.92], ["L", 0.95, -0.2], ["L", 0.9, 0.62], ["L", 0.42, 0.98], ["L", -0.55, 0.95], ["L", -0.95, 0.3], ["L", -0.9, -0.5], ["Z"]];
@@ -834,110 +522,20 @@ const ACELL_MITO = [[0.5, -0.45, 0.6], [-0.55, 0.4, -0.4], [0.45, 0.5, 2.4]].map
 const ACELL_GOLGI = [0.0, 0.07, 0.14].map((d) => taper(qpts([-0.62, -0.42 + d], [-0.45, -0.62 + d], [-0.22, -0.6 + d]), 0.025, 0.025));
 const ACELL_VES = [ell(-0.2, 0.62, 0.05), ell(0.12, 0.68, 0.045), ell(0.62, 0.05, 0.05)];
 
-// Mitocondria: membrana externa y crestas (membrana interna plegada).
-const MITO = [["M", -0.95, 0], ["C", -0.95, -0.42, -0.6, -0.5, 0, -0.5], ["C", 0.6, -0.5, 0.95, -0.42, 0.95, 0], ["C", 0.95, 0.42, 0.6, 0.5, 0, 0.5], ["C", -0.6, 0.5, -0.95, 0.42, -0.95, 0], ["Z"]];
-const CRISTAE = (() => {
-  const top = [], bot = [];
-  const n = 6;
-  for (let k = 0; k <= 40; k++) {
-    const x = -0.82 + (1.64 * k) / 40, f = (k / 40) * n * 2 * Math.PI;
-    const base = 0.36 * Math.sqrt(Math.max(0, 1 - (x / 0.86) ** 2));
-    top.push([x, -base + (Math.sin(f) > 0.3 ? 0.24 : 0)]);
-    bot.push([x, base - (Math.sin(f + Math.PI) > 0.3 ? 0.24 : 0)]);
-  }
-  return polyCmds([...top, ...bot.reverse()]);
-})();
-
 // Virus: cápside icosaédrica (hexágono con caras), espículas y cola.
 const VIRUS_HEAD = [["M", 0, -0.72], ["L", 0.5, -0.45], ["L", 0.5, 0.1], ["L", 0, 0.37], ["L", -0.5, 0.1], ["L", -0.5, -0.45], ["Z"]];
 const VIRUS_TAIL = [["M", -0.08, 0.37], ["L", 0.08, 0.37], ["L", 0.08, 0.72], ["L", -0.08, 0.72], ["Z"]];
 const VIRUS_LEGS = [-1, 1].flatMap((m) => [taper([[0.06 * m, 0.72], [0.4 * m, 0.82], [0.55 * m, 1.0]], 0.025, 0.02), taper([[0.04 * m, 0.72], [0.2 * m, 0.86], [0.25 * m, 1.02]], 0.025, 0.02)]);
 const VIRUS_FACES = [[["M", 0, -0.72], ["L", 0, -0.18], ["L", 0.5, -0.45], ["Z"]], [["M", 0, -0.18], ["L", 0.5, 0.1], ["L", 0, 0.37], ["Z"]], [["M", 0, -0.18], ["L", -0.5, -0.45], ["L", -0.5, 0.1], ["Z"]]];
 
-// Cromosoma: dos cromátidas en X con bandas y centrómero.
-const CHROMATID = [["M", -0.12, -0.05], ["C", -0.3, -0.4, -0.55, -0.75, -0.62, -0.88], ["C", -0.66, -0.98, -0.5, -1.02, -0.42, -0.94], ["C", -0.3, -0.75, -0.08, -0.4, 0.02, -0.1],
-  ["C", 0.12, 0.25, 0.32, 0.7, 0.42, 0.9], ["C", 0.46, 1.0, 0.32, 1.04, 0.26, 0.96], ["C", 0.14, 0.75, -0.02, 0.35, -0.12, -0.05], ["Z"]];
-const CHROMO = [xform(CHROMATID, 0, 0, 0, 1.25, 1), xform(CHROMATID, 0, 0, 0, -1.25, 1)];
-
 /* ---- Ciencia: dinosaurios (de perfil, miran a la derecha) ---- */
 
-// Terópodo bípedo: cuerpo común y cabeza intercambiable.
-const theropod = (head) => [["M", -1.0, 0.05], ["C", -0.7, -0.05, -0.4, -0.25, -0.1, -0.3], ["C", 0.15, -0.35, 0.3, -0.45, 0.42, -0.6], ...head,
-  ["C", 0.48, -0.1, 0.36, 0.08, 0.24, 0.16], ["L", 0.26, 0.55], ["L", 0.34, 0.9], ["L", 0.1, 0.9], ["L", 0.08, 0.55],
-  ["C", 0.0, 0.35, -0.12, 0.25, -0.22, 0.2], ["C", -0.45, 0.15, -0.7, 0.12, -1.0, 0.05], ["Z"]];
-const TREX = theropod([["C", 0.5, -0.72, 0.62, -0.78, 0.8, -0.74], ["C", 0.95, -0.7, 1.02, -0.62, 1.0, -0.55], ["L", 0.82, -0.52], ["L", 0.98, -0.48],
-  ["C", 0.9, -0.4, 0.7, -0.38, 0.6, -0.42], ["C", 0.54, -0.38, 0.5, -0.34, 0.5, -0.3]]);
-const SPINO = theropod([["C", 0.52, -0.72, 0.62, -0.74, 0.75, -0.7], ["L", 1.06, -0.6], ["L", 1.06, -0.54], ["L", 0.7, -0.5], ["C", 0.6, -0.48, 0.52, -0.4, 0.5, -0.3]]);
-const PARA = theropod([["C", 0.5, -0.72, 0.58, -0.76, 0.7, -0.74], ["C", 0.82, -0.72, 0.92, -0.64, 0.98, -0.58], ["C", 0.98, -0.52, 0.9, -0.5, 0.8, -0.5],
-  ["C", 0.65, -0.48, 0.55, -0.42, 0.5, -0.3]]);
-const DINO_FAR_LEG = [["M", -0.02, 0.32], ["L", 0.02, 0.9], ["L", -0.2, 0.9], ["L", -0.18, 0.5], ["Z"]];
-const DINO_THIGH = ell(0.08, 0.22, 0.19, 0.28);
-const DINO_ARM = [["M", 0.4, -0.15], ["L", 0.57, -0.02], ["L", 0.54, 0.04], ["L", 0.37, -0.07], ["Z"]];
-const SPINO_SAIL = [["M", -0.38, -0.27], ["C", -0.25, -0.78, 0.15, -0.84, 0.34, -0.56], ["L", 0.27, -0.42], ["C", 0.05, -0.38, -0.15, -0.32, -0.38, -0.27], ["Z"]];
-const PARA_CREST = taper(qpts([0.72, -0.73], [0.55, -0.98], [0.22, -0.95]), 0.05, 0.03);
-
-// Cuadrúpedos.
-const STEGO = [["M", -1.0, 0.2], ["C", -0.7, 0.1, -0.5, -0.15, -0.1, -0.25], ["C", 0.3, -0.3, 0.55, -0.1, 0.7, 0.05], ["C", 0.8, 0.1, 0.9, 0.12, 0.98, 0.15],
-  ["C", 1.0, 0.22, 0.92, 0.26, 0.82, 0.24], ["C", 0.7, 0.22, 0.6, 0.25, 0.5, 0.3], ["L", 0.48, 0.66], ["L", 0.3, 0.66], ["L", 0.3, 0.38],
-  ["C", 0.1, 0.42, -0.15, 0.42, -0.3, 0.38], ["L", -0.3, 0.66], ["L", -0.5, 0.66], ["L", -0.52, 0.32], ["C", -0.7, 0.3, -0.85, 0.25, -1.0, 0.2], ["Z"]];
-const STEGO_PLATE = [["M", -0.1, 0.06], ["L", -0.1, -0.08], ["L", 0, -0.22], ["L", 0.1, -0.08], ["L", 0.1, 0.06], ["Z"]];
-const STEGO_PLATES = [[-0.58, -0.04, 0.65, -0.35], [-0.38, -0.16, 0.85, -0.2], [-0.14, -0.24, 1.05, -0.05], [0.12, -0.26, 1.05, 0.1], [0.34, -0.19, 0.85, 0.3], [0.53, -0.08, 0.65, 0.5]]
-  .map(([u, v, k, r]) => xform(STEGO_PLATE, u, v, r, k));
-const STEGO_SPIKES = [[-0.9, 0.15, -0.6], [-0.82, 0.13, -0.3]].map(([u, v, r]) => xform([["M", -0.03, 0], ["L", 0, -0.22], ["L", 0.03, 0], ["Z"]], u, v, r));
-
-const TRIKE = [["M", -0.95, 0.2], ["C", -0.7, 0.05, -0.4, -0.18, 0, -0.2], ["C", 0.25, -0.2, 0.4, -0.12, 0.48, -0.02], ["L", 0.5, 0.32], ["C", 0.5, 0.4, 0.48, 0.45, 0.46, 0.48],
-  ["L", 0.46, 0.75], ["L", 0.3, 0.75], ["L", 0.3, 0.45], ["C", 0.1, 0.48, -0.15, 0.48, -0.3, 0.42], ["L", -0.3, 0.75], ["L", -0.46, 0.75], ["L", -0.48, 0.36],
-  ["C", -0.65, 0.32, -0.8, 0.27, -0.95, 0.2], ["Z"]];
-const TRIKE_FRILL = [["M", 0.4, 0.1], ["C", 0.28, -0.26, 0.5, -0.52, 0.7, -0.44], ["C", 0.86, -0.36, 0.84, -0.05, 0.74, 0.15], ["C", 0.62, 0.26, 0.48, 0.23, 0.4, 0.1], ["Z"]];
-const TRIKE_FACE = [["M", 0.6, -0.05], ["C", 0.75, -0.12, 0.92, 0, 1.0, 0.18], ["C", 1.02, 0.26, 0.95, 0.3, 0.85, 0.3], ["C", 0.72, 0.3, 0.62, 0.25, 0.56, 0.15], ["Z"]];
-const TRIKE_HORNS = [taper([[0.72, -0.04], [0.86, -0.24], [1.02, -0.4]], 0.03, 0.006), taper([[0.66, -0.02], [0.76, -0.22], [0.86, -0.36]], 0.026, 0.006), taper([[0.92, 0.07], [0.96, -0.04]], 0.024, 0.006)];
-
-const BRACHIO = [["M", -1.0, 0.3], ["C", -0.6, 0.25, -0.4, 0, -0.1, -0.05], ["C", 0.15, -0.08, 0.3, -0.2, 0.38, -0.5], ["C", 0.45, -0.8, 0.5, -0.92, 0.62, -0.95],
-  ["C", 0.75, -0.97, 0.82, -0.9, 0.78, -0.84], ["C", 0.68, -0.82, 0.6, -0.8, 0.57, -0.7], ["C", 0.52, -0.4, 0.5, -0.15, 0.52, 0.05], ["L", 0.55, 0.72], ["L", 0.37, 0.72],
-  ["L", 0.36, 0.35], ["C", 0.1, 0.4, -0.15, 0.4, -0.3, 0.35], ["L", -0.3, 0.72], ["L", -0.48, 0.72], ["L", -0.5, 0.32], ["C", -0.7, 0.34, -0.85, 0.33, -1.0, 0.3], ["Z"]];
-
-const ANKY = [["M", -0.55, 0.1], ["C", -0.5, -0.25, 0.1, -0.4, 0.5, -0.2], ["C", 0.65, -0.12, 0.75, -0.02, 0.8, 0.05], ["C", 0.95, 0.05, 1.0, 0.15, 0.95, 0.25],
-  ["C", 0.85, 0.3, 0.7, 0.28, 0.62, 0.25], ["L", 0.6, 0.55], ["L", 0.44, 0.55], ["L", 0.43, 0.32], ["C", 0.2, 0.36, -0.1, 0.36, -0.3, 0.32], ["L", -0.3, 0.55],
-  ["L", -0.46, 0.55], ["L", -0.48, 0.26], ["C", -0.65, 0.26, -0.8, 0.24, -0.9, 0.24], ["L", -0.9, 0.15], ["C", -0.78, 0.13, -0.66, 0.12, -0.55, 0.1], ["Z"]];
-const ANKY_CLUB = ell(-0.97, 0.195, 0.11, 0.09);
-
-// Pterosaurio en vuelo (visto desde abajo, simétrico).
-const PTERO_WING = [["M", 0.05, -0.18], ["C", 0.4, -0.4, 0.8, -0.46, 1.02, -0.36], ["C", 0.78, -0.18, 0.5, 0.04, 0.05, 0.16], ["Z"]];
-const PTERO_BODY = ell(0, 0.02, 0.09, 0.32);
-const PTERO_HEAD = [["M", -0.07, -0.28], ["L", 0, -0.82], ["L", 0.07, -0.28], ["Z"]];
-const PTERO_LEGS = [taper([[0.04, 0.3], [0.12, 0.5], [0.16, 0.62]], 0.025, 0.015), taper([[-0.04, 0.3], [-0.12, 0.5], [-0.16, 0.62]], 0.025, 0.015)];
-
 /* ---- Más prehistoria ---- */
-const ALLO = theropod([["C", 0.5, -0.74, 0.6, -0.8, 0.72, -0.78], ["L", 0.76, -0.86], ["L", 0.8, -0.77], ["C", 0.92, -0.74, 1.0, -0.66, 0.98, -0.58], ["L", 0.82, -0.54], ["L", 0.95, -0.48],
-  ["C", 0.86, -0.42, 0.68, -0.4, 0.58, -0.42], ["C", 0.53, -0.38, 0.5, -0.34, 0.5, -0.3]]);
-const RAPTOR = theropod([["C", 0.5, -0.7, 0.6, -0.72, 0.74, -0.68], ["L", 1.0, -0.58], ["L", 0.98, -0.52], ["L", 0.7, -0.5], ["C", 0.6, -0.48, 0.52, -0.4, 0.5, -0.3]]);
-const RAPTOR_CLAW = taper(qpts([0.3, 0.86], [0.42, 0.78], [0.44, 0.68]), 0.02, 0.006);
-const PACHY = theropod([["C", 0.46, -0.78, 0.6, -0.92, 0.74, -0.88], ["C", 0.9, -0.84, 0.98, -0.7, 0.96, -0.6], ["C", 0.92, -0.52, 0.82, -0.5, 0.72, -0.5],
-  ["C", 0.6, -0.48, 0.52, -0.4, 0.5, -0.3]]);
-const PACHY_DOME = [["M", 0.5, -0.76], ["C", 0.56, -0.98, 0.86, -1.02, 0.94, -0.78], ["C", 0.84, -0.84, 0.64, -0.84, 0.5, -0.76], ["Z"]];
-const IGUANO = theropod([["C", 0.48, -0.74, 0.56, -0.8, 0.68, -0.8], ["C", 0.84, -0.8, 0.96, -0.7, 0.98, -0.62], ["C", 0.96, -0.56, 0.86, -0.54, 0.76, -0.54],
-  ["C", 0.64, -0.52, 0.54, -0.42, 0.5, -0.3]]);
-const IGUANO_THUMB = taper([[0.54, 0.0], [0.6, -0.08], [0.64, -0.16]], 0.025, 0.006);
-
-const DIPLO = [["M", -1.0, 0.0], ["C", -0.7, 0.05, -0.45, -0.1, -0.2, -0.15], ["C", 0.05, -0.2, 0.2, -0.2, 0.35, -0.25], ["C", 0.6, -0.35, 0.8, -0.5, 0.92, -0.52],
-  ["C", 1.0, -0.53, 1.04, -0.47, 0.98, -0.44], ["C", 0.85, -0.4, 0.7, -0.28, 0.45, -0.08], ["L", 0.42, 0.42], ["L", 0.27, 0.42], ["L", 0.26, 0.12],
-  ["C", 0.05, 0.16, -0.12, 0.16, -0.22, 0.12], ["L", -0.24, 0.42], ["L", -0.39, 0.42], ["L", -0.4, 0.08], ["C", -0.6, 0.06, -0.8, 0.04, -1.0, 0.0], ["Z"]];
-const DIMETRO = [["M", -1.0, 0.25], ["C", -0.7, 0.2, -0.4, 0.05, -0.1, 0.02], ["C", 0.3, -0.02, 0.6, 0.02, 0.82, 0.1], ["C", 0.96, 0.15, 1.0, 0.24, 0.92, 0.3],
-  ["C", 0.8, 0.34, 0.66, 0.3, 0.55, 0.3], ["L", 0.55, 0.52], ["L", 0.42, 0.52], ["L", 0.4, 0.34], ["C", 0.1, 0.36, -0.15, 0.36, -0.3, 0.34], ["L", -0.32, 0.52],
-  ["L", -0.45, 0.52], ["L", -0.46, 0.3], ["C", -0.7, 0.3, -0.85, 0.28, -1.0, 0.25], ["Z"]];
-const DIMETRO_SAIL = [["M", -0.45, 0.05], ["C", -0.35, -0.62, 0.25, -0.7, 0.42, 0.02], ["C", 0.1, -0.02, -0.2, 0.0, -0.45, 0.05], ["Z"]];
-
-const PLESIO = [["M", -0.6, 0.15], ["C", -0.6, -0.12, -0.2, -0.22, 0.1, -0.2], ["C", 0.3, -0.2, 0.4, -0.3, 0.5, -0.5], ["C", 0.6, -0.72, 0.7, -0.86, 0.84, -0.88],
-  ["C", 0.98, -0.9, 1.04, -0.8, 0.96, -0.76], ["C", 0.84, -0.74, 0.74, -0.62, 0.66, -0.42], ["C", 0.56, -0.18, 0.5, 0.08, 0.3, 0.2], ["C", 0.0, 0.32, -0.3, 0.32, -0.6, 0.15], ["Z"]];
-const PLESIO_TAIL = [["M", -0.56, 0.06], ["L", -1.0, 0.22], ["L", -0.55, 0.2], ["Z"]];
-const PLESIO_FLIP = [["M", 0, 0], ["C", 0.1, 0.1, 0.12, 0.36, 0.02, 0.48], ["C", -0.06, 0.3, -0.08, 0.14, -0.06, 0.02], ["Z"]];
-const PLESIO_FLIPS = [xform(PLESIO_FLIP, 0.12, 0.18, -0.5), xform(PLESIO_FLIP, -0.38, 0.2, -0.3)];
 
 const MOSA = [["M", 1.0, 0.0], ["C", 0.9, -0.14, 0.6, -0.2, 0.3, -0.18], ["C", -0.1, -0.16, -0.5, -0.06, -0.8, 0.0], ["L", -1.0, -0.22], ["L", -0.92, 0.04], ["L", -1.0, 0.16],
   ["L", -0.8, 0.06], ["C", -0.5, 0.12, -0.1, 0.16, 0.3, 0.14], ["C", 0.6, 0.12, 0.88, 0.08, 1.0, 0.0], ["Z"]];
 // Cuerpo más grueso (×1.7 en alto): delgado se leía como un pez espada.
 MOSA.splice(0, MOSA.length, ...xform(MOSA.slice(), 0, 0, 0, 1, 1.7));
-const MOSA_FLIPS = [xform(PLESIO_FLIP, 0.42, 0.12, -0.6, 0.8), xform(PLESIO_FLIP, -0.2, 0.12, -0.5, 0.65)];
 
 // Amonite: espiral con costillas (como el nautilus, más vueltas y más cámaras).
 const AMMO = (() => {
@@ -957,30 +555,6 @@ const AMMO = (() => {
 })();
 
 /* ---- Más biología ---- */
-const BACT = [["M", -0.7, -0.22], ["C", -0.7, -0.4, -0.55, -0.42, -0.4, -0.42], ["L", 0.45, -0.42], ["C", 0.62, -0.42, 0.72, -0.3, 0.72, -0.1], ["L", 0.72, 0.1],
-  ["C", 0.72, 0.3, 0.62, 0.42, 0.45, 0.42], ["L", -0.4, 0.42], ["C", -0.55, 0.42, -0.7, 0.4, -0.7, 0.22], ["Z"]];
-const BACT_FLAG = [taper(Array.from({ length: 13 }, (_, i) => [0.7 + i * 0.025, 0.1 * Math.sin(i * 0.9)]).map(([x, y], i) => [0.7 + i * 0.026, y + i * 0.02]), 0.02, 0.012),
-  taper(Array.from({ length: 13 }, (_, i) => [-0.7 - i * 0.026, 0.1 * Math.sin(i * 0.9) - i * 0.03]), 0.02, 0.012)];
-const BACT_DNA = taper(qpts([-0.35, 0.05], [0, -0.3], [0.35, 0.05], 16), 0.03, 0.03);
-
-const JELLY_BELL = [["M", -0.62, 0.0], ["C", -0.62, -0.62, -0.3, -0.85, 0, -0.85], ["C", 0.3, -0.85, 0.62, -0.62, 0.62, 0.0], ["Q", 0.47, 0.1, 0.31, 0.0], ["Q", 0.16, 0.1, 0, 0.0],
-  ["Q", -0.16, 0.1, -0.31, 0.0], ["Q", -0.47, 0.1, -0.62, 0.0], ["Z"]];
-const JELLY_TENT = [-0.45, -0.22, 0, 0.22, 0.45].map((x, k) => taper(Array.from({ length: 16 }, (_, i) => [x + 0.07 * Math.sin(i * 0.7 + k), 0.04 + i * 0.06]), 0.04, 0.012));
-const JELLY_ARMS = [-0.1, 0.1].map((x) => taper(Array.from({ length: 12 }, (_, i) => [x + 0.1 * Math.sin(i * 0.5) * (x > 0 ? 1 : -1), 0.04 + i * 0.05]), 0.07, 0.03));
-
-const HEART_ORG = [["M", -0.1, -0.35], ["C", -0.5, -0.5, -0.82, -0.2, -0.74, 0.15], ["C", -0.66, 0.5, -0.3, 0.8, 0.05, 0.95], ["C", 0.35, 0.75, 0.72, 0.4, 0.76, 0.0],
-  ["C", 0.8, -0.35, 0.45, -0.52, 0.15, -0.38], ["Z"]];
-const AORTA = [["M", -0.08, -0.36], ["C", -0.12, -0.7, 0.05, -0.92, 0.32, -0.9], ["C", 0.55, -0.88, 0.62, -0.7, 0.6, -0.5], ["L", 0.48, -0.5], ["C", 0.48, -0.66, 0.42, -0.76, 0.3, -0.76],
-  ["C", 0.12, -0.76, 0.06, -0.6, 0.08, -0.38], ["Z"]];
-const VESSELS = [taper([[-0.3, -0.42], [-0.36, -0.68], [-0.44, -0.84]], 0.06, 0.05), taper([[0.25, -0.88], [0.22, -1.0]], 0.04, 0.035), taper([[0.42, -0.86], [0.46, -1.0]], 0.04, 0.035)];
-
-const EYE_BALL = ell(-0.1, 0, 0.72);
-const EYE_CORNEA = [["M", 0.5, -0.32], ["C", 0.8, -0.28, 0.82, 0.28, 0.5, 0.32], ["C", 0.58, 0.1, 0.58, -0.1, 0.5, -0.32], ["Z"]];
-const EYE_LENS = ell(0.44, 0, 0.09, 0.22);
-const EYE_NERVE = [["M", -0.78, -0.12], ["C", -0.9, -0.12, -0.98, -0.06, -1.04, 0.0], ["C", -0.98, 0.06, -0.9, 0.12, -0.78, 0.12], ["Z"]];
-
-const DIATOM = ell(0, 0, 0.92);
-const DIATOM_RINGS = [ell(0, 0, 0.62), ell(0, 0, 0.3)];
 
 /* ---- Más figuras para adultos (temas del nicho: flores, mar, animales
    elegantes, hogar acogedor, celeste) ---- */
@@ -1005,13 +579,6 @@ const SUCC = (() => {
 const SUCC_POT = [["M", -0.5, 0.35], ["L", 0.5, 0.35], ["L", 0.4, 0.98], ["L", -0.4, 0.98], ["Z"]];
 const SUCC_RIM = [["M", -0.56, 0.24], ["L", 0.56, 0.24], ["L", 0.56, 0.4], ["L", -0.56, 0.4], ["Z"]];
 
-// Caballito de mar.
-const SEAHORSE = [["M", 0.1, -0.78], ["C", 0.28, -0.88, 0.45, -0.8, 0.5, -0.66], ["L", 0.82, -0.62], ["L", 0.82, -0.52], ["L", 0.48, -0.5], ["C", 0.44, -0.4, 0.36, -0.34, 0.3, -0.28],
-  ["C", 0.48, -0.1, 0.5, 0.2, 0.32, 0.38], ["C", 0.2, 0.5, 0.05, 0.56, 0.0, 0.66], ["C", -0.06, 0.8, 0.08, 0.92, 0.2, 0.86], ["C", 0.3, 0.8, 0.26, 0.7, 0.18, 0.7],
-  ["C", 0.14, 0.7, 0.12, 0.74, 0.14, 0.77], ["C", 0.06, 0.78, 0.02, 0.72, 0.08, 0.66], ["C", 0.0, 0.88, -0.24, 0.9, -0.24, 0.66], ["C", -0.24, 0.5, -0.08, 0.42, -0.06, 0.28],
-  ["C", -0.04, 0.0, -0.2, -0.2, -0.12, -0.45], ["C", -0.08, -0.62, 0.0, -0.74, 0.1, -0.78], ["Z"]];
-const SEAHORSE_FIN = [["M", -0.1, -0.1], ["C", -0.34, -0.12, -0.42, 0.06, -0.36, 0.2], ["C", -0.24, 0.12, -0.14, 0.08, -0.06, 0.1], ["Z"]];
-
 // Pulpo: cabeza y ocho tentáculos ondulados.
 const OCTO_HEAD = [["M", -0.42, -0.1], ["C", -0.5, -0.6, -0.24, -0.92, 0, -0.92], ["C", 0.24, -0.92, 0.5, -0.6, 0.42, -0.1], ["C", 0.3, 0.06, -0.3, 0.06, -0.42, -0.1], ["Z"]];
 const OCTO_ARMS = [-0.36, -0.26, -0.15, -0.05, 0.05, 0.15, 0.26, 0.36].map((x0, k) => {
@@ -1034,29 +601,6 @@ const HORSE = [["M", -0.3, 0.95], ["C", -0.32, 0.5, -0.25, 0.1, -0.1, -0.25], ["
 const HORSE_MANE = [["M", 0.15, -0.7], ["C", -0.15, -0.55, -0.35, -0.2, -0.42, 0.2], ["C", -0.48, 0.5, -0.45, 0.75, -0.42, 0.95], ["L", -0.3, 0.95],
   ["C", -0.32, 0.5, -0.25, 0.1, -0.1, -0.25], ["C", 0.0, -0.5, 0.08, -0.62, 0.15, -0.7], ["Z"]];
 
-// Pavo real: cola en abanico de plumas con ojo.
-const PEACOCK_BODY = [["M", 0.02, -0.32], ["C", 0.12, -0.45, 0.04, -0.6, 0.1, -0.68], ["C", 0.16, -0.74, 0.24, -0.7, 0.24, -0.64], ["L", 0.32, -0.62], ["L", 0.24, -0.58],
-  ["C", 0.22, -0.5, 0.18, -0.4, 0.16, -0.28], ["C", 0.24, 0.0, 0.2, 0.4, 0.05, 0.6], ["C", -0.1, 0.45, -0.14, 0.1, 0.02, -0.32], ["Z"]];
-const PEACOCK_FAN = (() => {
-  const out = [];
-  for (let k = 0; k < 9; k++) out.push(xform([["M", 0, 0], ["C", 0.14, -0.3, 0.16, -0.7, 0, -0.9], ["C", -0.16, -0.7, -0.14, -0.3, 0, 0], ["Z"]], 0.06, 0.45, (k - 4) * 0.3, 1.0, 1.15));
-  return out;
-})();
-const PEACOCK_EYES = Array.from({ length: 9 }, (_, k) => { const r = (k - 4) * 0.3; return [0.06 + Math.sin(r) * 0.8, 0.45 - Math.cos(r) * 0.8]; });
-
-// Gato sentado (silueta elegante, de espaldas, sin cara).
-const SITCAT = [["M", -0.38, 0.95], ["C", -0.5, 0.6, -0.42, 0.2, -0.22, -0.05], ["C", -0.26, -0.25, -0.26, -0.45, -0.2, -0.58], ["L", -0.24, -0.86], ["L", -0.06, -0.68],
-  ["C", 0.02, -0.7, 0.1, -0.7, 0.16, -0.68], ["L", 0.32, -0.86], ["L", 0.3, -0.58], ["C", 0.36, -0.45, 0.36, -0.25, 0.26, -0.05], ["C", 0.48, 0.2, 0.52, 0.6, 0.4, 0.95], ["Z"]];
-const SITCAT_TAIL = [["M", 0.3, 0.88], ["C", 0.7, 0.95, 0.9, 0.75, 0.86, 0.45], ["C", 0.84, 0.3, 0.72, 0.28, 0.72, 0.4], ["C", 0.76, 0.62, 0.62, 0.78, 0.3, 0.78], ["Z"]];
-
-// Tetera.
-const TEAPOT = [["M", -0.6, 0.0], ["C", -0.65, -0.4, -0.3, -0.52, 0, -0.52], ["C", 0.3, -0.52, 0.65, -0.4, 0.6, 0.0], ["C", 0.58, 0.4, 0.35, 0.62, 0, 0.62],
-  ["C", -0.35, 0.62, -0.58, 0.4, -0.6, 0.0], ["Z"]];
-const TEAPOT_LID = [["M", -0.32, -0.5], ["C", -0.28, -0.7, 0.28, -0.7, 0.32, -0.5], ["Z"]];
-const TEAPOT_SPOUT = [["M", 0.55, -0.02], ["C", 0.75, -0.05, 0.85, -0.2, 0.98, -0.42], ["L", 1.04, -0.36], ["C", 0.92, -0.1, 0.82, 0.12, 0.56, 0.2], ["Z"]];
-const TEAPOT_HANDLE = [["M", -0.56, -0.25], ["C", -0.95, -0.3, -1.0, 0.25, -0.58, 0.28], ["L", -0.6, 0.16], ["C", -0.82, 0.12, -0.8, -0.14, -0.58, -0.12], ["Z"]];
-const TEAPOT_BASE = [["M", -0.35, 0.56], ["L", 0.35, 0.56], ["L", 0.42, 0.72], ["L", -0.42, 0.72], ["Z"]];
-
 // Sol radiante (rayos ondulados alternos).
 const SUN_RAYS = Array.from({ length: 12 }, (_, k) => {
   const a = (k / 12) * TAU, L = k % 2 ? 0.88 : 1.0;
@@ -1065,46 +609,7 @@ const SUN_RAYS = Array.from({ length: 12 }, (_, k) => {
 
 /* ---- Críptidos del mundo (criaturas del folclore, dibujo original) ---- */
 
-// Pie Grande (Norteamérica): caminando de perfil hacia la izquierda, encorvado,
-// con zancada y brazos que se balancean; borde de pelo en dientes de sierra.
-const furPoly = (pts, amp = 0.025, every = 2) => {
-  const out = [];
-  for (let i = 0; i < pts.length; i++) {
-    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
-    out.push([x0, y0]);
-    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(L / 0.07));
-    if (i % every === 0) for (let k = 1; k < n; k++) { const t = k / n, nx = (y1 - y0) / L, ny = -(x1 - x0) / L, o = k % 2 ? amp : -amp * 0.3; out.push([x0 + (x1 - x0) * t + nx * o, y0 + (y1 - y0) * t + ny * o]); }
-  }
-  return polyCmds(out);
-};
-// Contorno suave por puntos (Catmull-Rom → cúbicas).
-const smoothPoly = (pts) => {
-  const n = pts.length, P = (i) => pts[(i + n) % n], out = [["M", ...pts[0]]];
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = P(i - 1), [x1, y1] = P(i), [x2, y2] = P(i + 1), [x3, y3] = P(i + 2);
-    out.push(["C", x1 + (x2 - x0) / 6, y1 + (y2 - y0) / 6, x2 - (x3 - x1) / 6, y2 - (y3 - y1) / 6, x2, y2]);
-  }
-  return [...out, ["Z"]];
-};
-const BIGFOOT2 = smoothPoly([[-0.25, -0.98], [-0.04, -0.93], [0.16, -0.76], [0.3, -0.46], [0.33, -0.1], [0.3, 0.12], [0.42, 0.4], [0.52, 0.62], [0.6, 0.9],
-  [0.68, 0.98], [0.4, 0.98], [0.34, 0.66], [0.15, 0.3], [-0.03, 0.56], [-0.14, 0.9], [-0.46, 0.98], [-0.44, 0.9], [-0.27, 0.56], [-0.16, 0.2], [-0.22, -0.1],
-  [-0.3, -0.42], [-0.38, -0.58], [-0.5, -0.64], [-0.53, -0.76], [-0.45, -0.9]]);
-const BIGFOOT_FRONTARM = smoothPoly([[-0.12, -0.56], [-0.28, -0.3], [-0.44, -0.02], [-0.56, 0.16], [-0.6, 0.3], [-0.48, 0.32], [-0.4, 0.14], [-0.24, -0.08], [-0.06, -0.36]]);
-const BIGFOOT_BACKARM = smoothPoly([[0.12, -0.56], [0.3, -0.32], [0.46, -0.06], [0.58, 0.12], [0.62, 0.24], [0.5, 0.26], [0.4, 0.08], [0.24, -0.14], [0.06, -0.4]]);
-// Monstruo del lago Ness (Escocia): jorobas saliendo del agua.
-const NESSIE_NECK = [["M", -0.62, 0.3], ["C", -0.6, -0.1, -0.5, -0.5, -0.3, -0.72], ["C", -0.2, -0.84, -0.04, -0.86, 0.06, -0.78], ["L", 0.14, -0.74], ["L", 0.06, -0.68],
-  ["C", -0.04, -0.7, -0.14, -0.66, -0.2, -0.56], ["C", -0.32, -0.36, -0.36, -0.05, -0.34, 0.3], ["Z"]];
-const NESSIE_HUMPS = [[0.0, 0.3, 0.2], [0.42, 0.3, 0.17], [0.78, 0.3, 0.12]].map(([x, y, r]) => [["M", x - r, y], ["C", x - r, y - r * 1.3, x + r, y - r * 1.3, x + r, y], ["Z"]]);
-const NESSIE_WAVES_OLD = [["M", -1.0, 0.3], ["L", 1.0, 0.3], ["L", 1.0, 0.42], ["Q", 0.75, 0.34, 0.5, 0.42], ["Q", 0.25, 0.5, 0, 0.42], ["Q", -0.25, 0.34, -0.5, 0.42], ["Q", -0.75, 0.5, -1.0, 0.42], ["Z"]];
 
-const NESSIE_WAVES = [0.36, 0.5, 0.64].map((y, k) => taper(Array.from({ length: 30 }, (_, i) => [-0.95 + k * 0.1 + i * 0.06, y + 0.03 * Math.sin(i * 0.9 + k)]), 0.03, 0.03));
-// Mothman (West Virginia): alas de polilla con ocelos, cuerpo largo con
-// tangle, antenas plumosas y ojos grandes (simétrico; mitad derecha).
-const MOTH2_UP = [["M", 0.1, -0.42], ["C", 0.3, -0.8, 0.8, -0.95, 0.98, -0.72], ["C", 1.08, -0.5, 0.86, -0.18, 0.55, -0.1], ["C", 0.38, -0.06, 0.22, -0.08, 0.1, -0.12], ["Z"]];
-const MOTH2_LOW = [["M", 0.1, -0.06], ["C", 0.4, -0.04, 0.72, 0.08, 0.68, 0.38], ["C", 0.64, 0.6, 0.42, 0.72, 0.3, 0.92], ["C", 0.22, 0.7, 0.14, 0.5, 0.1, 0.3], ["Z"]];
-const MOTH2_BODY = [["M", 0, -0.62], ["C", 0.1, -0.62, 0.13, -0.5, 0.12, -0.38], ["C", 0.12, 0.0, 0.1, 0.4, 0.06, 0.62], ["L", 0.09, 0.95], ["L", 0.03, 0.95], ["L", 0, 0.66], ["Z"]];
-const MOTH2_ANT = (() => { const pts = qpts([0.03, -0.6], [0.1, -0.85], [0.3, -0.95], 8); return taper(pts, 0.02, 0.01); })();
-const MOTH2_FEATHERS = [0.3, 0.5, 0.7].map((t) => { const i = Math.round(t * 8); const [x, y] = qpts([0.03, -0.6], [0.1, -0.85], [0.3, -0.95], 8)[i]; return taper([[x, y], [x + 0.08, y + 0.05]], 0.012, 0.006); });
 // Chupacabras (México / Puerto Rico): espalda con púas, patas finas.
 const CHUPA = [["M", -0.8, 0.1], ["C", -0.55, -0.1, -0.3, -0.25, 0.0, -0.28], ["C", 0.3, -0.3, 0.5, -0.4, 0.62, -0.52], ["L", 0.6, -0.7], ["L", 0.72, -0.58], ["C", 0.85, -0.55, 0.95, -0.45, 0.98, -0.36],
   ["L", 0.82, -0.32], ["C", 0.7, -0.3, 0.6, -0.2, 0.52, -0.08], ["L", 0.55, 0.3], ["L", 0.62, 0.62], ["L", 0.5, 0.62], ["L", 0.42, 0.32], ["L", 0.38, 0.05],
@@ -1152,11 +657,6 @@ const JDEVIL_WING = [["M", -0.05, -0.08], ["C", -0.2, -0.6, 0.2, -0.95, 0.55, -0
 const JDEVIL_TAIL = [["M", -0.48, 0.08], ["C", -0.75, 0.0, -0.85, 0.3, -0.92, 0.5], ["L", -1.0, 0.48], ["L", -0.94, 0.62], ["L", -0.82, 0.55], ["L", -0.88, 0.5],
   ["C", -0.82, 0.32, -0.72, 0.12, -0.48, 0.18], ["Z"]];
 
-// Thunderbird (pueblos originarios de Norteamérica): ave de alas abiertas, geométrica (simétrica).
-const TBIRD_WING = [["M", 0.12, -0.3], ["L", 0.5, -0.55], ["L", 1.0, -0.5], ["L", 0.88, -0.32], ["L", 0.95, -0.2], ["L", 0.78, -0.08], ["L", 0.82, 0.05], ["L", 0.55, 0.0], ["L", 0.12, 0.08], ["Z"]];
-const TBIRD_BODY = [["M", 0, -0.75], ["L", 0.14, -0.6], ["L", 0.18, -0.25], ["L", 0.14, 0.35], ["L", 0.32, 0.7], ["L", 0, 0.58], ["L", -0.32, 0.7], ["L", -0.14, 0.35],
-  ["L", -0.18, -0.25], ["L", -0.14, -0.6], ["Z"]];
-const TBIRD_BEAK = [["M", -0.05, -0.68], ["L", 0, -0.92], ["L", 0.05, -0.68], ["Z"]];
 
 // Jackalope (Wyoming): liebre sentada de perfil con astas de ciervo ramificadas.
 const JACK2 = [["M", -0.78, 0.6], ["C", -0.85, 0.3, -0.72, 0.0, -0.45, -0.15], ["C", -0.2, -0.28, 0.05, -0.3, 0.2, -0.32], ["C", 0.28, -0.46, 0.42, -0.52, 0.56, -0.5],
@@ -1180,31 +680,6 @@ const BF3_ARM_FRONT = smoothPoly([[-0.38, -0.56], [-0.56, -0.36], [-0.66, -0.04]
 const BF3_ARM_BACK = smoothPoly([[0.42, -0.58], [0.6, -0.34], [0.66, 0.0], [0.68, 0.3], [0.62, 0.42], [0.54, 0.36], [0.54, 0.06], [0.46, -0.24]]);
 const BF3_FACE = smoothPoly([[-0.2, -0.86], [-0.06, -0.86], [-0.02, -0.76], [-0.06, -0.64], [-0.16, -0.6], [-0.24, -0.68], [-0.25, -0.78]]);
 
-// Alien gris: cabeza grande, ojos almendrados, cuerpo delgado (simétrico).
-const ALIEN_HEAD = [["M", 0, -0.98], ["C", 0.42, -0.98, 0.52, -0.66, 0.42, -0.42], ["C", 0.32, -0.2, 0.12, -0.12, 0, -0.12], ["C", -0.12, -0.12, -0.32, -0.2, -0.42, -0.42],
-  ["C", -0.52, -0.66, -0.42, -0.98, 0, -0.98], ["Z"]];
-const ALIEN_BODY = smoothPoly([[0, -0.14], [0.08, -0.1], [0.18, 0.0], [0.2, 0.3], [0.16, 0.5], [0.18, 0.95], [0.08, 0.95], [0.04, 0.56], [-0.04, 0.56], [-0.08, 0.95],
-  [-0.18, 0.95], [-0.16, 0.5], [-0.2, 0.3], [-0.18, 0.0], [-0.08, -0.1]]);
-const ALIEN_ARMS = [1, -1].map((m) => taper([[0.17 * m, 0.0], [0.32 * m, 0.22], [0.4 * m, 0.48], [0.44 * m, 0.6]], 0.035, 0.022));
-const ALIEN_EYES = [1, -1].map((m) => xform(ell(0, 0, 0.15, 0.08), 0.17 * m, -0.5, -0.45 * m));
-
-// Serpiente marina enroscada en S, con cresta dorsal.
-const SERPENT = (() => {
-  const pts = [];
-  for (let i = 0; i <= 70; i++) { const t = i / 70, a = t * Math.PI * 3.2; pts.push([0.55 * Math.sin(a) * (0.6 + 0.4 * t), -0.85 + t * 1.7]); }
-  return { body: taper(pts.reverse(), 0.035, 0.15), spine: pts };
-})();
-const SERPENT_HEAD = [["M", -0.06, 0.82], ["C", 0.1, 0.72, 0.38, 0.74, 0.52, 0.84], ["L", 0.62, 0.9], ["L", 0.5, 0.94], ["C", 0.34, 1.0, 0.08, 0.98, -0.06, 0.94], ["Z"]];
-const SERPENT_FINS = [0.15, 0.3, 0.45, 0.6].map((t) => { const i = Math.round(t * 70), [x, y] = SERPENT.spine[i], [x2, y2] = SERPENT.spine[i + 2], a = Math.atan2(y2 - y, x2 - x);
-  return xform([["M", -0.08, 0], ["L", 0, -0.14], ["L", 0.08, 0], ["Z"]], x, y, a + Math.PI); });
-
-// Wendigo: figura alta y flaca con cráneo de ciervo y astas (simétrico).
-const WENDI = smoothPoly([[0, -0.62], [0.1, -0.6], [0.14, -0.5], [0.12, -0.4], [0.3, -0.34], [0.34, -0.1], [0.28, 0.1], [0.2, 0.3], [0.18, 0.62], [0.22, 0.95],
-  [0.1, 0.95], [0.06, 0.62], [0.02, 0.36], [-0.02, 0.36], [-0.06, 0.62], [-0.1, 0.95], [-0.22, 0.95], [-0.18, 0.62], [-0.2, 0.3], [-0.28, 0.1], [-0.34, -0.1],
-  [-0.3, -0.34], [-0.12, -0.4], [-0.14, -0.5], [-0.1, -0.6]]);
-const WENDI_ARMS = [1, -1].map((m) => taper([[0.3 * m, -0.3], [0.44 * m, -0.05], [0.5 * m, 0.25], [0.52 * m, 0.45], [0.56 * m, 0.55]], 0.05, 0.02));
-const WENDI_ANTLERS = [1, -1].flatMap((m) => [taper([[0.06 * m, -0.6], [0.16 * m, -0.78], [0.3 * m, -0.9], [0.48 * m, -0.96]], 0.028, 0.012),
-  taper([[0.2 * m, -0.84], [0.22 * m, -0.98]], 0.018, 0.008), taper([[0.34 * m, -0.92], [0.42 * m, -1.04]], 0.016, 0.008), taper([[0.12 * m, -0.72], [0.26 * m, -0.7]], 0.016, 0.008)]);
 
 // Monstruo de Flatwoods: capucha en pica, cara redonda, falda plisada (simétrico).
 const FLATWOODS_HOOD = [["M", 0, -0.98], ["C", 0.12, -0.8, 0.4, -0.66, 0.42, -0.36], ["C", 0.42, -0.2, 0.3, -0.12, 0.2, -0.14], ["L", -0.2, -0.14], ["C", -0.3, -0.12, -0.42, -0.2, -0.42, -0.36],
@@ -1212,191 +687,13 @@ const FLATWOODS_HOOD = [["M", 0, -0.98], ["C", 0.12, -0.8, 0.4, -0.66, 0.42, -0.
 const FLATWOODS_SKIRT = [["M", -0.24, -0.16], ["L", 0.24, -0.16], ["C", 0.42, 0.2, 0.55, 0.6, 0.62, 0.95], ["L", -0.62, 0.95], ["C", -0.55, 0.6, -0.42, 0.2, -0.24, -0.16], ["Z"]];
 const FLATWOODS_FACE = ell(0, -0.4, 0.15, 0.13);
 
-/* ---- Dinosaurios v2: contorno continuo y suave ---- */
-// Terópodo de perfil (mira a la derecha): cola curva que se afila, pecho
-// hondo, pierna con muslo, rodilla, tobillo y pie con dedos. `head`: puntos
-// del cráneo entre la nuca y la garganta.
-// La pierna va bajo la cadera (no bajo el pecho): el cuerpo se equilibra sobre ella.
-// Las patas son piezas aparte (muslo, rodilla, espinilla, tobillo y pie): dentro
-// del contorno del cuerpo el suavizado las convertía en palos.
-// Postura horizontal (como en las reconstrucciones modernas): la cabeza baja
-// al nivel de la espalda y la cola equilibra el cuerpo sobre la pierna.
-// Cola larga (un tercio del animal) que se afila desde la cadera; lomo
-// arqueado; pecho hondo y vientre que sube antes de la cadera.
-const theropod2 = (head, { neck = [[0.28, -0.4], [0.38, -0.5], [0.44, -0.58]] } = {}) => smoothPoly([
-  [-1.02, -0.13], [-0.8, -0.18], [-0.55, -0.26], [-0.28, -0.34], [-0.02, -0.38], [0.16, -0.36], ...neck, ...head.map(([x, y]) => [x, y + 0.16]),
-  [0.66, -0.22], [0.64, -0.06], [0.54, 0.1], [0.36, 0.2], [0.14, 0.18], [-0.06, 0.1], [-0.3, 0.04], [-0.56, -0.02], [-0.82, -0.08]]);
-// Zigzag del terópodo: muslo hacia adelante hasta la rodilla, espinilla hacia
-// atrás hasta el tobillo (talón alto) y metatarso hacia adelante hasta los dedos.
-const LEG_SHAPE = [[0.12, -0.1], [0.24, 0.06], [0.25, 0.26], [0.19, 0.41], [0.09, 0.55], [0.05, 0.7], [0.1, 0.85], [0.2, 0.92], [0.31, 0.97],
-  [0.0, 0.97], [-0.06, 0.92], [-0.08, 0.84], [-0.06, 0.72], [-0.02, 0.58], [0.03, 0.47], [-0.07, 0.36], [-0.18, 0.22], [-0.2, 0.02]];
-// Pata en tres piezas (como en la ilustración de referencia del usuario):
-// muslo grande y redondo sobre el cuerpo, pierna recta casi vertical con un
-// leve quiebre en el tobillo, y pie corto con garra. Muslo y pierna son piezas
-// separadas: cada una se colorea por su lado.
-const legPieces = (dx, k = 1) => {
-  const T = (pts) => pts.map(([x, y]) => [dx + x * k, y]);
-  return {
-    // Muslo «de pollo»: ancho arriba, se afina hacia la rodilla (atrás y abajo).
-    thigh: smoothPoly(T([[-0.02, -0.22], [0.14, -0.18], [0.24, -0.04], [0.24, 0.12], [0.16, 0.28], [0.06, 0.42], [-0.04, 0.46], [-0.1, 0.4], [-0.14, 0.22], [-0.17, 0.02], [-0.12, -0.14]])),
-    // Espinilla: del bajo del muslo hacia delante y abajo, ~media anchura del muslo.
-    // Pierna gruesa (dos tercios del muslo) y pie plano y ancho.
-    shin: smoothPoly(T([[-0.1, 0.34], [0.1, 0.34], [0.16, 0.6], [0.18, 0.86], [-0.02, 0.86], [-0.06, 0.6], [-0.12, 0.4]])),
-    foot: smoothPoly(T([[-0.06, 0.82], [0.18, 0.82], [0.32, 0.87], [0.38, 0.97], [-0.1, 0.97], [-0.1, 0.88]])),
-  };
-};
-const LEG_N = legPieces(0.04), LEG_F = legPieces(-0.3, 0.94);
-const NEAR_LEG2 = LEG_N.thigh, FAR_LEG2 = LEG_F.thigh;
-const LEG_LOWER_N = [LEG_N.shin, LEG_N.foot], LEG_LOWER_F = [LEG_F.shin, LEG_F.foot];
-// Brazo con mano de dos dedos.
-const ARM2 = smoothPoly([[0.44, -0.08], [0.5, 0.0], [0.56, 0.06], [0.62, 0.12], [0.68, 0.14], [0.72, 0.11], [0.71, 0.17], [0.64, 0.18], [0.58, 0.14], [0.52, 0.1], [0.46, 0.04]]);
-const HEADS = {
-  // Cráneo profundo con mandíbula marcada (sin zigzag: el suavizado lo hacía bulto).
-  trex: [[0.5, -0.78], [0.7, -0.84], [0.86, -0.8], [0.96, -0.7], [0.98, -0.56], [0.92, -0.46], [0.76, -0.42], [0.64, -0.36], [0.52, -0.4]],
-  allo: [[0.57, -0.72], [0.65, -0.79], [0.72, -0.72], [0.94, -0.64], [0.98, -0.56], [0.86, -0.52], [0.95, -0.46], [0.88, -0.4], [0.68, -0.38]],
-  raptor: [[0.62, -0.69], [0.82, -0.66], [0.97, -0.6], [0.97, -0.55], [0.78, -0.5], [0.66, -0.44]],
-  spino: [[0.62, -0.7], [0.82, -0.66], [1.0, -0.6], [1.0, -0.55], [0.8, -0.52], [0.66, -0.47]],
-  para: [[0.62, -0.72], [0.8, -0.68], [0.98, -0.63], [0.98, -0.55], [0.8, -0.52], [0.66, -0.46]],
-  pachy: [[0.52, -0.78], [0.66, -0.88], [0.82, -0.82], [0.9, -0.7], [0.96, -0.6], [0.88, -0.52], [0.68, -0.46]],
-  iguano: [[0.62, -0.73], [0.8, -0.71], [0.97, -0.61], [0.96, -0.52], [0.8, -0.5], [0.66, -0.44]],
-};
-const TREX2 = theropod2(HEADS.trex), ALLO2 = theropod2(HEADS.allo), RAPTOR2 = theropod2(HEADS.raptor), SPINO2 = theropod2(HEADS.spino),
-  PARA2 = theropod2(HEADS.para), PACHY2 = theropod2(HEADS.pachy), IGUANO2 = theropod2(HEADS.iguano);
-// Vela irregular: joroba que nace en el lomo y baja hacia la cola, con espinas.
-const SPINO2_SAIL = polyCmds((() => { const pts = []; for (let k = 0; k <= 30; k++) { const t = k / 30, x = -0.48 + t * 0.82, h = 0.52 * Math.sin(Math.PI * Math.pow(t, 0.8)) * (1 + 0.06 * Math.cos(t * 40)); pts.push([x, -0.3 - (x + 0.48) * 0.08 - h]); }
-  return [...pts, [0.34, -0.36], [0.0, -0.36], [-0.3, -0.33], [-0.48, -0.27]]; })());
-const PARA2_CREST = taper([[0.6, -0.54], [0.48, -0.68], [0.3, -0.76], [0.14, -0.76]], 0.05, 0.035);
-// Plumas grandes en la cola y el antebrazo, y la garra en hoz del pie.
-const RAPTOR2_FEATHERS = [[-0.95, -0.12, 0.7], [-0.8, -0.17, 0.85], [-0.64, -0.22, 1.0], [-0.48, -0.28, 0.9]].map(([x, y, k]) =>
-  smoothPoly([[x - 0.06 * k, y + 0.02], [x - 0.04 * k, y - 0.1 * k], [x + 0.02 * k, y - 0.17 * k], [x + 0.07 * k, y - 0.08 * k], [x + 0.06 * k, y + 0.02]]));
-const RAPTOR2_ARMFEATHERS = smoothPoly([[0.46, -0.02], [0.56, 0.08], [0.64, 0.16], [0.6, 0.22], [0.5, 0.18], [0.42, 0.06]]);
-const RAPTOR2_CLAW = smoothPoly([[0.12, 0.88], [0.2, 0.8], [0.28, 0.79], [0.22, 0.84], [0.18, 0.9]]);
-const TREX2_TEETH = [0.84, 0.89].map((x) => [["M", x - 0.015, -0.355], ["L", x, -0.315], ["L", x + 0.015, -0.36]]);
-
-// Cuadrúpedos: patas columnares de pie redondeado.
-const STEGO2 = smoothPoly([[-1.0, 0.12], [-0.72, 0.0], [-0.42, -0.18], [-0.08, -0.3], [0.25, -0.22], [0.5, -0.02], [0.68, 0.08], [0.86, 0.12], [0.95, 0.18],
-  [0.9, 0.25], [0.74, 0.27], [0.6, 0.24], [0.52, 0.32], [0.5, 0.6], [0.52, 0.86], [0.55, 0.94], [0.32, 0.94], [0.33, 0.62], [0.2, 0.44], [-0.15, 0.46],
-  [-0.18, 0.62], [-0.16, 0.88], [-0.12, 0.94], [-0.44, 0.94], [-0.42, 0.6], [-0.46, 0.36], [-0.7, 0.22], [-0.9, 0.17]]);
-const stegoSpine = (x) => -0.3 + 0.95 * (x + 0.08) * (x + 0.08);
-// Dos filas intercaladas: la exterior más alta, la interior más baja (detrás).
-const plateShape = (x, h, w) => { const y = stegoSpine(x) + 0.04; return smoothPoly([[x - w, y], [x - w * 0.75, y - h * 0.55], [x - w * 0.2, y - h * 0.95], [x, y - h], [x + w * 0.2, y - h * 0.95], [x + w * 0.75, y - h * 0.55], [x + w, y]]); };
-const STEGO2_PLATES = [[-0.66, 0.16, 0.07], [-0.48, 0.24, 0.09], [-0.28, 0.3, 0.1], [-0.06, 0.32, 0.11], [0.16, 0.28, 0.1], [0.36, 0.2, 0.08],
-  [-0.57, 0.14, 0.06], [-0.38, 0.2, 0.07], [-0.17, 0.24, 0.08], [0.05, 0.24, 0.08], [0.26, 0.18, 0.07]].map(([x, h, w]) => plateShape(x, h, w));
-// «Thagomizer»: cuatro púas gruesas en la punta de la cola.
-const STEGO2_SPIKES = [[-0.94, 0.12, -1.1], [-0.88, 0.08, -0.75], [-0.94, 0.2, -2.0], [-0.86, 0.18, -2.35]].map(([u, v, r]) => xform([["M", -0.05, 0.02], ["Q", -0.02, -0.1, 0, -0.22], ["Q", 0.02, -0.1, 0.05, 0.02], ["Z"]], u, v, r));
-
-const TRIKE2 = smoothPoly([[-1.0, 0.18], [-0.72, 0.02], [-0.4, -0.14], [-0.05, -0.2], [0.3, -0.14], [0.5, 0.02], [0.58, 0.2], [0.5, 0.36], [0.48, 0.62], [0.5, 0.88],
-  [0.53, 0.94], [0.3, 0.94], [0.3, 0.6], [0.16, 0.46], [-0.18, 0.48], [-0.2, 0.62], [-0.18, 0.88], [-0.14, 0.94], [-0.46, 0.94], [-0.44, 0.62], [-0.48, 0.38],
-  [-0.72, 0.26], [-0.9, 0.22]]);
-// Gola con borde festoneado (polyCmds: el suavizado borraría las ondas).
-// Gola: escudo grande detrás de la cabeza, inclinado hacia atrás, con festón.
-const TRIKE2_FRILL = (() => {
-  const cx = 0.5, cy = -0.18, R = 0.36, pts = [];
-  for (let k = 0; k <= 72; k++) { const t = k / 72, a = Math.PI * 0.45 + t * Math.PI * 1.45, r = R * (0.96 + 0.06 * Math.cos(t * 9 * 2 * Math.PI)); pts.push([cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r * 1.15]); }
-  return polyCmds([...pts, [0.62, 0.12]]);
-})();
-const TRIKE2_HEAD = smoothPoly([[0.56, -0.06], [0.72, -0.1], [0.88, 0.02], [0.99, 0.2], [0.94, 0.28], [0.82, 0.3], [0.66, 0.3], [0.54, 0.18]]);
-const TRIKE2_HORNS = [taper([[0.7, -0.08], [0.82, -0.24], [0.94, -0.42]], 0.05, 0.006), taper([[0.64, -0.06], [0.72, -0.24], [0.8, -0.4]], 0.045, 0.006),
-  taper([[0.92, 0.1], [0.95, -0.02]], 0.028, 0.006)];
-
-const BRACHIO2 = smoothPoly([[-1.0, 0.35], [-0.7, 0.18], [-0.4, -0.02], [-0.1, -0.14], [0.22, -0.22], [0.33, -0.48], [0.42, -0.78], [0.52, -0.93], [0.7, -0.94],
-  [0.8, -0.88], [0.72, -0.82], [0.58, -0.76], [0.52, -0.5], [0.48, -0.18], [0.46, 0.08], [0.48, 0.42], [0.48, 0.88], [0.52, 0.94], [0.3, 0.94], [0.3, 0.42],
-  [0.14, 0.3], [-0.14, 0.32], [-0.15, 0.56], [-0.14, 0.88], [-0.1, 0.94], [-0.4, 0.94], [-0.4, 0.56], [-0.46, 0.36], [-0.72, 0.32], [-0.9, 0.36]]);
-const DIPLO2 = smoothPoly([[-1.0, 0.1], [-0.7, 0.02], [-0.42, -0.1], [-0.15, -0.18], [0.15, -0.2], [0.42, -0.3], [0.68, -0.44], [0.86, -0.5], [0.98, -0.46],
-  [0.94, -0.4], [0.8, -0.36], [0.6, -0.22], [0.4, -0.02], [0.38, 0.2], [0.38, 0.5], [0.4, 0.56], [0.24, 0.56], [0.24, 0.24], [0.1, 0.16], [-0.18, 0.16],
-  [-0.2, 0.26], [-0.2, 0.5], [-0.17, 0.56], [-0.38, 0.56], [-0.38, 0.24], [-0.44, 0.1], [-0.7, 0.1], [-0.88, 0.12]]);
-const ANKY2 = smoothPoly([[-0.82, 0.22], [-0.6, 0.12], [-0.45, -0.1], [-0.15, -0.24], [0.2, -0.24], [0.48, -0.12], [0.66, 0.02], [0.82, 0.04], [0.96, 0.12],
-  [0.95, 0.22], [0.8, 0.28], [0.62, 0.28], [0.6, 0.48], [0.62, 0.56], [0.44, 0.56], [0.44, 0.34], [0.2, 0.36], [-0.2, 0.36], [-0.26, 0.5], [-0.24, 0.56],
-  [-0.44, 0.56], [-0.44, 0.34], [-0.6, 0.3], [-0.78, 0.28]]);
-const ANKY2_CLUB = smoothPoly([[-1.0, 0.25], [-0.92, 0.16], [-0.8, 0.18], [-0.78, 0.26], [-0.84, 0.33], [-0.96, 0.33]]);
-const hexScute = (cx, cy, r) => polyCmds(Array.from({ length: 6 }, (_, k) => { const a = (k / 6) * TAU + Math.PI / 6; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.6]; }));
-const ANKY2_SCUTES = [[-0.32, -0.08], [-0.08, -0.14], [0.16, -0.14], [0.38, -0.06], [-0.2, 0.08], [0.04, 0.04], [0.28, 0.06]].map(([x, y]) => hexScute(x, y, 0.09));
-const DIMETRO2 = smoothPoly([[-1.0, 0.3], [-0.7, 0.2], [-0.42, 0.08], [-0.1, 0.04], [0.3, 0.04], [0.58, 0.08], [0.78, 0.1], [0.96, 0.18], [0.94, 0.26], [0.76, 0.3],
-  [0.58, 0.3], [0.56, 0.36], [0.66, 0.5], [0.7, 0.58], [0.52, 0.58], [0.42, 0.42], [0.2, 0.38], [-0.16, 0.38], [-0.2, 0.44], [-0.1, 0.52], [-0.08, 0.58],
-  [-0.3, 0.58], [-0.38, 0.4], [-0.6, 0.34], [-0.85, 0.32]]);
-const DIMETRO2_SAIL = smoothPoly([[-0.42, 0.08], [-0.36, -0.3], [-0.16, -0.56], [0.1, -0.6], [0.3, -0.38], [0.36, 0.06]]);
-
 /* ---- Dinosaurios v3: un solo contorno continuo con las patas incluidas ----
    Como en las ilustraciones de línea: cuerpo inclinado, cola larga que acaba
    en punta, dos patas dentro del contorno (rodilla adelante, tobillo atrás,
    pie con dedos) y una línea interior que marca el muslo. */
-const theroOutline = (head) => smoothPoly([
-  [-1.0, 0.3], [-0.78, 0.14], [-0.55, -0.02], [-0.32, -0.16], [-0.1, -0.26], [0.12, -0.32], [0.3, -0.38],   // cola → lomo → hombros
-  ...head,                                                                                              // nuca → hocico → mandíbula → garganta
-  [0.56, -0.22], [0.54, -0.06], [0.44, 0.08],                                                           // pecho
-  [0.36, 0.2], [0.42, 0.42], [0.36, 0.6], [0.31, 0.74], [0.46, 0.88], [0.54, 0.95], [0.5, 0.98],      // pata cercana: rodilla, tobillo, dedos
-  [0.24, 0.98], [0.2, 0.9], [0.22, 0.76], [0.25, 0.6], [0.2, 0.44], [0.1, 0.36],                        // talón y parte trasera
-  [0.02, 0.42], [0.07, 0.6], [0.01, 0.74], [0.14, 0.88], [0.22, 0.95], [0.18, 0.98],                   // pata lejana
-  [-0.07, 0.98], [-0.11, 0.9], [-0.09, 0.76], [-0.06, 0.6], [-0.12, 0.42], [-0.2, 0.26],
-  [-0.4, 0.22], [-0.62, 0.24], [-0.84, 0.3]]);
-const THIGH_LINE = [["M", 0.08, 0.02], ["C", 0.3, -0.02, 0.44, 0.12, 0.4, 0.34]];
-const ARM3 = smoothPoly([[0.48, -0.06], [0.58, 0.02], [0.66, 0.06], [0.7, 0.12], [0.64, 0.12], [0.6, 0.09], [0.54, 0.06], [0.46, 0.02]]);
-const HEADS3 = {
-  trex: [[0.4, -0.52], [0.46, -0.68], [0.62, -0.74], [0.86, -0.72], [0.98, -0.66], [1.0, -0.58], [0.92, -0.54], [0.98, -0.5], [0.96, -0.44], [0.78, -0.42], [0.62, -0.36]],
-  allo: [[0.4, -0.52], [0.47, -0.67], [0.56, -0.72], [0.62, -0.78], [0.66, -0.71], [0.88, -0.68], [0.98, -0.6], [0.92, -0.55], [0.97, -0.49], [0.78, -0.44], [0.62, -0.37]],
-  raptor: [[0.42, -0.5], [0.5, -0.64], [0.66, -0.68], [0.9, -0.62], [0.99, -0.56], [0.94, -0.52], [0.72, -0.46], [0.6, -0.38]],
-  spino: [[0.42, -0.52], [0.5, -0.66], [0.66, -0.68], [0.9, -0.62], [1.02, -0.58], [1.0, -0.54], [0.74, -0.5], [0.6, -0.4]],
-  para: [[0.42, -0.52], [0.5, -0.68], [0.66, -0.72], [0.86, -0.66], [0.98, -0.6], [0.96, -0.54], [0.76, -0.5], [0.6, -0.4]],
-  pachy: [[0.42, -0.52], [0.46, -0.72], [0.6, -0.84], [0.76, -0.8], [0.86, -0.7], [0.96, -0.6], [0.92, -0.53], [0.72, -0.48], [0.6, -0.4]],
-  iguano: [[0.42, -0.52], [0.5, -0.68], [0.66, -0.72], [0.86, -0.68], [0.98, -0.6], [0.95, -0.52], [0.76, -0.49], [0.6, -0.4]],
-};
-const TREX3 = theroOutline(HEADS3.trex), ALLO3 = theroOutline(HEADS3.allo), RAPTOR3 = theroOutline(HEADS3.raptor), SPINO3 = theroOutline(HEADS3.spino),
-  PARA3 = theroOutline(HEADS3.para), PACHY3 = theroOutline(HEADS3.pachy), IGUANO3 = theroOutline(HEADS3.iguano);
-const SPINO3_SAIL = smoothPoly([[-0.34, -0.2], [-0.3, -0.42], [-0.18, -0.62], [0.0, -0.72], [0.16, -0.68], [0.28, -0.52], [0.34, -0.38], [0.12, -0.32], [-0.1, -0.27]]);
-const PARA3_CREST = taper([[0.56, -0.68], [0.42, -0.8], [0.24, -0.86], [0.1, -0.86]], 0.05, 0.03);
-const RAPTOR3_FEATHERS = [[-0.86, 0.2], [-0.68, 0.06], [-0.5, -0.06]].map(([x, y]) => smoothPoly([[x - 0.05, y + 0.03], [x - 0.02, y - 0.1], [x + 0.04, y - 0.14], [x + 0.07, y - 0.05], [x + 0.06, y + 0.03]]));
-const TREX3_TEETH = [0.82, 0.88].map((x) => [["M", x - 0.014, -0.545], ["L", x, -0.505], ["L", x + 0.014, -0.545]]);
 
 /* ---- Esqueleto → contorno: figuras armadas con «huesos» con grosor y un
    solo contorno exterior calculado (unión). Se usa para los dinosaurios. ---- */
-// Trazo con grosor variable: puntos y semianchura en cada punto.
-function boneStroke(pts, ws) {
-  const L = [], R = [];
-  pts.forEach(([x, y], i) => {
-    const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)];
-    const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1, w = ws[i];
-    L.push([x - (dy / d) * w, y + (dx / d) * w]); R.push([x + (dy / d) * w, y - (dx / d) * w]);
-  });
-  return polyCmds([...L, ...R.reverse()]);
-}
-// Hueso suave: interpola los puntos (Catmull-Rom) y las anchuras.
-function bone(pts, ws, n = 24) {
-  const P = [], W = [];
-  for (let k = 0; k <= n; k++) {
-    const t = (k / n) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(t)), f = t - i;
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (-a + 3 * b - 3 * c + d) * f * f * f);
-    P.push([cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])]);
-    W.push(ws[i] + (ws[i + 1] - ws[i]) * f);
-  }
-  return boneStroke(P, W);
-}
-// Contorno exterior de la unión de varias formas: rejilla → borde (Moore) →
-// suavizado → polígono. Se calcula una vez al cargar el módulo.
-function unionOutline(shapes, N = 420) {
-  const rings = shapes.flatMap((c) => flatten(c, (u, v) => [u, v]));
-  const each = shapes.map((c) => flatten(c, (u, v) => [u, v]));
-  const bb = bboxOf(rings), pad = 0.04;
-  const x0 = bb.x0 - pad, y0 = bb.y0 - pad, S = Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) + 2 * pad, h = S / N;
-  const g = new Uint8Array(N * N);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = x0 + (i + 0.5) * h, y = y0 + (j + 0.5) * h; if (each.some((r) => inside(r, x, y))) g[j * N + i] = 1; }
-  const at = (i, j) => (i >= 0 && j >= 0 && i < N && j < N ? g[j * N + i] : 0);
-  let si = -1, sj = -1;
-  outer: for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (g[j * N + i]) { si = i; sj = j; break outer; }
-  const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-  const chain = [];
-  let ci = si, cj = sj, d = 6;
-  for (let guard = 0; guard < N * N; guard++) {
-    chain.push([ci, cj]);
-    let found = false;
-    for (let k = 0; k < 8; k++) { const nd = (d + 6 + k) % 8, [di, dj] = dirs[nd]; if (at(ci + di, cj + dj)) { ci += di; cj += dj; d = nd; found = true; break; } }
-    if (!found || (ci === si && cj === sj && chain.length > 2)) break;
-  }
-  const n = chain.length, sm = [];
-  for (let k = 0; k < n; k++) { let ax = 0, ay = 0; for (let q = -7; q <= 7; q++) { const [a, b] = chain[(k + q + n) % n]; ax += a; ay += b; } sm.push([x0 + (ax / 15 + 0.5) * h, y0 + (ay / 15 + 0.5) * h]); }
-  const step = Math.max(1, Math.round(n / 220));
-  return polyCmds(sm.filter((_, k) => k % step === 0));
-}
 
 // Pata de terópodo: muslo grande, espinilla, metatarso y pie con dedos.
 // stride: cuánto avanza el pie respecto a la cadera (+ adelante, − atrás).
@@ -1418,7 +715,6 @@ const theroSkel = (head, { neck = 0.13 } = {}) => unionOutline([
   ...theroLeg(0.0, 0.1), ...theroLeg(-0.2, -0.22),
 ]);
 const HEADS4 = {
-  trex: [[0.42, -0.5], [0.46, -0.64], [0.6, -0.7], [0.84, -0.68], [0.97, -0.62], [1.0, -0.54], [0.9, -0.5], [0.97, -0.46], [0.94, -0.4], [0.74, -0.38], [0.52, -0.38]],
   allo: [[0.42, -0.5], [0.48, -0.64], [0.58, -0.7], [0.62, -0.76], [0.67, -0.69], [0.88, -0.66], [0.98, -0.58], [0.9, -0.53], [0.96, -0.47], [0.76, -0.4], [0.52, -0.38]],
   raptor: [[0.44, -0.5], [0.52, -0.62], [0.68, -0.66], [0.92, -0.6], [1.0, -0.54], [0.94, -0.5], [0.72, -0.44], [0.54, -0.4]],
   spino: [[0.44, -0.5], [0.52, -0.64], [0.68, -0.66], [0.92, -0.6], [1.04, -0.56], [1.02, -0.52], [0.76, -0.48], [0.54, -0.4]],
@@ -1426,7 +722,7 @@ const HEADS4 = {
   pachy: [[0.44, -0.5], [0.48, -0.7], [0.62, -0.82], [0.78, -0.78], [0.88, -0.68], [0.97, -0.58], [0.92, -0.51], [0.72, -0.46], [0.54, -0.4]],
   iguano: [[0.44, -0.5], [0.52, -0.66], [0.68, -0.7], [0.88, -0.66], [0.99, -0.58], [0.96, -0.5], [0.76, -0.47], [0.54, -0.4]],
 };
-const TREX4 = theroSkel(HEADS4.trex, { neck: 0.15 }), ALLO4 = theroSkel(HEADS4.allo), RAPTOR4 = theroSkel(HEADS4.raptor, { neck: 0.1 }),
+const ALLO4 = theroSkel(HEADS4.allo), RAPTOR4 = theroSkel(HEADS4.raptor, { neck: 0.1 }),
   SPINO4 = theroSkel(HEADS4.spino, { neck: 0.11 }), PARA4 = theroSkel(HEADS4.para, { neck: 0.11 }), PACHY4 = theroSkel(HEADS4.pachy), IGUANO4 = theroSkel(HEADS4.iguano);
 // Línea del muslo (frente del muslo cercano) y brazo.
 const THIGH_LINE4 = (() => { const pts = []; for (let k = 0; k <= 16; k++) { const a = -1.9 + (k / 16) * 2.4; pts.push([Math.cos(a) * 0.15, Math.sin(a) * 0.24]); } return xform([["M", ...pts[0]], ...pts.slice(1).map((q) => ["L", ...q])], 0.02, 0.1, 0.23); })();
@@ -1434,17 +730,8 @@ const ARM4 = bone([[0.46, -0.1], [0.56, 0.0], [0.64, 0.06], [0.7, 0.04]], [0.035
 const SPINO4_SAIL = smoothPoly([[-0.3, -0.2], [-0.26, -0.42], [-0.12, -0.6], [0.06, -0.68], [0.2, -0.62], [0.3, -0.46], [0.34, -0.32], [0.1, -0.26], [-0.1, -0.22]]);
 const PARA4_CREST = bone([[0.58, -0.66], [0.44, -0.78], [0.26, -0.84], [0.1, -0.84]], [0.05, 0.045, 0.04, 0.032], 12);
 const RAPTOR4_FEATHERS = [[-0.86, 0.18], [-0.68, 0.06], [-0.5, -0.04]].map(([x, y]) => smoothPoly([[x - 0.05, y + 0.04], [x - 0.02, y - 0.09], [x + 0.04, y - 0.13], [x + 0.07, y - 0.04], [x + 0.06, y + 0.04]]));
-const TREX4_TEETH = [0.82, 0.88].map((x) => [["M", x - 0.014, -0.53], ["L", x, -0.49], ["L", x + 0.014, -0.53]]);
 
 /* ---- Figuras nuevas de biología y críptidos (dibujadas por puntos) ---- */
-// Escarabajo (simétrico; mitad derecha): élitros, pronoto, patas y antenas.
-const BEETLE_ELYTRON = [["M", 0.02, -0.3], ["C", 0.3, -0.34, 0.5, -0.2, 0.52, 0.12], ["C", 0.54, 0.5, 0.32, 0.84, 0.02, 0.92], ["Z"]];
-const BEETLE_PRONOTUM = [["M", 0, -0.62], ["C", 0.2, -0.62, 0.36, -0.52, 0.38, -0.38], ["C", 0.36, -0.31, 0.2, -0.3, 0, -0.31], ["Z"]];
-const BEETLE_HEAD = ell(0, -0.72, 0.15, 0.12);
-const BEETLE_LEGS = [
-  [[0.3, -0.45], [0.58, -0.58], [0.66, -0.86]], [[0.46, -0.02], [0.8, 0.08], [0.92, 0.32]], [[0.42, 0.42], [0.66, 0.62], [0.7, 0.94]],
-].map((pts) => taper(pts, 0.05, 0.025));
-const BEETLE_ANT = taper(qpts([0.07, -0.82], [0.14, -0.98], [0.36, -0.97], 8), 0.025, 0.014);
 // Matraz de laboratorio con burbujas.
 const FLASK = [["M", -0.15, -0.82], ["L", 0.15, -0.82], ["L", 0.15, -0.38], ["L", 0.72, 0.66], ["C", 0.8, 0.84, 0.74, 0.94, 0.58, 0.94], ["L", -0.58, 0.94],
   ["C", -0.74, 0.94, -0.8, 0.84, -0.72, 0.66], ["L", -0.15, -0.38], ["Z"]];
@@ -1459,11 +746,6 @@ const SPROUT_LEAF_R = smoothPoly([[0.03, -0.22], [0.22, -0.6], [0.52, -0.9], [0.
 const AMOEBA = smoothPoly([[0, -0.72], [0.25, -0.6], [0.5, -0.86], [0.72, -0.74], [0.6, -0.4], [0.9, -0.1], [0.82, 0.26], [0.52, 0.32], [0.56, 0.72],
   [0.26, 0.84], [0.0, 0.56], [-0.34, 0.86], [-0.62, 0.62], [-0.5, 0.3], [-0.92, 0.14], [-0.86, -0.22], [-0.5, -0.3], [-0.56, -0.66], [-0.26, -0.62]]);
 const AMOEBA_NUC = ell(-0.08, -0.06, 0.24, 0.19);
-// Tardígrado (oso de agua): cuerpo segmentado y ocho patas cortas.
-const TARDI_HEAD = ell(-0.78, -0.06, 0.2, 0.22);
-const TARDI = smoothPoly([[-0.92, -0.04], [-0.82, -0.32], [-0.5, -0.46], [0, -0.5], [0.5, -0.45], [0.82, -0.3], [0.94, 0], [0.8, 0.24], [0.4, 0.3], [0, 0.32], [-0.4, 0.3], [-0.8, 0.2]]);
-const TARDI_LEGS = [-0.52, -0.14, 0.24, 0.6].map((x) => ell(x, 0.42, 0.13, 0.19));
-const TARDI_CLAWS = [-0.52, -0.14, 0.24, 0.6].flatMap((x) => [-0.06, 0, 0.06].map((d) => taper([[x + d, 0.58], [x + d * 1.8, 0.7]], 0.014, 0.008)));
 // Gusano de la muerte mongol: cuerpo grueso que sale de una duna, boca abierta.
 const DWORM_PATH = [[-0.3, 0.8], [-0.4, 0.4], [-0.12, 0.04], [0.26, -0.18], [0.36, -0.48], [0.18, -0.7]];
 const DWORM = bone(DWORM_PATH, [0.27, 0.27, 0.25, 0.23, 0.22, 0.21], 40);
@@ -1476,62 +758,11 @@ const FROGMAN = unionOutline([
     bone([[0.14 * m, 0.3], [0.38 * m, 0.6], [0.22 * m, 0.9]], [0.13, 0.1, 0.08]), ell(0.32 * m, 0.94, 0.17, 0.05), ell(0.5 * m, 0.36, 0.09, 0.06)]),
 ]);
 const FROGMAN_BELLY = ell(0, 0.02, 0.18, 0.3);
-// Duende de Hopkinsville: cabeza grande, orejas puntiagudas, brazos largos.
-const GOBLIN = unionOutline([
-  ell(0, -0.44, 0.3, 0.28), ell(0, 0.12, 0.2, 0.34), bone([[0, -0.3], [0, -0.1]], [0.1, 0.1]),
-  ...[1, -1].flatMap((m) => [polyCmds([[0.2 * m, -0.58], [0.9 * m, -0.86], [0.64 * m, -0.42], [0.24 * m, -0.32]]),
-    bone([[0.14 * m, -0.04], [0.42 * m, 0.24], [0.52 * m, 0.6]], [0.06, 0.05, 0.045]), ell(0.54 * m, 0.64, 0.08, 0.06),
-    bone([[0.1 * m, 0.38], [0.16 * m, 0.9]], [0.07, 0.06]), ell(0.2 * m, 0.94, 0.11, 0.04)]),
-]);
-const GOBLIN_EYES = [1, -1].map((m) => xform(ell(0, 0, 0.1, 0.065), 0.13 * m, -0.46, 0.25 * m));
-// Hombre búho (Cornualles; simétrico, mitad derecha): alas abiertas y penachos.
-const OWLMAN_WING = [["M", 0.2, -0.5], ["C", 0.5, -0.86, 0.92, -0.86, 1.0, -0.52], ["L", 0.88, -0.42], ["L", 0.98, -0.24], ["L", 0.84, -0.18], ["L", 0.92, 0.0],
-  ["L", 0.76, 0.02], ["L", 0.8, 0.2], ["L", 0.62, 0.18], ["L", 0.6, 0.36], ["C", 0.44, 0.16, 0.3, 0.06, 0.22, 0.02], ["Z"]];
-const OWLMAN_BODY = [["M", 0, -0.8], ["L", 0.18, -0.98], ["C", 0.26, -0.82, 0.3, -0.7, 0.3, -0.5], ["C", 0.34, -0.1, 0.32, 0.3, 0.2, 0.6], ["L", 0.24, 0.95],
-  ["L", 0.06, 0.95], ["L", 0, 0.7], ["Z"]];
 
 export const FIGURES = {
-  owl: {
-    parts: [{ cmds: OWL_BODY, strings: { angle: 0, a: [3, 4], b: [1, 2] }, zone: "skin" }],
-    front: [{ cmds: OWL_WING, mirror: true, tangle: "detail", zone: "wing" }],
-    deco: () => [
-      ...eyeDeco(0.3, -0.42, 0.25), ...eyeDeco(-0.3, -0.42, 0.25),
-      { cmds: [["M", -0.09, -0.2], ["L", 0.09, -0.2], ["L", 0, 0.04], ["Z"]], fill: W },
-      ...[-0.24, -0.12, 0.12, 0.24].map((u) => ({ cmds: ell(u, 0.95, 0.05, 0.07), fill: W })),
-    ],
-    silhouette: [OWL_BODY, OWL_WING, xform(OWL_WING, 0, 0, 0, -1, 1)],
-    branch: 0.98,
-  },
-  cat: {
-    parts: [{ cmds: CAT_BODY, strings: { angle: 0, a: [3, 4], b: [1, 2] }, zone: "skin" }],
-    back: [{ cmds: CAT_TAIL, tangle: "detail", zone: "tail" }],
-    front: [{ cmds: CAT_FACE, tangle: null }],
-    deco: () => {
-      const eye = (m) => [["M", 0.06 * m, -0.27], ["Q", 0.17 * m, -0.38, 0.28 * m, -0.27], ["Q", 0.17 * m, -0.16, 0.06 * m, -0.27], ["Z"]];
-      const out = [{ cmds: eye(1), fill: W }, { cmds: eye(-1), fill: W }, { cmds: ell(0.17, -0.27, 0.035, 0.07), fill: W }, { cmds: ell(-0.17, -0.27, 0.035, 0.07), fill: W }];
-      out.push({ cmds: [["M", -0.06, -0.15], ["L", 0.06, -0.15], ["L", 0, -0.09], ["Z"]], fill: W });
-      out.push({ cmds: [["M", 0, -0.09], ["L", 0, -0.05], ["M", -0.12, -0.03], ["Q", -0.06, 0.02, 0, -0.05], ["Q", 0.06, 0.02, 0.12, -0.03]], fill: "none" });
-      const wh = [];
-      for (const m of [1, -1]) for (const [v0, v1] of [[-0.12, -0.18], [-0.09, -0.08], [-0.06, 0.02]]) wh.push(["M", 0.14 * m, v0], ["L", 0.36 * m, v1]);
-      out.push({ cmds: wh, fill: "none" });
-      for (const m of [1, -1]) out.push({ cmds: [["M", 0.27 * m, -0.52], ["L", 0.36 * m, -0.78], ["L", 0.4 * m, -0.47], ["Z"]], fill: W });
-      return out;
-    },
-    silhouette: [CAT_BODY, CAT_TAIL],
-  },
-  fish: {
-    rot: -0.38,
-    parts: [{ cmds: FISH_BODY, strings: { angle: Math.PI / 2, a: [2, 3], b: [1, 2], bShape: "chevron" }, zone: "skin" },
-      { cmds: FISH_TAIL, strings: { angle: 0, a: [2, 2], b: [0, 0] }, zone: "tail" }],
-    back: [{ cmds: FISH_DORSAL, tangle: "detail", zone: "wing" }, { cmds: FISH_VENTRAL, tangle: "detail", zone: "leg" }],
-    deco: () => [
-      ...eyeDeco(0.5, -0.08, 0.1, 9),
-      { cmds: [["M", 0.3, -0.3], ["Q", 0.18, 0, 0.3, 0.3]], fill: "none" },
-      ...FISH_BUBBLES.map((cmds) => ({ cmds, fill: W })),
-    ],
-    // Las burbujas entran en la silueta: así el encaje las deja dentro del marco.
-    silhouette: [FISH_BODY, FISH_TAIL, FISH_DORSAL, FISH_VENTRAL, ...FISH_BUBBLES],
-  },
+  owl: REDRAWN.owl,
+  cat: REDRAWN.cat,
+  fish: REDRAWN.fish,
   butterfly: {
     mirror: true,
     parts: [{ cmds: BF_UP, strings: { angle: -0.5, a: [2, 3], b: [1, 1] }, zone: "wing" }, { cmds: BF_LOW, strings: { angle: 0.6, a: [2, 2], b: [1, 1] }, zone: "wing" }],
@@ -1549,19 +780,7 @@ export const FIGURES = {
     front: [{ cmds: xform(HEART, 0, -0.08, 0, 0.3), tangle: "any" }],
     silhouette: [HEART],
   },
-  turtle: {
-    parts: [{ cmds: TURTLE_SHELL, strings: { angle: 0, a: [3, 3], b: [2, 2], bShape: "chevron" }, zone: "shell" }],
-    back: [
-      { cmds: TURTLE_HEAD, tangle: null, zone: "head" },
-      { cmds: xform(FLIPPER, 0.45, -0.42, -0.5, 1.15), tangle: "detail", zone: "leg" }, { cmds: xform(FLIPPER, -0.45, -0.42, Math.PI + 0.5, 1.15, -1.15), tangle: "detail", zone: "leg" },
-      { cmds: xform(FLIPPER, 0.42, 0.55, 0.55, 0.95), tangle: "detail", zone: "leg" }, { cmds: xform(FLIPPER, -0.42, 0.55, Math.PI - 0.55, 0.95, -0.95), tangle: "detail", zone: "leg" },
-      { cmds: [["M", -0.07, 0.72], ["L", 0, 0.95], ["L", 0.07, 0.72], ["Z"]], tangle: null },
-    ],
-    deco: () => [{ cmds: ell(0.07, -0.86, 0.025), fill: W }, { cmds: ell(-0.07, -0.86, 0.025), fill: W }],
-    rim: true,
-    silhouette: [TURTLE_SHELL, TURTLE_HEAD, xform(FLIPPER, 0.45, -0.42, -0.5, 1.15), xform(FLIPPER, -0.45, -0.42, Math.PI + 0.5, 1.15, -1.15),
-      xform(FLIPPER, 0.42, 0.55, 0.55, 0.95), xform(FLIPPER, -0.42, 0.55, Math.PI - 0.55, 0.95, -0.95)],
-  },
+  turtle: REDRAWN.turtle,
   flower: {
     build: (rng) => {
       const n = rInt(rng, 7, 9), a0 = rFloat(rng, 0, TAU);
@@ -1577,60 +796,11 @@ export const FIGURES = {
     deco: () => [{ cmds: ell(0, 0, 0.09), fill: W }],
     silhouetteFromParts: true,
   },
-  leaf: {
-    rot: -0.32,
-    // Nervio central (familia A) y venas en V que suben hacia la punta (B).
-    parts: [{ cmds: LEAF, strings: { angle: Math.PI / 2, a: [1, 1], b: [4, 5], bShape: "chevron", bSign: -1, aAmp: 0.05 } }],
-    stem: true,
-    silhouette: [LEAF],
-  },
-  elephant: {
-    parts: [{ cmds: ELE_BODY, strings: { angle: 0.15, a: [3, 4], b: [2, 3] }, zone: "skin" }],
-    front: [{ cmds: ELE_EAR, tangle: "any", zone: "head" }],
-    deco: () => [
-      ...eyeDeco(0.6, -0.3, 0.065, 8),
-      ...[0.31, 0.44, -0.52, -0.38].map((u) => ({ cmds: [["M", u - 0.05, 0.9], ["Q", u, 0.82, u + 0.05, 0.9]], fill: "none" })),
-    ],
-    silhouette: [ELE_BODY],
-    branch: 0.86,
-  },
-  snail: {
-    parts: [{ cmds: ell(...SNAIL_SHELL[0]), strings: { angle: 0.8, a: [2, 3], b: [1, 2] }, zone: "shell" }],
-    back: [{ cmds: SNAIL_BODY, tangle: "detail", zone: "skin" }],
-    front: [
-      { cmds: ell(...SNAIL_SHELL[1]), tangle: "any", zone: "shell" },
-      { cmds: ell(...SNAIL_SHELL[2]), tangle: "round", zone: "shell" },
-      { cmds: ell(...SNAIL_SHELL[3]), tangle: null },
-    ],
-    deco: () => [
-      { cmds: [["M", 0.8, -0.18], ["Q", 0.74, -0.36, 0.74, -0.5], ["M", 0.92, -0.17], ["Q", 0.96, -0.34, 1.0, -0.47]], fill: "none" },
-      { cmds: ell(0.74, -0.53, 0.04), fill: W }, { cmds: ell(1.0, -0.5, 0.04), fill: W },
-      { cmds: [["M", 0.86, 0.06], ["Q", 0.91, 0.1, 0.96, 0.05]], fill: "none" },
-    ],
-    silhouette: [ell(...SNAIL_SHELL[0]), SNAIL_BODY, ell(0.74, -0.53, 0.05), ell(1.0, -0.5, 0.05)],
-    branch: 0.66,
-  },
-  bird: {
-    parts: [{ cmds: BIRD_BODY, strings: { angle: 0.35, a: [2, 3], b: [1, 2] }, zone: "skin" }],
-    back: [{ cmds: BIRD_TAIL, tangle: "detail", zone: "tail" }],
-    front: [{ cmds: BIRD_WING, tangle: "any", zone: "wing" }],
-    deco: () => [
-      { cmds: BIRD_BEAK, fill: W }, ...eyeDeco(0.64, -0.32, 0.08, 8),
-      ...[0.02, 0.2].map((u) => ({ cmds: [["M", u, 0.78], ["L", u, 0.9], ["M", u - 0.05, 0.9], ["L", u + 0.06, 0.9]], fill: "none" })),
-    ],
-    silhouette: [BIRD_BODY, BIRD_TAIL, BIRD_BEAK],
-    branch: 0.86,
-  },
-  whale: {
-    parts: [{ cmds: WHALE_BODY, strings: { angle: 0, a: [3, 4], b: [2, 3] }, zone: "skin" }],
-    back: [{ cmds: WHALE_FLUKE, tangle: "detail", zone: "tail" }, { cmds: WHALE_SPOUT, tangle: null }],
-    front: [{ cmds: WHALE_FIN, tangle: "detail", zone: "leg" }],
-    deco: () => [
-      ...eyeDeco(0.62, 0.0, 0.065, 8),
-      { cmds: [["M", 0.95, 0.12], ["C", 0.82, 0.18, 0.66, 0.18, 0.55, 0.12]], fill: "none" },
-    ],
-    silhouette: [WHALE_BODY, WHALE_FLUKE, WHALE_FIN, WHALE_SPOUT],
-  },
+  leaf: REDRAWN.leaf,
+  elephant: REDRAWN.elephant,
+  snail: REDRAWN.snail,
+  bird: REDRAWN.bird,
+  whale: REDRAWN.whale,
   dragonfly: {
     mirror: true,
     parts: [{ cmds: DF_UP, strings: { angle: -0.15, a: [1, 2], b: [2, 3] } }, { cmds: DF_LOW, strings: { angle: 0.15, a: [1, 2], b: [2, 3] } }],
@@ -1641,93 +811,20 @@ export const FIGURES = {
     ],
     silhouette: [DF_UP, DF_LOW, xform(DF_UP, 0, 0, 0, -1, 1), xform(DF_LOW, 0, 0, 0, -1, 1), DF_TAIL, ell(0, -0.53, 0.11, 0.09)],
   },
-  mushroom: {
-    parts: [{ cmds: MUSH_STEM, strings: { angle: Math.PI / 2, a: [1, 1], b: [1, 2] } }, { cmds: MUSH_CAP, strings: { angle: 0, a: [2, 3], b: [2, 3] } }],
-    back: [{ cmds: MUSH_SMALL_STEM, tangle: null }, { cmds: MUSH_SMALL, tangle: "detail" }],
-    front: [{ cmds: ell(-0.48, -0.5, 0.13), tangle: null }, { cmds: ell(0.3, -0.66, 0.11), tangle: "round" }, { cmds: ell(0.66, -0.28, 0.08), tangle: null }],
-    deco: () => [{ cmds: [["M", -0.62, 0.9], ["L", -0.58, 0.78], ["L", -0.54, 0.9], ["M", 0.5, 0.92], ["L", 0.54, 0.8], ["L", 0.58, 0.92]], fill: "none" }],
-    silhouette: [MUSH_CAP, MUSH_STEM, MUSH_SMALL, MUSH_SMALL_STEM],
-    branch: 0.88,
-  },
-  tree: {
-    parts: [{ cmds: TREE_TRUNK, strings: { angle: Math.PI / 2, a: [1, 1], b: [2, 3], bShape: "chevron", bSign: -1 } },
-      { cmds: TREE_CROWN, strings: { angle: 0.4, a: [3, 4], b: [2, 3] } }],
-    front: [{ cmds: ell(-0.38, -0.12, 0.08), tangle: null }, { cmds: ell(0.42, -0.42, 0.08), tangle: null }, { cmds: ell(0.12, 0.08, 0.07), tangle: null }],
-    silhouette: [TREE_CROWN, TREE_TRUNK],
-    branch: 0.9,
-  },
+  mushroom: REDRAWN.mushroom,
+  tree: REDRAWN.tree,
   moon: {
     parts: [{ cmds: MOON, strings: { angle: 0.9, a: [3, 4], b: [1, 2] } }],
     front: [{ cmds: MOON_STARS[0], tangle: "detail" }, { cmds: MOON_STARS[1], tangle: null }, { cmds: MOON_STARS[2], tangle: null }],
     silhouette: [MOON, ...MOON_STARS],
   },
-  bear: {
-    parts: [{ cmds: BEAR_BODY, strings: { angle: 0.3, a: [2, 3], b: [1, 2] }, zone: "skin" }, { cmds: BEAR_HEAD, strings: { angle: -0.2, a: [1, 2], b: [1, 1] }, zone: "head" }],
-    back: [...BEAR_EARS.map((cmds) => ({ cmds, tangle: "detail", zone: "head" })), ...BEAR_ARMS.map((cmds) => ({ cmds, tangle: "detail", zone: "leg" }))],
-    front: [{ cmds: ell(0, -0.3, 0.18, 0.13), tangle: null }, { cmds: ell(0, 0.46, 0.32, 0.3), tangle: "round", zone: "belly" }, ...BEAR_FEET.map((cmds) => ({ cmds, tangle: null, zone: "leg" }))],
-    deco: () => [
-      ...[1, -1].map((m) => ({ cmds: ell(0.17 * m, -0.52, 0.045, 0.055), fill: W })),
-      { cmds: ell(0, -0.36, 0.06, 0.04), fill: W },
-      { cmds: [["M", 0, -0.32], ["L", 0, -0.25], ["M", -0.08, -0.22], ["Q", -0.04, -0.18, 0, -0.25], ["Q", 0.04, -0.18, 0.08, -0.22]], fill: "none" },
-      ...[1, -1].map((m) => ({ cmds: ell(0.32 * m, -0.78, 0.07), fill: "none" })),
-    ],
-    silhouette: [BEAR_BODY, BEAR_HEAD, ...BEAR_EARS, ...BEAR_ARMS, ...BEAR_FEET],
-  },
-  rabbit: {
-    parts: [{ cmds: RAB_BODY, strings: { angle: 0.4, a: [2, 3], b: [1, 2] } }, { cmds: RAB_HEAD, strings: { angle: 0, a: [1, 2], b: [1, 1] } }],
-    back: RAB_EARS.map((cmds) => ({ cmds, tangle: "detail" })),
-    front: [{ cmds: ell(0, 0.0, 0.17, 0.11), tangle: null }, ...RAB_FEET.map((cmds) => ({ cmds, tangle: null }))],
-    deco: () => [
-      ...[1, -1].map((m) => ({ cmds: ell(0.16 * m, -0.18, 0.05, 0.06), fill: W })),
-      { cmds: [["M", -0.04, -0.06], ["L", 0.04, -0.06], ["L", 0, -0.01], ["Z"]], fill: W },
-      { cmds: [["M", 0, -0.01], ["L", 0, 0.04], ["M", -0.07, 0.06], ["Q", -0.03, 0.09, 0, 0.04], ["Q", 0.03, 0.09, 0.07, 0.06]], fill: "none" },
-      ...[1, -1].map((m) => ({ cmds: xform(ell(0, 0, 0.05, 0.26), 0.18 * m, -0.74, 0.14 * m), fill: "none" })),
-    ],
-    silhouette: [RAB_BODY, RAB_HEAD, ...RAB_EARS, ...RAB_FEET],
-  },
-  penguin: {
-    parts: [{ cmds: PENG_BODY, strings: { angle: 0.2, a: [2, 3], b: [2, 3] } }],
-    back: PENG_WINGS.map((cmds) => ({ cmds, tangle: "detail" })),
-    front: [{ cmds: PENG_BELLY, tangle: "round" }, ...PENG_FEET.map((cmds) => ({ cmds, tangle: null }))],
-    deco: () => [
-      ...[1, -1].map((m) => ({ cmds: ell(0.13 * m, -0.68, 0.06, 0.07), fill: W })),
-      { cmds: [["M", -0.1, -0.56], ["L", 0.1, -0.56], ["L", 0, -0.42], ["Z"]], fill: W },
-    ],
-    silhouette: [PENG_BODY, ...PENG_WINGS, ...PENG_FEET],
-  },
-  fox: {
-    parts: [{ cmds: FOX_BODY, strings: { angle: 0.5, a: [2, 3], b: [1, 2] } }, { cmds: FOX_HEAD, strings: { angle: Math.PI / 2, a: [1, 2], b: [1, 1], bShape: "chevron" } }],
-    back: [{ cmds: FOX_TAIL, tangle: "detail" }],
-    front: [{ cmds: FOX_BIB, tangle: "round" }],
-    deco: () => [
-      ...[1, -1].map((m) => ({ cmds: [["M", 0.12 * m, -0.3], ["Q", 0.2 * m, -0.38, 0.28 * m, -0.3], ["Q", 0.2 * m, -0.24, 0.12 * m, -0.3], ["Z"]], fill: W })),
-      { cmds: ell(0, 0.02, 0.06, 0.045), fill: W },
-      ...[1, -1].map((m) => ({ cmds: [["M", 0.5 * m, -0.74], ["L", 0.47 * m, -0.46], ["L", 0.32 * m, -0.5], ["Z"]], fill: "none" })),
-    ],
-    silhouette: [FOX_BODY, FOX_HEAD, FOX_TAIL],
-  },
-  koi: {
-    rot: 0.12,
-    parts: [{ cmds: KOI_BODY, strings: { angle: 0.6, a: [2, 3], b: [3, 4], bShape: "chevron" } }],
-    back: [{ cmds: KOI_TAIL, tangle: "detail" }, { cmds: KOI_FIN_R, tangle: "detail" }, { cmds: KOI_FIN_L, tangle: "detail" }],
-    deco: () => [{ cmds: ell(0.46, -0.74, 0.04), fill: W }, { cmds: [["M", 0.5, -0.9], ["Q", 0.62, -0.96, 0.7, -1.02], ["M", 0.36, -0.9], ["Q", 0.3, -0.98, 0.22, -1.02]], fill: "none" }],
-    silhouette: [KOI_BODY, KOI_TAIL, KOI_FIN_R, KOI_FIN_L],
-    adult: true, hide: true,
-  },
-  hummingbird: {
-    parts: [{ cmds: HUM_BODY, strings: { angle: 0.75, a: [1, 2], b: [2, 3] } }, { cmds: HUM_WING, strings: { angle: -0.6, a: [1, 1], b: [4, 5], bShape: "chevron", bSign: 1 } }],
-    back: [{ cmds: HUM_WING2, tangle: "detail" }, { cmds: HUM_TAIL, tangle: "detail" }, { cmds: HUM_BEAK, tangle: null }],
-    deco: () => [{ cmds: ell(-0.42, -0.5, 0.035), fill: W }],
-    silhouette: [HUM_BODY, HUM_WING, HUM_WING2, HUM_TAIL, HUM_BEAK],
-    adult: true, hide: true,
-  },
-  feather: {
-    rot: -0.42,
-    parts: [{ cmds: FEATHER, strings: { angle: Math.PI / 2, a: [1, 1], b: [5, 6], bShape: "chevron", bSign: -1, aAmp: 0.04 } }],
-    back: [{ cmds: FEATHER_QUILL, tangle: null }],
-    silhouette: [FEATHER, FEATHER_QUILL],
-    adult: true, hide: true,
-  },
+  bear: REDRAWN.bear,
+  rabbit: REDRAWN.rabbit,
+  penguin: REDRAWN.penguin,
+  fox: REDRAWN.fox,
+  koi: REDRAWN.koi,
+  hummingbird: REDRAWN.hummingbird,
+  feather: REDRAWN.feather,
   nautilus: {
     rot: 0.4,
     parts: [...NAUT.outerCh, ...NAUT.innerCh].map((cmds, k) => ({ cmds, strings: { angle: k * 0.7, a: [1, 1], b: [0, 1] } })),
@@ -1735,18 +832,7 @@ export const FIGURES = {
     silhouette: [NAUT.shell],
     adult: true,
   },
-  lunamoth: {
-    mirror: true,
-    parts: [{ cmds: MOTH_UP, strings: { angle: -0.4, a: [2, 3], b: [1, 2] } }, { cmds: MOTH_LOW, strings: { angle: 1.1, a: [1, 2], b: [2, 3] } }],
-    deco: () => [...eyeDeco(0.56, -0.38, 0.1, 10), ...eyeDeco(0.38, 0.28, 0.08, 8)],
-    center: () => [
-      { cmds: MOTH_BODY, fill: W }, { cmds: ell(0, -0.32, 0.08), fill: W },
-      ...[-0.1, 0.06, 0.22, 0.38].map((v) => ({ cmds: [["M", -0.05, v], ["Q", 0, v + 0.04, 0.05, v]], fill: "none" })),
-      ...[1, -1].map((m) => ({ cmds: xform(ell(0, 0, 0.05, 0.2), 0.16 * m, -0.56, 0.5 * m), fill: W })),
-    ],
-    silhouette: [MOTH_UP, MOTH_LOW, xform(MOTH_UP, 0, 0, 0, -1, 1), xform(MOTH_LOW, 0, 0, 0, -1, 1), MOTH_BODY],
-    adult: true,
-  },
+  lunamoth: REDRAWN.lunamoth,
   hamsa: {
     mirror: true,
     parts: [{ cmds: HAMSA, strings: { angle: 0.2, a: [3, 4], b: [1, 2] } }],
@@ -1771,11 +857,7 @@ export const FIGURES = {
     silhouetteFromParts: true,
     adult: true,
   },
-  ribbons: {
-    parts: RIBBONS.map((cmds, k) => ({ cmds, strings: { angle: [0.9, -0.9, 0.3][k], a: [1, 1], b: [5, 7] } })),
-    silhouette: RIBBONS,
-    abstract: true,
-  },
+  ribbons: REDRAWN.ribbons,
   drops: {
     parts: DROPS.map((cmds, k) => ({ cmds, strings: { angle: [0.3, 1.2, -0.4][k], a: [2, 3], b: [1, 2] } })),
     front: [{ cmds: xform(DROP, -0.2, 0.32, -0.35, 0.22), tangle: "round" }],
@@ -1793,27 +875,9 @@ export const FIGURES = {
     silhouette: GEMS.map(([u, v, r, k]) => xform(GEM, u, v, r, k * 1.2, k * 1.55)),
     abstract: true, hide: true,
   },
-  neuron: {
-    parts: [{ cmds: NEURON.soma, strings: { angle: 0.4, a: [1, 2], b: [1, 1] } }],
-    back: [...NEURON.dends.map((cmds) => ({ cmds, tangle: null })), { cmds: NEURON.axon, tangle: null }, ...NEURON.terms.map((cmds) => ({ cmds, tangle: null }))],
-    front: [...NEURON.sheaths.map((cmds) => ({ cmds, tangle: "detail" })), ...NEURON.buttons.map((cmds) => ({ cmds, tangle: null })), { cmds: ell(-0.6, 0, 0.12), tangle: "round" }],
-    deco: () => [{ cmds: ell(-0.6, 0, 0.04), fill: W }],
-    silhouette: [NEURON.soma, ...NEURON.dends, NEURON.axon, ...NEURON.sheaths, ...NEURON.terms, ...NEURON.buttons],
-    science: "bio", hide: true,
-  },
-  brain: {
-    parts: [{ cmds: BRAIN, strings: { angle: 0.7, a: [4, 5], b: [3, 4] } }],
-    back: [{ cmds: BRAINSTEM, tangle: null }, { cmds: CEREBELLUM, tangle: "detail" }],
-    front: [{ cmds: BRAIN_TEMPORAL, tangle: "any" }],
-    silhouette: [BRAIN, BRAIN_TEMPORAL, CEREBELLUM, BRAINSTEM],
-    science: "bio", hide: true,
-  },
-  dna: {
-    parts: [{ cmds: DNA.a, strings: { angle: Math.PI / 2, a: [1, 1], b: [9, 11] } }, { cmds: DNA.b, strings: { angle: Math.PI / 2, a: [1, 1], b: [9, 11] } }],
-    back: DNA.rungs.map((cmds) => ({ cmds, tangle: null })),
-    silhouette: [DNA.a, DNA.b, ...DNA.rungs],
-    science: "bio", hide: true,
-  },
+  neuron: SCIENCE.neuron,
+  brain: SCIENCE.brain,
+  dna: SCIENCE.dna,
   plantcell: {
     parts: [{ cmds: PCELL_WALL, strings: { angle: 0.5, a: [2, 3], b: [2, 3] } }],
     front: [{ cmds: PCELL_IN, tangle: "round" }, { cmds: PCELL_VAC, tangle: "any" }, { cmds: PCELL_NUC, tangle: "any" }, { cmds: ell(-0.48, -0.42, 0.07), tangle: null },
@@ -1828,143 +892,30 @@ export const FIGURES = {
     silhouette: [ACELL],
     science: "bio", hide: true,
   },
-  mitochondrion: {
-    rot: -0.35,
-    parts: [{ cmds: MITO, strings: { angle: 0.2, a: [1, 1], b: [3, 4] } }],
-    front: [{ cmds: CRISTAE, tangle: "any" }],
-    silhouette: [MITO],
-    science: "bio", hide: true,
-  },
+  mitochondrion: REDRAWN.mitochondrion,
   virus: {
     parts: [...VIRUS_FACES.map((cmds, k) => ({ cmds, strings: { angle: k * 1.1, a: [1, 2], b: [1, 1] } })), ...VIRUS_FACES.map((cmds, k) => ({ cmds: xform(cmds, 0, 0, 0, -1, 1), strings: { angle: -k * 1.1, a: [1, 2], b: [1, 1] } }))],
     back: [{ cmds: VIRUS_TAIL, tangle: "detail" }, ...VIRUS_LEGS.map((cmds) => ({ cmds, tangle: null }))],
     silhouette: [VIRUS_HEAD, VIRUS_TAIL, ...VIRUS_LEGS],
     science: "bio", hide: true,
   },
-  chromosome: {
-    parts: CHROMO.map((cmds, k) => ({ cmds, strings: { angle: k ? -0.95 : 0.95, a: [1, 1], b: [6, 8] } })),
-    front: [{ cmds: ell(0, -0.07, 0.1, 0.08), tangle: null }],
-    silhouette: CHROMO,
-    science: "bio", hide: true,
-  },
-  trex: {
-    parts: [{ cmds: TREX4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.74, -0.6, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }, ...TREX4_TEETH.map((cmds) => ({ cmds, fill: "none" }))],
-    silhouette: [TREX4], branch: 0.9,
-    science: "dino",
-  },
-  spinosaurus: {
-    parts: [{ cmds: SPINO4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [{ cmds: SPINO4_SAIL, tangle: "any" }, ],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.72, -0.6, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [SPINO4, SPINO4_SAIL], branch: 0.9,
-    science: "dino",
-  },
-  parasaurolophus: {
-    parts: [{ cmds: PARA4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [{ cmds: PARA4_CREST, tangle: null }, ],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.72, -0.62, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [PARA4, PARA4_CREST], branch: 0.9,
-    science: "dino",
-  },
-  stegosaurus: {
-    parts: [{ cmds: STEGO2, strings: { angle: 0.2, a: [2, 3], b: [2, 3] } }],
-    back: [...STEGO2_PLATES.map((cmds) => ({ cmds, tangle: "round" })), ...STEGO2_SPIKES.map((cmds) => ({ cmds, tangle: null }))],
-    deco: () => [{ cmds: ell(0.84, 0.17, 0.024), fill: W }],
-    silhouette: [STEGO2, ...STEGO2_PLATES, ...STEGO2_SPIKES], branch: 0.9,
-    science: "dino", hide: true,
-  },
-  triceratops: {
-    parts: [{ cmds: TRIKE2, strings: { angle: 0.2, a: [3, 4], b: [3, 4] } }],
-    front: [{ cmds: TRIKE2_FRILL, tangle: "round" }, { cmds: TRIKE2_HEAD, tangle: null }, ...TRIKE2_HORNS.map((cmds) => ({ cmds, tangle: null }))],
-    deco: () => [{ cmds: ell(0.76, 0.06, 0.026), fill: W }],
-    silhouette: [TRIKE2, TRIKE2_FRILL, TRIKE2_HEAD, ...TRIKE2_HORNS], branch: 0.9,
-    science: "dino", hide: true,
-  },
-  brachiosaurus: {
-    parts: [{ cmds: BRACHIO2, strings: { angle: 0.6, a: [3, 4], b: [3, 4] } }],
-    deco: () => [{ cmds: ell(0.66, -0.89, 0.022), fill: W }],
-    silhouette: [BRACHIO2], branch: 0.9,
-    science: "dino", hide: true,
-  },
-  ankylosaurus: {
-    parts: [{ cmds: ANKY2, strings: { angle: 0.1, a: [2, 3], b: [3, 4] } }],
-    back: [{ cmds: ANKY2_CLUB, tangle: "round" }],
-    front: ANKY2_SCUTES.map((cmds) => ({ cmds, tangle: null })),
-    deco: () => [{ cmds: ell(0.86, 0.12, 0.022), fill: W }],
-    silhouette: [ANKY2, ANKY2_CLUB], branch: 0.52,
-    science: "dino",
-  },
-  pterosaur: {
-    mirror: true,
-    parts: [{ cmds: PTERO_WING, strings: { angle: -0.3, a: [2, 3], b: [2, 3] } }],
-    center: () => [{ cmds: PTERO_BODY, fill: W }, { cmds: PTERO_HEAD, fill: W }, ...PTERO_LEGS.map((cmds) => ({ cmds, fill: W })), { cmds: ell(0, -0.32, 0.06), fill: W }],
-    silhouette: [PTERO_WING, xform(PTERO_WING, 0, 0, 0, -1, 1), PTERO_BODY, PTERO_HEAD, ...PTERO_LEGS],
-    science: "dino",
-  },
-  allosaurus: {
-    parts: [{ cmds: ALLO4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.74, -0.6, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [ALLO4], branch: 0.9,
-    science: "dino",
-  },
-  velociraptor: {
-    parts: [{ cmds: RAPTOR4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [...RAPTOR4_FEATHERS.map((cmds) => ({ cmds, tangle: null })), ],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.74, -0.58, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [RAPTOR4, ...RAPTOR4_FEATHERS], branch: 0.9,
-    science: "dino",
-  },
-  pachycephalosaurus: {
-    parts: [{ cmds: PACHY4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.78, -0.64, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [PACHY4], branch: 0.9,
-    science: "dino",
-  },
-  iguanodon: {
-    parts: [{ cmds: IGUANO4, strings: { angle: Math.PI / 2 + 0.25, a: [1, 2], b: [4, 5] } }],
-    back: [],
-    front: [{ cmds: ARM4, tangle: null }],
-    deco: () => [{ cmds: ell(0.74, -0.62, 0.026), fill: W }, { cmds: THIGH_LINE4, fill: "none" }],
-    silhouette: [IGUANO4], branch: 0.9,
-    science: "dino",
-  },
-  diplodocus: {
-    parts: [{ cmds: DIPLO2, strings: { angle: 0.1, a: [2, 3], b: [4, 5] } }],
-    deco: () => [{ cmds: ell(0.9, -0.46, 0.02), fill: W }],
-    silhouette: [DIPLO2], branch: 0.52,
-    science: "dino", hide: true,
-  },
-  dimetrodon: {
-    parts: [{ cmds: DIMETRO2_SAIL, strings: { angle: 0, a: [1, 1], b: [6, 7] } }, { cmds: DIMETRO2, strings: { angle: 0.2, a: [2, 3], b: [3, 4] } }],
-    deco: () => [{ cmds: ell(0.84, 0.16, 0.022), fill: W }],
-    silhouette: [DIMETRO2, DIMETRO2_SAIL], branch: 0.54,
-    science: "dino", hide: true,
-  },
-  plesiosaur: {
-    parts: [{ cmds: PLESIO, strings: { angle: 0.5, a: [2, 3], b: [3, 4] } }],
-    back: [{ cmds: PLESIO_TAIL, tangle: "detail" }, ...PLESIO_FLIPS.map((cmds) => ({ cmds, tangle: "detail" }))],
-    deco: () => [{ cmds: ell(0.9, -0.82, 0.02), fill: W }],
-    silhouette: [PLESIO, PLESIO_TAIL, ...PLESIO_FLIPS],
-    science: "dino", hide: true,
-  },
-  mosasaurus: {
-    rot: -0.25,
-    parts: [{ cmds: MOSA, strings: { angle: 0, a: [2, 2], b: [5, 6] } }],
-    back: MOSA_FLIPS.map((cmds) => ({ cmds, tangle: "detail" })),
-    deco: () => [{ cmds: ell(0.82, -0.06, 0.02), fill: W }, { cmds: [["M", 1.0, 0.0], ["L", 0.7, 0.03]], fill: "none" }],
-    silhouette: [MOSA, ...MOSA_FLIPS],
-    science: "dino",
-  },
+  chromosome: REDRAWN.chromosome,
+  trex: REDRAWN.trex,
+  spinosaurus: THEMED.spinosaurus,
+  parasaurolophus: THEMED.parasaurolophus,
+  stegosaurus: REDRAWN.stegosaurus,
+  triceratops: REDRAWN.triceratops,
+  brachiosaurus: REDRAWN.brachiosaurus,
+  ankylosaurus: REDRAWN.ankylosaurus,
+  pterosaur: REDRAWN.pterosaur,
+  allosaurus: THEMED.allosaurus,
+  velociraptor: THEMED.velociraptor,
+  pachycephalosaurus: THEMED.pachycephalosaurus,
+  iguanodon: THEMED.iguanodon,
+  diplodocus: REDRAWN.diplodocus,
+  dimetrodon: REDRAWN.dimetrodon,
+  plesiosaur: REDRAWN.plesiosaur,
+  mosasaurus: REDRAWN.mosasaurus,
   ammonite: {
     rot: 0.3,
     parts: AMMO.ch.map((cmds, k) => ({ cmds, strings: { angle: k * 0.52, a: [1, 1], b: [0, 1] } })),
@@ -1972,38 +923,11 @@ export const FIGURES = {
     silhouette: [AMMO.shell],
     science: "dino",
   },
-  bacterium: {
-    parts: [{ cmds: BACT, strings: { angle: 0.3, a: [2, 3], b: [3, 4] } }],
-    back: BACT_FLAG.map((cmds) => ({ cmds, tangle: null })),
-    front: [{ cmds: BACT_DNA, tangle: null }],
-    silhouette: [BACT, ...BACT_FLAG],
-    science: "bio", hide: true,
-  },
-  jellyfish: {
-    parts: [{ cmds: JELLY_BELL, strings: { angle: 0, a: [2, 3], b: [2, 3] } }],
-    back: [...JELLY_TENT.map((cmds) => ({ cmds, tangle: null })), ...JELLY_ARMS.map((cmds) => ({ cmds, tangle: "detail" }))],
-    silhouette: [JELLY_BELL, ...JELLY_TENT, ...JELLY_ARMS],
-    science: "bio", hide: true,
-  },
-  heartorgan: {
-    parts: [{ cmds: HEART_ORG, strings: { angle: 0.9, a: [2, 3], b: [2, 3] } }],
-    back: [{ cmds: AORTA, tangle: "detail" }, ...VESSELS.map((cmds) => ({ cmds, tangle: null }))],
-    silhouette: [HEART_ORG, AORTA, ...VESSELS],
-    science: "bio", hide: true,
-  },
-  eyeball: {
-    parts: [{ cmds: EYE_BALL, strings: { angle: Math.PI / 2, a: [3, 4], b: [1, 2] } }],
-    back: [{ cmds: EYE_NERVE, tangle: "detail" }],
-    front: [{ cmds: EYE_CORNEA, tangle: null }, { cmds: EYE_LENS, tangle: null }, { cmds: ell(-0.1, 0, 0.55), tangle: "any" }],
-    silhouette: [EYE_BALL, EYE_CORNEA, EYE_NERVE],
-    science: "bio",
-  },
-  diatom: {
-    parts: [{ cmds: DIATOM, strings: { angle: 0, a: [4, 5], b: [4, 5] } }],
-    front: [{ cmds: DIATOM_RINGS[0], tangle: "any" }, { cmds: DIATOM_RINGS[1], tangle: "round" }],
-    silhouette: [DIATOM],
-    science: "bio",
-  },
+  bacterium: SCIENCE.bacterium,
+  jellyfish: REDRAWN.jellyfish,
+  heartorgan: REDRAWN.heartorgan,
+  eyeball: SCIENCE.eyeball,
+  diatom: REDRAWN.diatom,
   rose: {
     parts: ROSE.slice(0, 7).map((cmds, k) => ({ cmds, strings: { angle: k * 0.9, a: [1, 2], b: [1, 1] } })),
     back: ROSE_LEAVES.map((cmds) => ({ cmds, tangle: "detail" })),
@@ -2017,13 +941,7 @@ export const FIGURES = {
     silhouette: [SUCC_POT, SUCC_RIM, ...SUCC],
     adult: true, hide: true,
   },
-  seahorse: {
-    parts: [{ cmds: SEAHORSE, strings: { angle: 0, a: [1, 2], b: [6, 8], bShape: "chevron" } }],
-    back: [{ cmds: SEAHORSE_FIN, tangle: "detail" }],
-    deco: () => [{ cmds: ell(0.3, -0.62, 0.04), fill: W }],
-    silhouette: [SEAHORSE, SEAHORSE_FIN],
-    adult: true, hide: true,
-  },
+  seahorse: REDRAWN.seahorse,
   octopus: {
     parts: [{ cmds: OCTO_HEAD, strings: { angle: 0.3, a: [2, 3], b: [2, 3] } }],
     back: OCTO_ARMS.map((cmds) => ({ cmds, tangle: "detail" })),
@@ -2044,25 +962,9 @@ export const FIGURES = {
     silhouette: [HORSE, HORSE_MANE],
     adult: true, hide: true,
   },
-  peacock: {
-    parts: PEACOCK_FAN.map((cmds, k) => ({ cmds, strings: { angle: Math.PI / 2 + (k - 4) * 0.3, a: [1, 1], b: [2, 3], bShape: "chevron", bSign: -1 } })),
-    front: [{ cmds: xform(PEACOCK_BODY, 0, 0.35), tangle: "detail" }, ...PEACOCK_EYES.map(([x, y]) => ({ cmds: ell(x, y, 0.08, 0.1), tangle: null }))],
-    silhouette: [...PEACOCK_FAN, xform(PEACOCK_BODY, 0, 0.35)],
-    adult: true,
-  },
-  sittingcat: {
-    parts: [{ cmds: SITCAT, strings: { angle: 0.5, a: [3, 4], b: [2, 3] } }],
-    back: [{ cmds: SITCAT_TAIL, tangle: "detail" }],
-    silhouette: [SITCAT, SITCAT_TAIL], branch: 0.96,
-    adult: true, hide: true,
-  },
-  teapot: {
-    parts: [{ cmds: TEAPOT, strings: { angle: 0.2, a: [3, 4], b: [2, 3] } }],
-    back: [{ cmds: TEAPOT_SPOUT, tangle: "detail" }, { cmds: TEAPOT_HANDLE, tangle: null }],
-    front: [{ cmds: TEAPOT_LID, tangle: "detail" }, { cmds: ell(0, -0.68, 0.07), tangle: null }, { cmds: TEAPOT_BASE, tangle: null }],
-    silhouette: [TEAPOT, TEAPOT_LID, TEAPOT_SPOUT, TEAPOT_HANDLE, TEAPOT_BASE, ell(0, -0.68, 0.07)], branch: 0.72,
-    adult: true, hide: true,
-  },
+  peacock: REDRAWN.peacock,
+  sittingcat: REDRAWN.sittingcat,
+  teapot: REDRAWN.teapot,
   sun: {
     parts: [{ cmds: ell(0, 0, 0.5), strings: { angle: 0.4, a: [2, 3], b: [2, 3] } }],
     back: SUN_RAYS.map((cmds) => ({ cmds, tangle: "detail" })),
@@ -2079,31 +981,9 @@ export const FIGURES = {
     silhouette: [BF3, BF3_ARM_FRONT, BF3_ARM_BACK], branch: 0.98,
     cryptid: true, hide: true,
   },
-  greyalien: {
-    mirror: true,
-    parts: [{ cmds: [["M", 0, -0.98], ["C", 0.42, -0.98, 0.52, -0.66, 0.42, -0.42], ["C", 0.32, -0.2, 0.12, -0.12, 0, -0.12], ["Z"]], strings: { angle: 0.6, a: [2, 3], b: [1, 2] } },
-      { cmds: polyCmds([[0, -0.13], [0.08, -0.1], [0.18, 0.0], [0.2, 0.3], [0.16, 0.5], [0.18, 0.95], [0.08, 0.95], [0.04, 0.56], [0, 0.56]]), strings: { angle: Math.PI / 2, a: [1, 1], b: [3, 4] } }],
-    center: () => [...ALIEN_ARMS.map((cmds) => ({ cmds, fill: W })), ...ALIEN_EYES.map((cmds) => ({ cmds, fill: W })),
-      { cmds: [["M", -0.04, -0.24], ["L", 0.04, -0.24]], fill: "none" }],
-    silhouette: [ALIEN_HEAD, ALIEN_BODY, ...ALIEN_ARMS],
-    cryptid: true, hide: true,
-  },
-  seaserpent: {
-    parts: [{ cmds: SERPENT.body, strings: { angle: Math.PI / 2, a: [1, 1], b: [9, 11] } }],
-    back: SERPENT_FINS.map((cmds) => ({ cmds, tangle: null })),
-    front: [{ cmds: SERPENT_HEAD, tangle: "detail" }],
-    deco: () => [{ cmds: ell(0.36, 0.82, 0.025), fill: W }],
-    silhouette: [SERPENT.body, SERPENT_HEAD, ...SERPENT_FINS],
-    cryptid: true,
-  },
-  wendigo: {
-    parts: [{ cmds: WENDI, strings: { angle: Math.PI / 2, a: [2, 3], b: [3, 4] } }],
-    back: [...WENDI_ARMS.map((cmds) => ({ cmds, tangle: null })), ...WENDI_ANTLERS.map((cmds) => ({ cmds, tangle: null }))],
-    front: [{ cmds: smoothPoly([[0, -0.62], [0.09, -0.6], [0.11, -0.5], [0.05, -0.38], [-0.05, -0.38], [-0.11, -0.5], [-0.09, -0.6]]), tangle: null }],
-    deco: () => [{ cmds: ell(-0.045, -0.52, 0.022), fill: W }, { cmds: ell(0.045, -0.52, 0.022), fill: W }],
-    silhouette: [WENDI, ...WENDI_ARMS, ...WENDI_ANTLERS], branch: 0.96,
-    cryptid: true,
-  },
+  greyalien: REDRAWN.greyalien,
+  seaserpent: THEMED.seaserpent,
+  wendigo: REDRAWN.wendigo,
   flatwoods: {
     parts: [{ cmds: FLATWOODS_HOOD, strings: { angle: Math.PI / 2, a: [2, 2], b: [3, 4], bShape: "chevron" } }, { cmds: FLATWOODS_SKIRT, strings: { angle: Math.PI / 2, a: [1, 1], b: [5, 6] } }],
     front: [{ cmds: FLATWOODS_FACE, tangle: null }],
@@ -2111,23 +991,8 @@ export const FIGURES = {
     silhouette: [FLATWOODS_HOOD, FLATWOODS_SKIRT],
     cryptid: true,
   },
-  nessie: {
-    parts: [{ cmds: NESSIE_NECK, strings: { angle: 0.4, a: [1, 1], b: [5, 6], bShape: "chevron" } }, ...NESSIE_HUMPS.map((cmds) => ({ cmds, strings: { angle: 0, a: [1, 1], b: [2, 3] } }))],
-    front: NESSIE_WAVES.map((cmds) => ({ cmds, tangle: null })),
-    deco: () => [{ cmds: ell(-0.04, -0.76, 0.02), fill: W }],
-    silhouette: [NESSIE_NECK, ...NESSIE_HUMPS, ...NESSIE_WAVES],
-    cryptid: true, hide: true,
-  },
-  mothman: {
-    mirror: true,
-    parts: [{ cmds: MOTH2_UP, strings: { angle: -0.5, a: [2, 3], b: [2, 3] } }, { cmds: MOTH2_LOW, strings: { angle: 0.9, a: [1, 2], b: [2, 3] } },
-      { cmds: MOTH2_BODY, strings: { angle: Math.PI / 2, a: [1, 1], b: [5, 6] } }],
-    back: [{ cmds: MOTH2_ANT, tangle: null }, ...MOTH2_FEATHERS.map((cmds) => ({ cmds, tangle: null }))],
-    front: [{ cmds: ell(0.62, -0.5, 0.13), tangle: "round" }, { cmds: ell(0.42, 0.28, 0.09), tangle: null }],
-    center: () => [...[1, -1].map((m) => ({ cmds: ell(0.055 * m, -0.5, 0.045, 0.035), fill: W }))],
-    silhouette: [MOTH2_UP, MOTH2_LOW, MOTH2_BODY, MOTH2_ANT, xform(MOTH2_UP, 0, 0, 0, -1, 1), xform(MOTH2_LOW, 0, 0, 0, -1, 1), xform(MOTH2_BODY, 0, 0, 0, -1, 1), xform(MOTH2_ANT, 0, 0, 0, -1, 1)],
-    cryptid: true,
-  },
+  nessie: REDRAWN.nessie,
+  mothman: REDRAWN.mothman,
   chupacabra: {
     parts: [{ cmds: CHUPA, strings: { angle: 0.3, a: [2, 3], b: [3, 4] } }],
     back: CHUPA_SPIKES.map((cmds) => ({ cmds, tangle: null })),
@@ -2165,15 +1030,7 @@ export const FIGURES = {
     silhouette: [JDEVIL, JDEVIL_WING, JDEVIL_TAIL], branch: 0.62,
     cryptid: true,
   },
-  thunderbird: {
-    mirror: true,
-    // El cuerpo va en dos mitades con tangle (antes quedaba un hueco liso).
-    parts: [{ cmds: TBIRD_WING, strings: { angle: Math.PI / 2, a: [1, 2], b: [4, 5], bShape: "chevron" } },
-      { cmds: polyCmds([[0, -0.75], [0.14, -0.6], [0.18, -0.25], [0.14, 0.35], [0.32, 0.7], [0, 0.58]]), strings: { angle: 0, a: [1, 1], b: [4, 5], bShape: "chevron" } }],
-    center: () => [{ cmds: TBIRD_BEAK, fill: W }, ...[1, -1].map((m) => ({ cmds: ell(0.06 * m, -0.58, 0.025), fill: W }))],
-    silhouette: [TBIRD_WING, xform(TBIRD_WING, 0, 0, 0, -1, 1), TBIRD_BODY, TBIRD_BEAK],
-    cryptid: true, hide: true,
-  },
+  thunderbird: THEMED.thunderbird,
   jackalope: {
     parts: [{ cmds: JACK2, strings: { angle: 0.6, a: [2, 3], b: [2, 3] } }],
     back: [{ cmds: JACK2_EAR, tangle: "detail" }, ...JACK2_ANTLERS.map((cmds) => ({ cmds, tangle: null }))],
@@ -2182,15 +1039,7 @@ export const FIGURES = {
     silhouette: [JACK2, JACK2_EAR, ...JACK2_ANTLERS], branch: 0.96,
     cryptid: true, hide: true,
   },
-  beetle: {
-    mirror: true,
-    parts: [{ cmds: BEETLE_ELYTRON, strings: { angle: 1.2, a: [2, 3], b: [2, 3] } }, { cmds: BEETLE_PRONOTUM, strings: { angle: 0.3, a: [1, 1], b: [1, 2] } }],
-    back: [...BEETLE_LEGS.map((cmds) => ({ cmds, tangle: null })), { cmds: BEETLE_ANT, tangle: null }],
-    center: () => [{ cmds: BEETLE_HEAD, fill: W }, { cmds: [["M", 0, -0.3], ["L", 0, 0.9]], fill: "none" },
-      ...[1, -1].map((m) => ({ cmds: [["M", 0.06 * m, -0.83], ["Q", 0.1 * m, -0.92, 0.02 * m, -0.96]], fill: "none" }))],
-    silhouette: [BEETLE_ELYTRON, BEETLE_PRONOTUM, BEETLE_HEAD, ...BEETLE_LEGS, BEETLE_ANT, ...[BEETLE_ELYTRON, BEETLE_PRONOTUM, ...BEETLE_LEGS, BEETLE_ANT].map((c) => xform(c, 0, 0, 0, -1, 1))],
-    science: "bio", hide: true,
-  },
+  beetle: SCIENCE.beetle,
   flask: {
     parts: [{ cmds: FLASK, strings: { angle: 0.1, a: [3, 4], b: [1, 2] } }],
     front: [{ cmds: FLASK_RIM, tangle: null }, ...FLASK_BUBBLES.map((cmds, k) => ({ cmds, tangle: k % 2 ? null : "round" }))],
@@ -2212,14 +1061,7 @@ export const FIGURES = {
     silhouette: [AMOEBA],
     science: "bio", hide: true,
   },
-  tardigrade: {
-    parts: [{ cmds: TARDI, strings: { angle: Math.PI / 2, a: [1, 1], b: [4, 5] } }],
-    back: [...TARDI_LEGS.map((cmds) => ({ cmds, tangle: "round" })), ...TARDI_CLAWS.map((cmds) => ({ cmds, tangle: null }))],
-    front: [{ cmds: TARDI_HEAD, tangle: "detail" }, { cmds: ell(-0.94, -0.04, 0.06), tangle: null }],
-    deco: () => [{ cmds: ell(-0.74, -0.16, 0.035), fill: W }],
-    silhouette: [TARDI, TARDI_HEAD, ...TARDI_LEGS],
-    science: "bio",
-  },
+  tardigrade: REDRAWN.tardigrade,
   deathworm: {
     parts: [{ cmds: DWORM, strings: { angle: 0.2, a: [1, 1], b: [7, 9], bShape: "chevron" } }, { cmds: DWORM_DUNE, strings: { angle: 0.15, a: [2, 3], b: [2, 2] } }],
     front: [{ cmds: DWORM_MOUTH, tangle: null }],
@@ -2236,47 +1078,9 @@ export const FIGURES = {
     silhouette: [FROGMAN], branch: 0.98,
     cryptid: true, hide: true,
   },
-  goblin: {
-    parts: [{ cmds: GOBLIN, strings: { angle: 0.9, a: [3, 4], b: [2, 3] } }],
-    front: GOBLIN_EYES.map((cmds) => ({ cmds, tangle: null })),
-    deco: () => [...[1, -1].map((m) => ({ cmds: ell(0.13 * m, -0.46, 0.03), fill: W })), { cmds: [["M", -0.1, -0.3], ["Q", 0, -0.25, 0.1, -0.3]], fill: "none" }],
-    silhouette: [GOBLIN], branch: 0.98,
-    cryptid: true, hide: true,
-  },
-  owlman: {
-    mirror: true,
-    parts: [{ cmds: OWLMAN_WING, strings: { angle: -0.4, a: [2, 3], b: [2, 3] } }, { cmds: OWLMAN_BODY, strings: { angle: Math.PI / 2, a: [1, 1], b: [5, 6], bShape: "chevron" } }],
-    deco: () => eyeDeco(0.13, -0.66, 0.1, 8),
-    center: () => [{ cmds: [["M", -0.045, -0.56], ["L", 0.045, -0.56], ["L", 0, -0.44], ["Z"]], fill: W }],
-    silhouette: [OWLMAN_WING, OWLMAN_BODY, xform(OWLMAN_WING, 0, 0, 0, -1, 1), xform(OWLMAN_BODY, 0, 0, 0, -1, 1)], branch: 0.98,
-    cryptid: true, hide: true,
-  },
-  snowflake: {
-    parts: [{
-      cmds: (() => {
-        const pts = [];
-        for (let i = 0; i < 6; i++) {
-          const a = (i * Math.PI) / 3;
-          pts.push([Math.cos(a) * 0.85, Math.sin(a) * 0.85]);
-          pts.push([Math.cos(a + Math.PI / 12) * 0.45, Math.sin(a + Math.PI / 12) * 0.45]);
-          pts.push([Math.cos(a + Math.PI / 6) * 0.35, Math.sin(a + Math.PI / 6) * 0.35]);
-        }
-        return pts.map(([x, y], k) => [k === 0 ? "M" : "L", Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]).concat([["Z"]]);
-      })(),
-      strings: { angle: 0.5, a: [3, 4], b: [2, 3] }
-    }],
-    silhouette: [(() => {
-      const pts = [];
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI) / 3;
-        pts.push([Math.cos(a) * 0.85, Math.sin(a) * 0.85]);
-        pts.push([Math.cos(a + Math.PI / 12) * 0.45, Math.sin(a + Math.PI / 12) * 0.45]);
-        pts.push([Math.cos(a + Math.PI / 6) * 0.35, Math.sin(a + Math.PI / 6) * 0.35]);
-      }
-      return pts.map(([x, y], k) => [k === 0 ? "M" : "L", Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]).concat([["Z"]]);
-    })()],
-    adult: true,
-  },
+  goblin: REDRAWN.goblin,
+  owlman: REDRAWN.owlman,
+  snowflake: REDRAWN.snowflake,
   bell: {
     parts: [{
       cmds: [[-0.05, -0.75], [0.05, -0.75], [0.15, -0.65], [0.18, -0.3], [0.32, 0.25], [0.45, 0.4], [0.35, 0.55], [-0.35, 0.55], [-0.45, 0.4], [-0.32, 0.25], [-0.18, -0.3], [-0.15, -0.65]].map(([x, y], k) => [k === 0 ? "M" : "L", x, y]).concat([["Z"]]),
@@ -2285,15 +1089,8 @@ export const FIGURES = {
     silhouette: [[[-0.05, -0.75], [0.05, -0.75], [0.15, -0.65], [0.18, -0.3], [0.32, 0.25], [0.45, 0.4], [0.35, 0.55], [-0.35, 0.55], [-0.45, 0.4], [-0.32, 0.25], [-0.18, -0.3], [-0.15, -0.65]].map(([x, y], k) => [k === 0 ? "M" : "L", x, y]).concat([["Z"]])],
     adult: true,
   },
-  candle: {
-    parts: [{
-      cmds: [[-0.22, -0.2], [0.22, -0.2], [0.25, 0.75], [-0.25, 0.75]].map(([x, y], k) => [k === 0 ? "M" : "L", x, y]).concat([["Z"]]),
-      strings: { angle: Math.PI / 2, a: [1, 1], b: [3, 4] }
-    }],
-    front: [{ cmds: [["M", 0, -0.72], ["Q", 0.18, -0.45, 0, -0.25], ["Q", -0.18, -0.45, 0, -0.72], ["Z"]], tangle: null }],
-    silhouette: [[[-0.22, -0.2], [0.22, -0.2], [0.25, 0.75], [-0.25, 0.75]].map(([x, y], k) => [k === 0 ? "M" : "L", x, y]).concat([["Z"]]), [["M", 0, -0.72], ["Q", 0.18, -0.45, 0, -0.25], ["Q", -0.18, -0.45, 0, -0.72], ["Z"]]],
-    adult: true,
-  },
+  candle: REDRAWN.candle,
+  pine: REDRAWN.pine,
   reindeer: {
     parts: [{
       cmds: [[0, -0.15], [0.14, -0.35], [0.22, -0.18], [0.18, 0.15], [0.08, 0.45], [-0.08, 0.45], [-0.18, 0.15], [-0.22, -0.18], [-0.14, -0.35]].map(([x, y], k) => [k === 0 ? "M" : "L", x, y]).concat([["Z"]]),
@@ -2319,51 +1116,45 @@ export const FIGURES = {
     adult: true,
   },
 };
+Object.assign(FIGURES, THEMED, TAROT);
 export const FIGURE_IDS = Object.keys(FIGURES);
+// Con texto (carta) no hay versión en espejo.
+export const isMirrorSafe = (id) => !FIGURES[id]?.card;
 // Grupos: figuras para adultos (elegantes, sin caritas), composiciones
 // abstractas y animales tiernos (libro infantil).
-// Figuras retiradas de los libros porque no se reconocen (revisión de las 101 figuras,
-// 17 nov 2026): caballo, lobo, pulpo, Pie Grande, yeti, jackalope, gusano de la muerte,
-// campana, reno, gato dormido y gato juguetón. Siguen definidas (recetas antiguas) y
-// esperan silueta ilustrada (R8). Ver REVISION_MOTORES.md, «Figuras retiradas».
-export const RETIRED_FIGURES = ["horse", "wolf", "octopus", "bigfoot", "yeti", "jackalope", "deathworm", "bell", "reindeer", "sleepycat", "playfulcat"];
+// Figuras fuera de los libros (siguen definidas para que las recetas antiguas abran).
+// Las 11 retiradas en noviembre de 2026 volvieron redibujadas en el motor 3.1.
+export const RETIRED_FIGURES = [];
 export const FIGURE_SETS = {
   adult: ["koi", "hummingbird", "feather", "nautilus", "lunamoth", "hamsa", "vase", "lotus", "butterfly", "dragonfly", "leaf", "flower", "moon", "heart",
-    "rose", "succulent", "seahorse", "peacock", "sittingcat", "teapot", "sun"],
+    "rose", "succulent", "seahorse", "peacock", "sittingcat", "teapot", "sun", "wolf", "horse"],
   abstract: ["ribbons", "drops", "orbs", "crystals"],
   kids: ["owl", "cat", "fish", "turtle", "elephant", "snail", "bird", "whale", "mushroom", "tree", "bear", "rabbit", "penguin", "fox"],
 };
 // Temas de ciencia: se leen de la etiqueta `science` de cada figura.
 // Bípedos por esqueleto: en origami no se leen (5–6 vértices). En contorno suave sí,
-// pero los siete tienen casi la misma silueta: solo el T. rex va al libro.
+// y desde el motor 3.1 cada uno tiene su cabeza y su rasgo propio: van todos al libro.
 const BIPEDS = ["trex", "allosaurus", "velociraptor", "spinosaurus", "parasaurolophus", "pachycephalosaurus", "iguanodon"];
-// Estilo normal: solo los que se ven bien con contorno suave (estegosaurio y
-// triceratops tienen patas en bloque: van en origami).
-FIGURE_SETS.dino = ["trex", "brachiosaurus", "diplodocus", "ankylosaurus", "dimetrodon", "pterosaur", "plesiosaur", "mosasaurus", "ammonite"];
-FIGURE_SETS.ocean = ["whale", "turtle", "seahorse", "jellyfish", "koi", "fish", "nautilus", "ammonite", "plesiosaur"];
-FIGURE_SETS.birds = ["hummingbird", "owl", "peacock", "bird", "penguin", "feather"];
-FIGURE_SETS.cats = ["sittingcat", "cat"];
-FIGURE_SETS.christmas = ["tree", "snowflake", "candle"];
-// Mitad origami del libro de dinosaurios. R5 (REVISION_MOTORES.md): sin bípedos
-// (T. rex, alosaurio, velocirráptor, espinosaurio, parasaurolofo), que quedaban
-// ilegibles con 5–6 vértices. Vuelven con silueta ilustrada (R8).
-// Solo los que no están ya en el repertorio normal: así ninguna figura sale en los dos estilos.
-FIGURE_SETS.dinoOrigamiMix = ["stegosaurus", "triceratops"];
+// Libro de dinosaurios: todos ilustrados. El estegosaurio y el triceratops, ya
+// redibujados, dejan el origami (cabeza sin ojo y patas en bloque).
+FIGURE_SETS.dino = ["trex", "stegosaurus", "triceratops", "brachiosaurus", "diplodocus", "ankylosaurus", "dimetrodon", "pterosaur", "plesiosaur", "mosasaurus", "ammonite",
+  "spinosaurus", "parasaurolophus", "allosaurus", "velociraptor", "pachycephalosaurus", "iguanodon"];
+FIGURE_SETS.ocean = ["whale", "turtle", "seahorse", "jellyfish", "koi", "fish", "nautilus", "ammonite", "octopus", "crab"];
+FIGURE_SETS.birds = ["hummingbird", "owl", "peacock", "bird", "penguin", "feather", "swan", "toucan", "flamingo", "parrot"];
+FIGURE_SETS.cats = ["sittingcat", "cat", "sleepycat", "playfulcat", "loafcat", "boxcat", "cupcat", "mooncat", "catface"];
+FIGURE_SETS.christmas = ["pine", "snowflake", "candle", "bell", "reindeer", "bauble", "snowman", "gingerbread", "gift", "stocking", "wreath"];
+FIGURE_SETS.tarot = Object.keys(TAROT); // arcanos 0–XXI, en orden
+// Sin páginas origami en el libro de dinosaurios desde el motor 3.1.
+FIGURE_SETS.dinoOrigamiMix = [];
 // Origami: todos los que se leen bien simplificados (paquicefalosaurio e
 // iguanodonte quedaban idénticos al T. rex).
-FIGURE_SETS.dinoOrigami = [...FIGURE_SETS.dino.filter((f) => !BIPEDS.includes(f)), ...FIGURE_SETS.dinoOrigamiMix]; // sin bípedos
+FIGURE_SETS.dinoOrigami = [...FIGURE_SETS.dino.filter((f) => !BIPEDS.includes(f))]; // sin bípedos
 FIGURE_SETS.bio = FIGURE_IDS.filter((f) => FIGURES[f].science === "bio");
-// Críptidos: los que se ven bien con contorno suave y, en origami (1 de cada
-// 3 páginas), los que solo funcionan simplificados. Fuera: serpiente marina y
-// monstruo de Flatwoods (no se leen en ningún estilo).
-FIGURE_SETS.cryptids = ["mothman", "nessie", "kraken", "wendigo", "greyalien", "ufo", "frogman", "goblin", "owlman"];
-// R5: sin origami en críptidos. Chupacabras y diablo de Jersey son bípedos con
-// cobertura de 11–13 % en origami; el pájaro del trueno repetiría ~6 veces por libro.
-FIGURE_SETS.cryptidsOrigami = [];
+// Críptidos kawaii (motor 3.1): cada uno con una silueta y un rasgo propios.
+FIGURE_SETS.cryptids = ["bigfoot", "nessie", "seaserpent", "thunderbird", "mothman", "yeti", "chupacabra", "kraken", "greyalien", "ufo", "wendigo", "frogman", "goblin", "owlman", "jackalope", "jerseydevil",
+  "deathworm", "flatwoods", "nightcrawler", "ningen", "kappa", "troll"];
+FIGURE_SETS.cryptidsOrigami = []; // sin origami en críptidos (R5): no se reconocen doblados
 export const ADULT_FIGURES = [...FIGURE_SETS.adult, ...FIGURE_SETS.abstract];
-// Figuras que se reconocen como silueta pequeña (las figuritas escondidas).
-// En los estilos para adultos, las figuritas escondidas también son adultas.
-const HIDEABLE_ADULT = ["koi", "hummingbird", "feather", "vase", "drops", "crystals", "leaf", "moon", "heart", "succulent", "seahorse", "sittingcat", "teapot"];
 // Figuritas con sentido (R9): cada figura adulta esconde siluetas de su mismo
 // ambiente, no magdalenas junto a un lobo. Los símbolos (luna, corazón, gota,
 // hoja) valen para cualquiera y completan los ambientes cortos.
@@ -2422,6 +1213,7 @@ function figureCycleOrder(bookSeed, ids, cycle) {
 }
 export function figureForPage(bookSeed, n, ids = FIGURE_IDS) {
   const len = ids.length;
+  if (ids === FIGURE_SETS.tarot) return ids[n % len]; // los arcanos van en su orden
   return figureCycleOrder(bookSeed, ids, Math.floor(n / len))[n % len];
 }
 
@@ -2683,11 +1475,24 @@ function angularize(cmds, eps = 0.035) {
 
 /* ============================ Página ============================ */
 
+// Cartelas de una carta: marco, filete interior, rombos y texto centrado.
+function cardPlates({ roman, name, full, h }, sw, thin) {
+  const cx = full.x + full.w / 2;
+  const plate = (y, text) => {
+    const size = Math.min(h * 0.46, (full.w * 0.62) / Math.max(1, textWidthMm(text, 1) * 1.12)), my = y + h / 2, half = (textWidthMm(text, size) * 1.12) / 2 + h * 0.5, k = h * 0.13;
+    const gem = (x) => `<path d="M ${fmt(x - k * 1.6)} ${fmt(my)} L ${fmt(x)} ${fmt(my - k)} L ${fmt(x + k * 1.6)} ${fmt(my)} L ${fmt(x)} ${fmt(my + k)} Z" fill="#fff" stroke="#000" stroke-width="${thin}"/>`;
+    return `<rect x="${fmt(full.x)}" y="${fmt(y)}" width="${fmt(full.w)}" height="${fmt(h)}" fill="#fff" stroke="#000" stroke-width="${fmt(sw)}"/>` +
+      `<rect x="${fmt(full.x + 2.2)}" y="${fmt(y + 2.2)}" width="${fmt(full.w - 4.4)}" height="${fmt(h - 4.4)}" fill="none" stroke="#000" stroke-width="${thin}"/>${gem(cx - half)}${gem(cx + half)}` +
+      `<text x="${fmt(cx)}" y="${fmt(my + size * 0.36)}" font-family="Helvetica, Arial, sans-serif" font-size="${fmt(size)}" font-weight="bold" text-anchor="middle">${text}</text>`;
+  };
+  return `<g data-card="${roman}">${plate(full.y, roman)}${plate(full.y + full.h - h, name)}</g>`;
+}
+
 export async function generateZenFigure(doc, opts) {
   const seed = opts.seed >>> 0;
   const rng = createRNG(hash(seed, 0xf16e));
   for (let w = 0; w < 10; w++) rng();
-  const a = opts.areaMm;
+  let a = opts.areaMm;
   // Dificultad (0 fácil … 1 difícil): huecos más amplios y menos secciones al
   // principio del libro; más finos y numerosos al final.
   const level = Number.isFinite(opts.difficulty) ? Math.min(1, Math.max(0, opts.difficulty)) : null;
@@ -2718,10 +1523,13 @@ export async function generateZenFigure(doc, opts) {
   const ids = Array.isArray(opts.figures) && opts.figures.length ? opts.figures.filter((f) => FIGURES[f]) : FIGURE_IDS;
   const figName = FIGURES[opts.figureName] ? opts.figureName : ids[Math.floor(rng() * ids.length)];
   const def0 = { ...FIGURES[figName], ...(FIGURES[figName].build ? FIGURES[figName].build(rng) : {}) };
+  // Carta (tarot): dos cartelas fuera de la escena, número arriba y nombre abajo.
+  const card = def0.card && !opts.noCard ? { ...def0.card, full: a, h: Math.min(18, a.h * 0.075) } : null;
+  if (card) a = { x: a.x, y: a.y + card.h, w: a.w, h: a.h - 2 * card.h };
   // Origami: todos los contornos pasan a polígonos de pocos vértices.
-  const ang = opts.figureAngular ? (list) => (list || []).map((q) => ({ ...q, cmds: angularize(q.cmds, 0.04) })) : (l) => l;
+  const ang = opts.figureAngular ? (list) => (list || []).map((q) => ({ ...q, cmds: angularize(q.cmds, 0.026) })) : (l) => l;
   const def = opts.figureAngular ? { ...def0, parts: ang(def0.parts), back: ang(def0.back), front: ang(def0.front),
-    silhouette: def0.silhouette && def0.silhouette.map((c) => angularize(c, 0.04)), deco: undefined } : def0;
+    silhouette: def0.silhouette && def0.silhouette.map((c) => angularize(c, 0.026)) } : def0;
   const parts = def.parts, back = def.back || [], front = def.front || [];
 
   // Encaje: escala y centro a partir de la silueta girada.
@@ -2766,6 +1574,7 @@ export async function generateZenFigure(doc, opts) {
     const k = variant.cycle, len = order.length;
     layout = order[(len % 2 === 0 ? k + Math.floor(k / len) : k) % len];
   }
+  if (card) layout = "center";
   if (!layout) layout = empty ? "center" : lr < 0.4 ? "center" : lr < 0.75 ? "offset" : "zoom";
   // Origami recortado por el marco deja de leerse: se queda entero.
   if (opts.figureAngular && layout === "zoom") layout = "center";
@@ -2784,7 +1593,7 @@ export async function generateZenFigure(doc, opts) {
   const FIT_COVER = 0.18;
   const cov0 = (silArea * s0 * s0) / (a.w * a.h);
   let headU = null, headV = null;
-  const headDeco = opts.figureAngular ? def0.deco : def.deco; // origami no dibuja deco, pero sirve para saber dónde está la cabeza
+  const headDeco = def.deco; // sirve para saber dónde está la cabeza
   if (typeof headDeco === "function" && !empty) {
     const dp = (headDeco() || []).filter((q) => q && q.cmds).flatMap((q) => flatten(q.cmds, (u, v) => [u * Math.cos(rot) - v * Math.sin(rot), u * Math.sin(rot) + v * Math.cos(rot)])).flat();
     if (dp.length) { const db = bboxOf([dp]); headU = (db.x0 + db.x1) / 2; headV = (db.y0 + db.y1) / 2; }
@@ -2825,7 +1634,7 @@ export async function generateZenFigure(doc, opts) {
   // dejaban astillas). El tangle va después, recortado a la unión.
   // Antes, un halo blanco sin línea: los cortes del tangle de debajo se unen
   // al halo en vez de quedar como astillas pegadas al contorno.
-  const unionShape = (ds, w, inner) => `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.4)}" stroke-linejoin="round"/>`).join("")}` +
+  const unionShape = (ds, w, inner, halo = gap * 2.4) => `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${fmt(halo)}" stroke-linejoin="round"/>`).join("")}` +
     `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#000" stroke-width="${fmt(w * 2)}" stroke-linejoin="round"/>`).join("")}` +
     `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="none"/>`).join("")}${inner}`;
   const el = (d, fill = "none", w = stroke) => `<path d="${d}" fill="${fill}" stroke="#000" stroke-width="${fmt(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -2906,7 +1715,7 @@ export async function generateZenFigure(doc, opts) {
   const kidsBg = bgKind === "themed" && opts.themedBackground === "kids" && !empty;
   const frameRings = [[{ x: frame.x0, y: frame.y0 }, { x: frame.x1, y: frame.y0 }, { x: frame.x1, y: frame.y1 }, { x: frame.x0, y: frame.y1 }]];
   const frameClip = clipOf(frameD);
-  const bg = [], bgLines = [];
+  const bg = [], bgLines = [], landscape = []; // paisaje infantil (colinas o dunas)
   if (opts.figureBackground === "none") {
     // Escena: el fondo lo pone la página una sola vez (generateZenScene).
   } else if (bgKind === "themed") {
@@ -2914,8 +1723,21 @@ export async function generateZenFigure(doc, opts) {
     // que se recortan al marco. No usa tangles del BG_POOL, sino geometría
     // propia del tema (helechos, burbujas, estrellas, moléculas, nubes…).
     // Infantil: el fondo se coloca después, cuando ya se sabe dónde
-    // están la figura y las siluetas escondidas (kidsBackdrop).
+    // están la figura y las siluetas escondidas (themeMotifs).
     const themedSvg = kidsBg ? "" : themedBgFn(rng, frame, { _stroke: stroke });
+    if (kidsBg) {
+      // Paisaje: dos colinas detrás del suelo, o dos dunas si la figura nada.
+      const lrng = createRNG(hash(seed, 0x1a4d)), W0 = frame.x1 - frame.x0, H0 = frame.y1 - frame.y0;
+      const base = def.branch && opts.groundBand !== false ? Math.min(tf(0, def.branch + 0.06)[1], frame.y1) : null;
+      const rows = base === null ? [[frame.y1 - H0 * 0.2, H0 * 0.022, 2.2], [frame.y1 - H0 * 0.1, H0 * 0.018, 2.8]] : [[base - H0 * 0.3, H0 * 0.05, 1.3], [base - H0 * 0.16, H0 * 0.04, 1.7]];
+      for (const [y0, amp, waves] of rows) {
+        const ph = rFloat(lrng, 0, TAU), pts = [];
+        for (let k = 0; k <= 60; k++) pts.push({ x: frame.x0 + (W0 * k) / 60, y: y0 + amp * Math.sin((k / 60) * waves * TAU + ph) });
+        landscape.push(pts);
+        const b = pb(); smoothPath(b, pts);
+        bg.push(`<g clip-path="url(#${frameClip})">${el(b.d, "none", stroke * 1.1)}</g>`);
+      }
+    }
     if (themedSvg) bg.push(`<g clip-path="url(#${frameClip})">${themedSvg}</g>`);
   } else if (bgKind === "rays" && opts.flowPage) {
     // Estallido radial de página completa: disco central y tres anillos, cada uno
@@ -3050,10 +1872,10 @@ export async function generateZenFigure(doc, opts) {
   // recortada al marco (resvg pierde contenido con recortes anidados grandes).
   body.push(bg.join(""));
   if (bgLines.length) body.push(`<g clip-path="url(#${frameClip})">${bgLines.join("")}</g>`);
-  if (themedOverlay) {
+  if (themedOverlay && (opts.backgroundOnly || opts.flowPage)) { // con figura, los motivos van después, en sitios libres
     // Semilla propia: la capa temática no mueve el sorteo de la figura.
     const trng = createRNG(hash(seed, 0x7e3d));
-    const motifs = themedBgFn(trng, frame, { _stroke: strStroke, sizeMul: 1.9, countMul: 0.45 });
+    const motifs = themedBgFn(trng, frame, { _stroke: strStroke });
     if (motifs) body.push(`<g clip-path="url(#${frameClip})" data-themed="${opts.themedBackground}">${knockoutThemed(motifs, gap * 2.2)}</g>`);
   }
   let miniBoxes = [];
@@ -3068,6 +1890,39 @@ export async function generateZenFigure(doc, opts) {
     return { figure: null, background: bgKind };
   }
 
+  // Un tangle infantil para la caja `box`; ok(x, y, r) dice si un detalle cabe entero ahí.
+  let kidLast = [];
+  const kidTangle = (box, ok, ids = Object.keys(KID_TANGLES), mul = 1, tilt = 0.9) => {
+    const free = ids.filter((k) => !kidLast.includes(k)), id = free[Math.floor(rng() * free.length)];
+    kidLast = [...kidLast.slice(-4), id];
+    const w = box.x1 - box.x0, h = box.y1 - box.y0, an = rFloat(rng, -tilt, tilt), ca = Math.cos(an), sa = Math.sin(an);
+    // Celda grande al empezar el libro y menor al final; en zonas estrechas baja para que se lea el patrón.
+    const c = Math.max(7.5, Math.min(13 - 3.5 * (level ?? 0.5), Math.min(w, h) * 0.55)) * mul;
+    const cx = (box.x0 + box.x1) / 2 + rFloat(rng, -0.5, 0.5) * c, cy = (box.y0 + box.y1) / 2 + rFloat(rng, -0.5, 0.5) * c;
+    const at = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca], T = (u, v) => at(u, v).map(fmt).join(" ");
+    // Solo se emite lo que cae en la zona visible (con 2 mm de sobra): SVG ligero y sin coordenadas lejanas.
+    const X0 = Math.max(box.x0, frame.x0) - 2, X1 = Math.min(box.x1, frame.x1) + 2, Y0 = Math.max(box.y0, frame.y0) - 2, Y1 = Math.min(box.y1, frame.y1) + 2;
+    T.near = (u, v) => { const [x, y] = at(u, v); return x > X0 - c && x < X1 + c && y > Y0 - c && y < Y1 + c; };
+    T.line = (...uv) => {
+      let d = "", end = "";
+      for (let k = 1; k < uv.length; k++) {
+        const [x, y] = at(...uv[k - 1]), [x2, y2] = at(...uv[k]), dx = x2 - x, dy = y2 - y;
+        let t0 = 0, t1 = 1;
+        for (const [p, q] of [[-dx, x - X0], [dx, X1 - x], [-dy, y - Y0], [dy, Y1 - y]]) { if (Math.abs(p) < 1e-9) { if (q < 0) t0 = 2; } else if (p < 0) t0 = Math.max(t0, q / p); else t1 = Math.min(t1, q / p); }
+        if (t0 >= t1) continue;
+        const from = `${fmt(x + dx * t0)} ${fmt(y + dy * t0)}`, to = `${fmt(x + dx * t1)} ${fmt(y + dy * t1)}`;
+        d += `${from === end ? "" : `M${from}`}L${to}`; end = to;
+      }
+      return d;
+    };
+    const { net, bits } = KID_TANGLES[id](T, Math.hypot(w, h) / 2 + c, c);
+    const whole = bits.map(([u, v, q, kind]) => [...at(u, v), q, kind]).filter(([x, y, q]) => ok(x, y, q));
+    if (!net) return "";
+    return `<g data-tangle="${id}">${el(net, "none", stroke)}${whole.map(([x, y, q, kind]) => el(MOTIF_SHAPES[kind][2](x, y, kind === "pearl" ? q / 0.75 : q, an), "none", stroke)).join("")}</g>`;
+  };
+
+  const hillsAt = body.length; // los tangles de colinas y dunas van aquí, detrás del aura
+
   /* ---- 2) Auras (eco del contorno) mediante trazos anchos negro/blanco ---- */
   const silD = silCmds.map((cm) => shapeD(cm, 0)).join(" ");
   const ringGap = gap * rFloat(rng, 1.5, 2.0);
@@ -3075,8 +1930,8 @@ export async function generateZenFigure(doc, opts) {
   // Halo blanco por fuera del aura exterior y margen junto al marco: los
   // tangles del fondo que cortan quedan unidos a ellos, no como astillas.
   // (Solo con strings: en facetado y vitral las líneas deben llegar al marco.)
-  if (rich && fStyle === "strings") auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(2 * aura * ringGap + stroke + gap * 3)}" stroke-linejoin="round"/>`,
-    ...(opts.figureBackground === "none" ? [] : [`<path d="${frameD}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 3)}"/>`]));
+  if (rich && fStyle === "strings") auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(2 * aura * ringGap + stroke + gap * (kidsBg ? 0 : 3))}" stroke-linejoin="round"/>`,
+    ...(opts.figureBackground === "none" || kidsBg ? [] : [`<path d="${frameD}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 3)}"/>`]));
   for (let k = aura; k >= 1; k--) {
     const wOut = 2 * k * ringGap;
     // Origami: esquinas rectas también en las auras.
@@ -3084,17 +1939,26 @@ export async function generateZenFigure(doc, opts) {
     auraEls.push(`<path d="${silD}" fill="none" stroke="#000" stroke-width="${fmt(wOut + stroke)}" ${lj}/>`);
     auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(wOut - stroke)}" ${lj}/>`);
   }
-  body.push(`<g clip-path="url(#${frameClip})">${auraEls.join("")}</g>`);
+  // Infantil: el aura no asoma por debajo del suelo.
+  const auraEnd = kidsBg && def.branch && opts.groundBand !== false ? Math.min(frame.y1, tf(0, def.branch + 0.06)[1]) : frame.y1;
+  const auraClip = auraEnd < frame.y1 ? clipOf(polyD([{ x: frame.x0, y: frame.y0 }, { x: frame.x1, y: frame.y0 }, { x: frame.x1, y: auraEnd }, { x: frame.x0, y: auraEnd }])) : frameClip;
+  body.push(`<g clip-path="url(#${auraClip})">${auraEls.join("")}</g>`);
+
+  // Todas las piezas, no solo la silueta: varita, hoja, agua o «zzz» quedan fuera de ella.
+  const allRings = () => {
+    const loose = [...(def.back || []), ...(def.front || [])].flatMap((q) => (q.mirror ? [q.cmds, xform(q.cmds, 0, 0, 0, -1, 1)] : [q.cmds]));
+    if (def.deco) loose.push(...def.deco().map((q) => q.cmds));
+    return [...silCmds, ...loose].flatMap((cm) => flatten(cm, tf)).filter((r) => r.length);
+  };
 
   /* ---- 2b) Figuritas escondidas en el fondo («busca y encuentra») ---- */
   // 2–3 siluetas pequeñas de otras figuras, camufladas entre los tangles del
   // fondo con un tangle propio. Nunca tocan la figura, sus auras ni el marco.
   const nHidden = rich && fStyle === "strings" && opts.hiddenFigures !== false ? rInt(rng, 2, 3) : 0;
   if (nHidden) {
-    const mainPts = silCmds.flatMap((cm) => flatten(cm, tf)).flat();
-    const keep = aura * 2 * ringGap + gap * 3;
+    const mainSil = allRings(), mainPts = denseRings(mainSil, gap);
+    const keep = aura * ringGap + gap * 3; // aura y su halo blanco, más aire
     const near = (x, y) => mainPts.some((pt) => (pt.x - x) ** 2 + (pt.y - y) ** 2 < keep * keep);
-    const mainSil = silCmds.flatMap((cm) => flatten(cm, tf));
     let band = null;
     if (def.branch) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); band = [by - bh, by + bh]; }
     // Solo siluetas que se reconocen pequeñas y sin detalles interiores.
@@ -3103,14 +1967,16 @@ export async function generateZenFigure(doc, opts) {
     const theme = def.science ? FIGURE_IDS.filter((f) => FIGURES[f].science === def.science && FIGURES[f].hide && !RETIRED_FIGURES.includes(f))
       : def.cryptid ? FIGURE_IDS.filter((f) => FIGURES[f].cryptid && FIGURES[f].hide && !RETIRED_FIGURES.includes(f)) : null;
     const adultMode = !FIGURE_SETS.kids.includes(figName);
-    const pool = (theme && theme.length > 1 ? theme : adultMode ? hiddenPoolFor(figName) : HIDEABLE).filter((f) => f !== figName && FIGURES[f]);
+    // hidePool (preset): repertorio propio del libro (océano, Navidad).
+    const pool = (Array.isArray(opts.hidePool) ? opts.hidePool : theme && theme.length > 1 ? theme : adultMode ? hiddenPoolFor(figName) : kidsBg && !def.branch ? ["fish", "whale", "turtle", "penguin", "snail", "heart"] : HIDEABLE).filter((f) => f !== figName && FIGURES[f]);
     const placed = [], out = [];
     for (let n = 0; n < nHidden; n++) {
       const other = FIGURES[pool[Math.floor(rng() * pool.length)]];
       const unit = other.silhouette.flatMap((cm) => flatten(cm, (u, v) => [u, v]));
       const ubm = bboxOf(unit), size = Math.min(a.w, a.h) * rFloat(rng, 0.14, 0.19);
-      const k = size / Math.max(ubm.x1 - ubm.x0, ubm.y1 - ubm.y0);
-      for (let tries = 0; tries < 60; tries++) {
+      const k0 = size / Math.max(ubm.x1 - ubm.x0, ubm.y1 - ubm.y0);
+      for (let tries = 0; tries < 160; tries++) {
+        const k = k0 * (tries < 80 ? 1 : 0.85); // sin sitio: algo más pequeña
         const px = rFloat(rng, frame.x0, frame.x1), py = rFloat(rng, frame.y0, frame.y1), ang = rFloat(rng, -0.4, 0.4);
         const cs = Math.cos(ang), ss = Math.sin(ang), cx0 = (ubm.x0 + ubm.x1) / 2, cy0 = (ubm.y0 + ubm.y1) / 2;
         const T = (u, v) => [px + ((u - cx0) * cs - (v - cy0) * ss) * k, py + ((u - cx0) * ss + (v - cy0) * cs) * k];
@@ -3133,18 +1999,18 @@ export async function generateZenFigure(doc, opts) {
         const eb = gap * 1.3, all = ds[big];
         const echo = `<g clip-path="url(#${cid})"><path d="${all}" fill="none" stroke="#000" stroke-width="${fmt(2 * eb + stroke)}" stroke-linejoin="round"/>` +
           `<path d="${all}" fill="none" stroke="#fff" stroke-width="${fmt(2 * eb - stroke)}" stroke-linejoin="round"/></g>`;
-        out.push(`<g data-hidden="${FIGURE_IDS.find((f) => FIGURES[f] === other)}">${unionShape(ds, strStroke, echo)}</g>`);
+        out.push(`<g data-hidden="${FIGURE_IDS.find((f) => FIGURES[f] === other)}">${unionShape(ds, strStroke, echo, kidsBg ? 0 : undefined)}</g>`);
         break;
       }
     }
     body.splice(minisAt, 0, ...out);
     miniBoxes = placed;
   }
-  if (kidsBg) {
-    const sil = silCmds.flatMap((cm) => flatten(cm, tf)), pts = sil.flat();
-    const keep = aura * 2 * ringGap + gap * 0.9, m = gap * 0.9;
+  if (kidsBg || themedOverlay) {
+    const sil = allRings(), pts = denseRings(sil, gap);
+    const keep = aura * 2 * ringGap + gap * 2.4, m = gap * 1.8;
     let floor = null;
-    if (def.branch && opts.groundBand !== false) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); floor = [by - bh * 0.7, by + bh * 0.7]; }
+    if (def.branch && opts.groundBand !== false) { const [, by] = tf(0, def.branch + 0.06), bh = Math.max(gap * 5, s * 0.1); floor = [by - bh * 0.7, kidsBg && frame.y1 - (by + bh * 0.6) < 13 ? frame.y1 : by + bh * 0.7]; }
     const taken = [...miniBoxes];
     const free = (q) => {
       const e = gap * 2; // el margen blanco junto al marco taparía el motivo
@@ -3157,17 +2023,66 @@ export async function generateZenFigure(doc, opts) {
       taken.push(q);
       return true;
     };
-    body.splice(minisAt, 0, `<g data-themed="kids">${kidsBackdrop(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free })}</g>`);
+    const mrng = createRNG(hash(seed, 0x7e3d));
+    let motifs;
+    if (kidsBg) {
+      const near2 = [...pts, ...denseRings(miniBoxes.map((b) => [{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }]), gap)];
+      const halo = aura * ringGap + stroke + gap * 0.2;
+      const horizon = (x, l = landscape[0]) => (l ? l[Math.max(0, Math.min(60, Math.round(((x - frame.x0) / (frame.x1 - frame.x0)) * 60)))].y : frame.y1);
+      const dist = (x, y) => {
+        if (inside(sil, x, y) || miniBoxes.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1)) return -1;
+        let d = Math.min(x - frame.x0, frame.x1 - x, y - frame.y0, frame.y1 - y);
+        if (floor) d = Math.min(d, y < (floor[0] + floor[1]) / 2 ? floor[0] - y : y - floor[1]);
+        if (y > horizon(x) && (!floor || y < floor[1])) return -1; // colinas y dunas ya llevan tangle
+        for (const p of landscape[0] || []) d = Math.min(d, Math.hypot(p.x - x, p.y - y));
+        near2.forEach((p, k) => { d = Math.min(d, Math.hypot(p.x - x, p.y - y) - (k < pts.length ? halo : 0)); });
+        return d;
+      };
+      const sea = !floor;
+      const setAt = (x, y, small) => {
+        const up = y < horizon(x);
+        if (small) return sea ? ["pearl", "drop", "pearl", "love"] : up ? ["spark", "pearl", "love", "star"] : ["pearl", "love", "drop", "star"];
+        return sea ? ["bubble", "fish", "heart", "bubble", "fish", "fan", "star"] : up ? ["cloud", "star", "moon", "butterfly", "heart", "sun"] : ["flower", "butterfly", "flower", "heart"];
+      };
+      motifs = fillVoids(mrng, frame, { stroke: stroke * 1.1, dist, setAt });
+    } else motifs = knockoutThemed(themeMotifs(mrng, frame, { stroke: strStroke * 0.8, free, theme: opts.themedBackground }), gap * 1.6);
+    body.splice(minisAt, 0, `<g data-themed="${opts.themedBackground}">${motifs}</g>`);
+    if (landscape.length) {
+      const end = floor ? Math.min(frame.y1, (floor[0] + floor[1]) / 2) : frame.y1, halo2 = aura * ringGap + 1.2;
+      const hills = landscape.map((l, k) => {
+        const under = landscape[k + 1] || [{ x: frame.x0, y: end }, { x: frame.x1, y: end }], poly = [...l, ...[...under].reverse()], rings = [poly], edge = denseRings(rings, 1.5);
+        const ok = (x, y, q) => inside(rings, x, y) && !inside(sil, x, y) && !edge.some((p) => Math.hypot(p.x - x, p.y - y) < q + 1.2) && !pts.some((p) => Math.hypot(p.x - x, p.y - y) < q + halo2) && (!floor || y + q < floor[0] - 1)
+          && !miniBoxes.some((b) => x + q > b.x0 && x - q < b.x1 && y + q > b.y0 && y - q < b.y1);
+        return `<g clip-path="url(#${clipOf(polyD(clipToRect(poly, frame)))})">${kidTangle(bboxOf(rings), ok, KID_LAND, 1.1, 0.2)}</g>`;
+      });
+      body.splice(hillsAt, 0, ...hills);
+    }
   }
+
+  // Suelo infantil: banderines (un zigzag de borde a borde) con una bolita en cada triángulo.
+  const bunting = (y, h) => {
+    const W0 = frame.x1 - frame.x0, n = Math.max(4, Math.round(W0 / Math.max(15, h * 0.95))), w = W0 / n, r = Math.min(w, h) * 0.13, b = pb(0), dots = [];
+    const top = (x) => y - h / 2 - h * 0.15 * ((x - frame.x0) / W0), bot = (x) => y + h * 0.6 - h * 0.1 * ((x - frame.x0) / W0);
+    b.moveTo(frame.x0, top(frame.x0));
+    for (let k = 0; k < n; k++) {
+      const x = frame.x0 + k * w, m = x + w / 2;
+      b.lineTo(m, bot(m)).lineTo(x + w, top(x + w));
+      dots.push([m, top(m) + (bot(m) - top(m)) * 0.33]);
+      if (k) dots.push([x, top(x) + (bot(x) - top(x)) * 0.67]);
+    }
+    return el(b.d, "none", stroke * 1.1) + dots.map(([x, yy]) => el(ring(x, yy, r), W, stroke)).join("");
+  };
 
   /* ---- 3) Rama / tallo (por delante del fondo, detrás de la figura) ---- */
   if (def.branch && opts.groundBand !== false) {
-    const [, by] = tf(0, def.branch + 0.06);
-    const h = Math.max(gap * 5, s * 0.1);
+    const [, by0] = tf(0, def.branch + 0.06);
+    let h = Math.max(gap * 5, s * 0.1), by = by0;
+    // Infantil: si debajo del suelo solo quedaría una franja lisa, el suelo llega hasta el marco.
+    if (kidsBg && frame.y1 - (by + h * 0.6) < 13) { const top = by - h / 2; h = Math.max(6, frame.y1 - top + 1); by = top + h / 2; }
     const poly = clipToRect([{ x: frame.x0 - 2, y: by - h / 2 }, { x: frame.x1 + 2, y: by - h / 2 - h * 0.15 }, { x: frame.x1 + 2, y: by + h / 2 }, { x: frame.x0 - 2, y: by + h / 2 + h * 0.1 }], frame);
     const d = polyD(poly);
     const cid = clipOf(d);
-    body.push(`<path d="${d}" fill="#fff" stroke="none"/><g clip-path="url(#${cid})">${tangleIn(byId.get(rng() < 0.5 ? "static" : "keeko"), bboxOf([poly]), 1.1, 0.04)}</g>${el(d, "none", outStroke)}`);
+    body.push(`<path d="${d}" fill="#fff" stroke="none"/><g clip-path="url(#${cid})">${kidsBg ? bunting(by, h) : tangleIn(byId.get(rng() < 0.5 ? "static" : "keeko"), bboxOf([poly]), 1.1, 0.04)}</g>${el(d, "none", outStroke)}`);
   }
   if (def.stem) {
     const [sx, sy] = tf(0, 0.8);
@@ -3176,6 +2091,128 @@ export async function generateZenFigure(doc, opts) {
       .lineTo(a.x + a.w / 2 + 3, frame.y1 + 1).quadTo(sx + (a.x + a.w / 2 - sx) * 0.3 + 4, (sy + frame.y1) / 2, sx + 1.2, sy);
     body.push(`<g clip-path="url(#${frameClip})">${el(b.d, W, outStroke)}</g>`);
   }
+
+  /* ---- 3b) Relleno infantil: un tangle grande por zona (KID_TANGLES) ---- */
+  // Capas en orden de dibujo: donde tape una pieza posterior no van detalles.
+  const mirrored = (q) => ({ src: q, mir: true, rings: flatten(xform(q.cmds, 0, 0, 0, -1, 1), tf) });
+  const layered = (list) => list.flatMap((q) => [{ src: q, mir: false, rings: flatten(q.cmds, tf) }, ...(q.mirror ? [mirrored(q)] : [])]);
+  // Fuera del infantil, las piezas lisas grandes (caras, brazos, lazos) se adornan igual: `plain`.
+  const plain = rich && fStyle === "strings" && !kidsBg;
+  const kidLayers = kidsBg || plain ? [...layered(back), ...layered(parts), ...layered(front), ...(def.deco ? layered(def.deco()).map((l) => ({ ...l, deco: true })) : [])].map((l) => ({ ...l, pts: denseRings(l.rings.filter((q) => q.length), 1.5) })) : [];
+  let kidHole = null;
+  const kidsFill = (src, mir, box, within) => {
+    const at = kidLayers.findIndex((l) => l.src === src && l.mir === mir);
+    const over = kidLayers.slice(at + 1).concat(kidHole ? [kidHole] : []);
+    const ok = (x, y, rr) => {
+      if (x - rr < frame.x0 + 1.5 || x + rr > frame.x1 - 1.5 || y - rr < frame.y0 + 1.5 || y + rr > frame.y1 - 1.5 || !within(x, y)) return false;
+      for (let k = 0; k < 12; k++) { const an = (k / 12) * TAU; if (!within(x + Math.cos(an) * (rr + 1.4), y + Math.sin(an) * (rr + 1.4))) return false; }
+      return !over.some((l) => (l.rings.length && inside(l.rings, x, y)) || l.pts.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < (rr + 2) ** 2));
+    };
+    return kidTangle(box, ok);
+  };
+
+  /* ---- 3c) Caras infantiles: cenefa zentangle en el borde y centro limpio ---- */
+  // La cenefa se estrecha sola hasta desaparecer a FACE_AIR mm de ojos, mejillas o boca.
+  const FACE_AIR = 3;
+  const faceTrim = ["perlas", "gajos", "zigzag", "ondas", "petalos", "hojas"][hash(seed, 0xface) % 6];
+  const faceSpot = ["flower", "love", "star", "gem"][hash(seed, 0xf10e) % 4];
+  // Adornos de la cara: uno centrado en la frente (o en la mejilla, si `brow` es falso) y, solo si aún
+  // queda un hueco de BIG mm de radio, otro ahí con su gemelo al otro lado.
+  const BIG = 12.5;
+  const faceSpots = (free, walls, look, bb, brow) => {
+    const busy = [...walls], gapAt = (x, y) => busy.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 99), xs = look.map((q) => q.x);
+    const mid = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : (bb.x0 + bb.x1) / 2, yMax = brow && look.length ? Math.min(...look.map((q) => q.y)) + s * 0.14 : bb.y1;
+    let out = "";
+    const put = (x, y, d) => {
+      const q = Math.min(6.5, d - 2);
+      out += el(MOTIF_SHAPES[faceSpot][2](x, y, q, -Math.PI / 2), "none", stroke);
+      for (let k = 0; k < 20; k++) busy.push({ x: x + Math.cos((k / 20) * TAU) * q, y: y + Math.sin((k / 20) * TAU) * q });
+    };
+    const widest = () => { let b = null; for (let y = Math.max(bb.y0, frame.y0) + 2; y < Math.min(bb.y1, frame.y1); y += 1.5) for (let x = Math.max(bb.x0, frame.x0) + 2; x < Math.min(bb.x1, frame.x1); x += 1.5) if (free(x, y)) { const d = Math.min(gapAt(x, y), x - frame.x0, frame.x1 - x); if (!b || d > b.d) b = { x, y, d }; } return b; };
+    let first = null;
+    if (brow) { for (let y = bb.y0 + 2; y < Math.min(bb.y1, yMax); y += 1) if (free(mid, y)) { const d = gapAt(mid, y); if (!first || d > first.d) first = { x: mid, y, d }; } } else first = widest();
+    if (first && first.d >= 4.6) put(first.x, first.y, first.d);
+    for (let n = 0; n < 2; n++) {
+      const b = widest();
+      if (!b || b.d < BIG) break;
+      const twin = 2 * mid - b.x;
+      put(b.x, b.y, b.d);
+      if (brow && Math.abs(twin - b.x) > 8 && free(twin, b.y)) { const d = gapAt(twin, b.y); if (d >= 7) put(twin, b.y, d); }
+    }
+    return out;
+  };
+  // Radio (mm) del mayor hueco de una pieza, contando lo que se dibuja encima.
+  const plainGap = (p, mir, rings, bb) => {
+    const x0 = Math.max(bb.x0, frame.x0), x1 = Math.min(bb.x1, frame.x1), y0 = Math.max(bb.y0, frame.y0), y1 = Math.min(bb.y1, frame.y1);
+    if (Math.min(x1 - x0, y1 - y0) < 2 * PLAIN_MM) return 0;
+    const later = kidLayers.slice(kidLayers.findIndex((l) => l.src === p && l.mir === mir) + 1), walls = [...denseRings(rings, 1.5), ...later.flatMap((l) => l.pts)];
+    let best = 0;
+    for (let y = y0 + PLAIN_MM; y <= y1 - PLAIN_MM; y += 2) for (let x = x0 + PLAIN_MM; x <= x1 - PLAIN_MM; x += 2) {
+      if (!inside(rings, x, y) || later.some((l) => l.rings.length && inside(l.rings, x, y))) continue;
+      best = Math.max(best, walls.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 99));
+    }
+    return best;
+  };
+  const PLAIN_MM = 9;
+  const kidsFace = (p, mir, rings, bb) => {
+    const later = kidLayers.slice(kidLayers.findIndex((l) => l.src === p && l.mir === mir) + 1).concat(kidHole ? [kidHole] : []);
+    const mode = p.kids || "band";
+    if (kidsBg && Array.isArray(p.kids)) {
+      // Cuerpo con la cara arriba: el tangle empieza por debajo, tras una línea de cuello.
+      const [v0, v1] = p.kids, cut = (v, sag) => Array.from({ length: 25 }, (_, k) => { const u = -1.3 + (k * 2.6) / 24, [x, y] = tf(u, v + sag * Math.cos(u * 1.4)); return { x, y }; });
+      const top = cut(v0, 0.03), low = cut(v1, 0), zone = [[...top, ...[...low].reverse()]], b = pb(), within = (x, y) => inside(rings, x, y) && inside(zone, x, y);
+      smoothPath(b, top); if (v1 < 1) smoothPath(b, low);
+      const zb = bboxOf(zone), box = { x0: Math.max(bb.x0, zb.x0), x1: Math.min(bb.x1, zb.x1), y0: Math.max(bb.y0, zb.y0), y1: Math.min(bb.y1, zb.y1) };
+      const above = (x, y) => inside(rings, x, y) && !later.some((l) => l.rings.length && inside(l.rings, x, y)) && y < tf(0, v0)[1];
+      const wall = [...denseRings(rings, 1), ...top, ...later.flatMap((l) => l.pts)], look = later.filter((l) => l.deco).flatMap((l) => l.pts).filter((q) => q.y < tf(0, v0)[1]);
+      return `<g clip-path="url(#${clipOf(polyD(zone[0]))})">${kidsFill(p, mir, box, within)}</g>${el(b.d, "none", stroke * 1.1)}${faceSpots(above, wall, look, bb, true)}`;
+    }
+    const edge = denseRings([rings.reduce((a, q) => (q.length > a.length ? q : a))], 1), N = edge.length;
+    const feats = later.flatMap((l) => l.pts).filter((q) => inside(rings, q.x, q.y));
+    const gapTo = (x, y, list) => list.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 99);
+    const half = Math.min(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2, B = mode === "spots" || mode === "cheek" ? 0 : kidsBg ? Math.max(5, Math.min(7.5, half * 0.26)) : Math.max(4, Math.min(6, half * 0.24));
+    let out = "", inner = [];
+    if (B && N > 30) {
+      const nor = edge.map((q, k) => {
+        const a = edge[(k + N - 3) % N], c = edge[(k + 3) % N], L = Math.hypot(c.x - a.x, c.y - a.y) || 1, n = { x: -(c.y - a.y) / L, y: (c.x - a.x) / L };
+        return inside(rings, q.x + n.x, q.y + n.y) ? n : { x: -n.x, y: -n.y };
+      });
+      // En puntas y esquinas (estrella, lazo) la cenefa se cruzaría consigo misma: ahí se estrecha.
+      const tight = (q, k) => { for (let w = B; w > 1; w -= 0.75) if (gapTo(q.x + nor[k].x * w, q.y + nor[k].y * w, edge) > w * 0.9) return w; return 0; };
+      const lim = edge.map((q, k) => Math.min(kidsBg ? B : tight(q, k), gapTo(q.x, q.y, feats) - FACE_AIR)), J = 6, win = Array.from({ length: 2 * J + 1 }, (_, i) => i - J);
+      const low = lim.map((_, k) => Math.min(...win.map((i) => lim[(k + i + N) % N]))), wid = low.map((_, k) => Math.max(0, win.reduce((s, i) => s + low[(k + i + N) % N], 0) / win.length));
+      const pt = (k, f) => { const i = ((Math.round(k) % N) + N) % N, q = edge[i], n = nor[i]; return { x: q.x + n.x * wid[i] * f, y: q.y + n.y * wid[i] * f, w: wid[i] }; };
+      inner = edge.map((_, k) => pt(k, 1)).filter((q) => q.w > 0);
+      // Tramos con cenefa (uno solo y cerrado si nada la interrumpe).
+      const start = wid.findIndex((v) => v <= 0), runs = [];
+      if (start < 0) runs.push([0, N]);
+      else for (let k = start, a = -1; k <= start + N; k++) { const on = wid[k % N] > 0; if (on && a < 0) a = k; if (!on && a >= 0) { if (k - a > 14 && Math.max(...Array.from({ length: k - a }, (_, i) => wid[(a + i) % N])) > 3) runs.push([a, k]); a = -1; } }
+      const P2 = (q) => `${fmt(q.x)} ${fmt(q.y)}`;
+      let thin = "";
+      const placed = []; // en curvas cerradas las piezas se amontonarían: se salta la que toque a otra
+      const line2 = (a, b, f) => { let d = ""; for (let k = a; k <= b; k++) d += `${k > a ? "L" : "M"}${P2(pt(k, f(k)))}`; return d; };
+      for (const [a, b] of runs) {
+        out += el(line2(a, b, () => 1), "none", stroke * 1.1);
+        const n = Math.max(3, Math.round((b - a) / (B * (faceTrim === "perlas" ? 1.2 : 1.6)))), sp = (b - a) / n;
+        if (faceTrim === "ondas") { thin += line2(a, b, (k) => 0.5 + 0.34 * Math.sin((((k - a) / (b - a)) * n * TAU) / 2)); continue; }
+        for (let j = 0; j < n; j++) {
+          const k = a + (j + 0.5) * sp, m = pt(k, 0.5), i0 = pt(k - sp / 2, 0), i1 = pt(k + sp / 2, 0);
+          if (m.w < 2.6) continue;
+          if (!kidsBg) { if (placed.some((q) => Math.hypot(q.x - m.x, q.y - m.y) < Math.max(2.4, (q.w + m.w) * (faceTrim === "perlas" ? 0.36 : 0.3)))) continue; placed.push(m); }
+          if (faceTrim === "perlas") thin += ring(m.x, m.y, m.w * 0.3);
+          else if (faceTrim === "gajos") thin += `M${P2(i0)}L${P2(pt(k - sp / 2, 1))}` + (j & 1 && m.w > 4 ? ring(m.x, m.y, m.w * 0.18) : "");
+          else if (faceTrim === "zigzag") thin += `M${P2(i0)}L${P2(pt(k, 1))}L${P2(i1)}`;
+          else if (faceTrim === "petalos") { const q = pt(k, 1.55); thin += `M${P2(i0)}Q${P2(q)} ${P2(i1)}`; }
+          else { const h0 = pt(k - sp * 0.42, 0.5), h1 = pt(k + sp * 0.42, 0.5); thin += `M${P2(h0)}Q${P2(pt(k, -0.15))} ${P2(h1)}Q${P2(pt(k, 1.15))} ${P2(h0)}Z`; }
+        }
+      }
+      if (thin) out += el(thin, "none", stroke);
+    }
+    if (mode === "ring") return `<g data-face="ring">${out}</g>`;
+    out += faceSpots((x, y) => inside(rings, x, y) && !later.some((l) => l.rings.length && inside(l.rings, x, y)), [...feats, ...edge, ...inner],
+      later.filter((l) => l.deco).flatMap((l) => l.pts).filter((q) => inside(rings, q.x, q.y)), bb, mode !== "cheek");
+    return `<g data-face="${Array.isArray(mode) ? "neck" : mode}">${out}</g>`;
+  };
 
   /* ---- 4) Piezas con tangle propio (detrás / delante) ---- */
   const piece = (p, mirrorX = false, front = false) => {
@@ -3188,7 +2225,10 @@ export async function generateZenFigure(doc, opts) {
       return facetPartSvg({ cmds }, rings, dc, clipOf(dc));
     }
     let inner = "";
-    if (p.tangle && !empty && fStyle !== "glass") {
+    if (kidsBg && p.tangle) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFill(p, mirrorX, bb, (x, y) => inside(rings, x, y))}</g>`;
+    else if (kidsBg && p.kids) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFace(p, mirrorX, rings, bb)}</g>`;
+    else if (plain && !p.tangle && plainGap(p, mirrorX, rings, bb) >= PLAIN_MM) inner = `<g clip-path="url(#${clipOf(dc)})">${kidsFace(p, mirrorX, rings, bb)}</g>`;
+    else if (p.tangle && !empty && fStyle !== "glass") {
       // M5: usar zona anatómica para filtrar tangles apropiados.
       // Si hay paleta definida (libro), priorizar la paleta sobre la zona.
       const basePool = p.tangle === "detail" ? DETAIL_POOL : p.tangle === "round" ? ["printemps", "purk", "tipple"] : POOL.map((t) => t.id);
@@ -3197,10 +2237,10 @@ export async function generateZenFigure(doc, opts) {
     }
     // Piezas de delante (orgánulos, caras): halo blanco fino para que el
     // tangle de debajo no deje astillas pegadas a su borde.
-    const halo = front && rich && p.halo !== false ? `<path d="${dc}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.2)}" stroke-linejoin="round"/>` : "";
+    const halo = front && rich && !kidsBg && p.halo !== false ? `<path d="${dc}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.2)}" stroke-linejoin="round"/>` : "";
     // Margen blanco interior: las celdas del tangle cortadas en el contorno se
     // unen al borde en vez de quedar como astillas (como en las secciones).
-    const margin = rich && inner ? `<path d="${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>` : "";
+    const margin = rich && inner && p.tangle && !kidsBg ? `<path d="${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>` : "";
     return `${halo}<path d="${dc}" fill="#fff" stroke="none"/>${inner}${margin}${el(d, "none", strStroke * 1.1)}`;
   };
   const pieces = (list, front = false) => list.flatMap((p) => (p.mirror ? [piece(p, false, front), piece(p, true, front)] : [piece(p, false, front)]));
@@ -3274,7 +2314,7 @@ export async function generateZenFigure(doc, opts) {
     }
     if (!cands.length) return "";
     for (let tries = 0; tries < 160; tries++) {
-      const k = [0.3, 0.25, 0.2, 0.16][Math.floor(tries / 40)] * rFloat(rng, 0.92, 1.05);
+      const k = (kidsBg ? [0.22, 0.2, 0.18, 0.16] : [0.3, 0.25, 0.2, 0.16])[Math.floor(tries / 40)] * rFloat(rng, 0.92, 1.05);
       const [cu, cv] = cands[Math.floor(rng() * cands.length)];
       const u0 = cu - k * scx, v0 = cv - k * scy;
       const cmdsList = miniCmds.map((cm) => xform(cm, u0, v0, 0, k));
@@ -3287,6 +2327,12 @@ export async function generateZenFigure(doc, opts) {
       if (frontRings.some((fr) => { const n = pts.filter((pt) => inside(fr, pt.x, pt.y)).length; return n > 0 && n < pts.length; })) continue;
       const ds = cmdsList.map((cm) => shapeD(cm, 0));
       const cid = clipOf(ds.join(" "));
+      if (kidsBg) {
+        kidHole = { rings: ringsM, pts: denseRings(ringsM, 1.5) };
+        // La cría lleva el mismo adorno que la cara: lisa, en primer plano dejaba el mayor hueco del libro.
+        const wall = denseRings(ringsM, 1), within = (x, y) => ringsM.some((q) => inside([q], x, y));
+        return `<g data-hidden="${figName}">${unionShape(ds, strStroke * 1.1, "", 0)}${faceSpots(within, wall.filter((q) => !ringsM.some((g) => inside([g], q.x, q.y) && !g.some((v) => Math.hypot(v.x - q.x, v.y - q.y) < 1.2))), [], bm, false)}</g>`;
+      }
       const t = pickTangle(POOL);
       return `<g data-hidden="${figName}">${unionShape(ds, strStroke * 1.1, `<g clip-path="url(#${cid})">${tangleIn(t, bm, 1.05)}</g>`)}</g>`;
     }
@@ -3318,7 +2364,13 @@ export async function generateZenFigure(doc, opts) {
     const lines = pb();
     for (const l of sec.lines) smoothPath(lines, l);
     const edgeD = `${lines.d} ${dc}`;
-    for (const q of sec.sections) {
+    for (const q of kidsBg ? sec.sections : []) {
+      let g = kidsFill(p, false, q, (x, y) => sec.labelAt(x, y) === q.i * 100 + q.j);
+      if (sec.nB) g = `<g clip-path="url(#${clipOf(polyD(sec.stripB(q.j)))})">${g}</g>`;
+      if (sec.nA) g = `<g clip-path="url(#${clipOf(polyD(sec.stripA(q.i)))})">${g}</g>`;
+      inner.push(g);
+    }
+    for (const q of kidsBg ? [] : sec.sections) {
       if (empty || q.area < gap * gap * 14) continue; // «Tu turno» o astilla: queda lisa
       // Muy alargada (p. ej. 60 × 5 mm en cola o pata): con el margen blanco el
       // tangle quedaría en astillas; se deja lisa (un canal fácil de colorear).
@@ -3385,7 +2437,8 @@ export async function generateZenFigure(doc, opts) {
     figure.push(`<g>${half}</g>`, `<g transform="translate(${fmt(2 * fcx)} 0) scale(-1 1)">${half}</g>`);
     if (def.center) figure.push(decoSvg(def.center()));
   } else {
-    figure.push(...parts.map(partSvg), ...pieces(front, true), nestedSvg());
+    const nest = kidsBg ? nestedSvg() : null; // infantil: antes que las partes, para que sus detalles la esquiven
+    figure.push(...parts.map(partSvg), ...pieces(front, true), nest ?? nestedSvg());
     if (def.deco) figure.push(decoSvg(def.deco()));
   }
   // Path de la silueta (sin sketchy) para auditoría de cobertura y contraste (M2, M10).
@@ -3410,6 +2463,8 @@ export async function generateZenFigure(doc, opts) {
   if (opts.drawFrame !== false) {
     body.push(el(polyD(frameRings[0]), "none", (outStroke / outMul) * 1.1));
   }
+
+  if (card) body.push(cardPlates(card, (outStroke / outMul) * 1.1, strStroke));
 
   if (Array.isArray(doc.defs)) doc.defs.push(...defs);
   else doc.body.unshift(`<defs>${defs.join("")}</defs>`);
@@ -3458,7 +2513,7 @@ export async function generateZenScene(doc, opts) {
     backgroundOnly: true,
     drawFrame: false,
     figureBackground: rng() < 0.5 ? "rays" : "strings",
-    themedBackground: THEME_BG_GENERATORS[theme] ? theme : null,
+    themedBackground: null, // los motivos van después, donde no haya figuras
     areaMm: a,
   });
 
@@ -3522,11 +2577,29 @@ export async function generateZenScene(doc, opts) {
     subBodies.push(subDoc.body.join(""));
   }
 
+  // 4) Motivos del tema en los sitios libres del fondo.
+  const rings = subBodies.flatMap((b) => ((b.match(/data-sil-d="([^"]+)"/) || [])[1] || "").split("M").filter(Boolean).map((s) => {
+    const v = (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), r = [];
+    for (let q = 0; q + 1 < v.length; q += 2) r.push({ x: v[q], y: v[q + 1] });
+    return r;
+  }));
+  const ringPts = denseRings(rings, 2), taken = [], KEEP = 6, GAP = 3;
+  const freeSpot = (q) => {
+    if (q.x0 < frame.x0 + 4 || q.x1 > frame.x1 - 4 || q.y0 < frame.y0 + 4 || q.y1 > (grounded ? baseY - 8 : frame.y1 - 4)) return false;
+    if (taken.some((b) => q.x0 < b.x1 + GAP && q.x1 > b.x0 - GAP && q.y0 < b.y1 + GAP && q.y1 > b.y0 - GAP)) return false;
+    if (rings.length && inside(rings, (q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2)) return false;
+    if (ringPts.some((p) => { const dx = Math.max(q.x0 - p.x, 0, p.x - q.x1), dy = Math.max(q.y0 - p.y, 0, p.y - q.y1); return dx * dx + dy * dy < KEEP * KEEP; })) return false;
+    taken.push(q);
+    return true;
+  };
+  const motifs = MOTIFS[theme] ? knockoutThemed(themeMotifs(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free: freeSpot, theme }), 2.4) : "";
+
   if (Array.isArray(doc.defs)) doc.defs.push(...subDefs);
   else doc.body.unshift(`<defs>${subDefs.join("")}</defs>`);
 
   doc.body.push(`<g data-scene="${theme}" data-figures="${picked.join(",")}">`);
   doc.body.push(`<g data-scene-bg="1">${bgDoc.body.join("")}</g>`);
+  if (motifs) doc.body.push(`<g data-themed="${theme}">${motifs}</g>`);
   if (ground) doc.body.push(ground);
   for (const b of subBodies) doc.body.push(b);
   doc.body.push(`<path d="${frameD}" fill="none" stroke="#000" stroke-width="${fmt(outStroke * 1.1)}" stroke-linejoin="round"/>`);

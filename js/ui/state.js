@@ -406,7 +406,12 @@ export const THUMB_OVERRIDES = {
   zen_figure_dino: { figureName: "triceratops" },
   zen_figure_dino_origami: { figureName: "stegosaurus" },
   zen_figure_bio: { figureName: "neuron" },
-  zen_figure_cryptids: { figureName: "kraken" },
+  zen_figure_cryptids: { figureName: "bigfoot" },
+  zen_figure_tarot: { figureName: "tarot19" },
+  zen_figure_cats: { figureName: "cupcat" },
+  zen_figure_ocean: { figureName: "turtle" },
+  zen_figure_birds: { figureName: "toucan" },
+  zen_figure_christmas: { figureName: "snowman" },
   zen_scene: { sceneTheme: "nature" },
   zen_scene_dino: { sceneTheme: "dino" },
   zen_scene_ocean: { sceneTheme: "ocean" }

@@ -24,11 +24,31 @@
     "coverMean": 0.231
   },
   "cryptids": {
-    "ratioMean": 1.95,
-    "coverMean": 0.181
+    "ratioMean": 1.65,
+    "coverMean": 0.241
   },
   "kids": {
-    "ratioMean": 1.95,
-    "coverMean": 0.269
+    "ratioMean": 1.51,
+    "coverMean": 0.288
+  },
+  "tarot": {
+    "ratioMean": 1.45,
+    "coverMean": 0.22
+  },
+  "cats": {
+    "ratioMean": 1.64,
+    "coverMean": 0.28
+  },
+  "ocean": {
+    "ratioMean": 1.89,
+    "coverMean": 0.2
+  },
+  "birds": {
+    "ratioMean": 1.66,
+    "coverMean": 0.24
+  },
+  "christmas": {
+    "ratioMean": 1.69,
+    "coverMean": 0.26
   }
 }

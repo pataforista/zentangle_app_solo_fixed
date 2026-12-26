@@ -954,6 +954,27 @@ libro hasta entonces.
 **Límites:** una semilla y un encuadre por figura; «se reconoce» es un juicio sobre
 miniaturas, sin prueba con personas.
 
+### Vuelta de las retiradas (motor 3.1, 25 dic 2026)
+
+Las 11 se redibujaron por puntos (`figureThemes.js`) y vuelven a los libros. También
+volvieron `thunderbird` y `seaserpent` (`RETIRED_FIGURES` queda vacía). Con el resto de dibujos nuevos, R10 queda
+resuelto: críptidos 22 figuras, océano 10, aves 10, gatos 9, Navidad 11 y un tema nuevo,
+tarot, con 22. Cada uno tiene tipo de libro de un clic y ninguna figura sale más de 2 veces.
+
+Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
+
+- Dinosaurios pasa de 11 a 17: los seis bípedos que compartían cuerpo tienen ahora cabeza y rasgo propios.
+- Redibujados: hoja, crin del caballo, campana, balanza de La Justicia, cara del pez, copete del loro y «zzz» del gato. El escarabajo recupera las patas y la antena del lado izquierdo.
+- Los fondos temáticos y las escenas usan solo motivos cerrados, colocados donde no hay figura (`MOTIFS`, `themeMotifs`). Gatos, aves y Navidad no tenían motivos propios.
+- Infantil: cada zona de la figura, las colinas y las dunas llevan un tangle grande (`KID_TANGLES`): la red llega de borde a borde y los detalles van enteros o no van. Con los tangles de adulto a 3.5 mm solo quedaban rayitas sueltas. El cielo se llena siempre por el hueco más grande (`fillVoids`) y el suelo llega al marco si debajo solo cabría una franja lisa.
+- Caras infantiles (`kidFace`, `kidsFace`): cenefa zentangle por el borde, que se estrecha hasta desaparecer a 3 mm de ojos, mejillas y boca, y un adorno centrado en la frente. Un tangle que cruce los ojos borra la expresión. En zorro, elefante y ballena la cenefa no cabe; caracol y hongo llevan el tangle por debajo de la cara.
+- Huecos infantiles (`faceSpots`): la cría escondida y los lunares del hongo también llevan adorno; donde quede un hueco de 12.5 mm de radio o más se añade otro. `audit:books` falla si una página infantil llega a 15 mm.
+- Temas de adulto (`plain`): las caras y piezas lisas con un hueco de 9 mm de radio o más llevan la misma cenefa, más fina, y adorno. En puntas y curvas cerradas la cenefa se estrecha y se salta la pieza que tocaría a otra.
+- Dobles páginas (`spreadFigureFor`): eligen la figura que queda más lejos de otra página con la misma. Antes, en 154 de 500 libros de 40 diseños la doble iba pegada a su repetida; ahora en ninguno.
+- Biología (`figureScience.js`): ADN, neurona, cerebro, bacteria, ojo y escarabajo redibujados con piezas anchas y en vertical. En el ADN las cintas se cruzan por delante y por detrás.
+- resvg (solo pruebas) pierde a veces un tangle recortado, p. ej. el cromosoma en primer plano con semilla 6; Chromium lo dibuja bien. Un hueco grande en la auditoría se confirma en el navegador antes de tocar el dibujo.
+- Las figuritas escondidas miden la distancia a todo el contorno (`denseRings`), no solo a los vértices: ya no quedan medio tapadas.
+
 ## Fuentes
 
 1. [KDP — Coste de impresión de tapa blanda](https://kdp.amazon.com/en_US/help/topic/G201834340)

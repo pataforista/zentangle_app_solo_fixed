@@ -17,12 +17,12 @@ python3 -m http.server 8000   # o: npx serve .
 En 4 pasos (el detalle y la lista de control están en
 **[PRODUCCION.md](PRODUCCION.md)**):
 
-1. **¿Qué libro quieres hacer?** Elige un tipo de libro (adultos, mezcla más
-   vendida, vitral, dinosaurios, solo origami, biología, críptidos, flujo de patrones, infantil):
-   una tarjeta con miniatura fija estilo, nº de diseños y opciones. En
-   «🎛️ Personalizar» se puede elegir cualquier estilo a mano.
-2. **Página**: tamaño de papel, margen, semilla.
-3. **Opciones del libro**: nº de diseños (hasta 300), reverso en blanco o papel
+1. **Tema**: elige un tipo de libro (adultos, mezcla más vendida, vitral, dinosaurios,
+   solo origami, biología, críptidos, flujo de patrones, infantil, tarot, gatos, océano,
+   aves, Navidad): una tarjeta con miniatura fija estilo, nº de diseños y opciones. Debajo
+   se puede elegir cualquier estilo a mano o usar una silueta o foto propia.
+2. **Página**: tamaño de papel, margen, semilla y ajustes finos del estilo.
+3. **Libro**: título, nº de diseños (hasta 300), reverso en blanco o papel
    grueso, dificultad progresiva, guía de tangles y pasaporte, dobles páginas
    y páginas «Tu turno».
 4. **▶ Preparar mi libro → revisar → 📦 Descargar todo**. La app revisa la calidad
@@ -31,7 +31,8 @@ En 4 pasos (el detalle y la lista de control están en
    gusten (↻, o 🎨 para elegir entre seis propuestas), y añades, quitas o
    mueves páginas. «Descargar todo» baja el PDF del interior, la ficha de
    KDP (título, descripción, palabras clave, medidas de portada) y la receta
-   (semillas de cada página).
+   (semillas de cada página). La pestaña **Vender** baja por separado portada, fichas,
+   mockups y lotes.
 
 El PDF se genera en el navegador (jsPDF cargado desde `js/vendor/`, sin necesidad de conexión).
 
@@ -73,6 +74,8 @@ miniaturas. Una receta de otra versión se abre, pero sus páginas pueden salir 
 | `js/core/export.js` | PNG a 300 ppp y PDF por secuencia de páginas |
 | `js/generators/zentangle.generator.js` | Punto de entrada: elige el estilo y lo dibuja |
 | `js/generators/figure.js` | Figuras grandes subdivididas con strings y tangles |
+| `js/generators/figureShapes.js`, `figureThemes.js`, `figureTarot.js` | Dibujos por puntos: redibujados, temas (críptidos, gatos, Navidad, aves, océano) y los 22 arcanos |
+| `js/ui/stepNav.js` | Pestañas de ajustes: Tema, Libro, Página, Vender |
 | `js/generators/spread.js` | Dobles páginas |
 | `js/generators/bookExtras.js` | Guía, pasaporte, pie de página |
 | `js/generators/patterns/classicTangles.js` | Tangles clásicos densos |

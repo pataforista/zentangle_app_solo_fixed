@@ -39,7 +39,6 @@ try {
   const sane = (s, n, what) => { if (s.n !== n || s.tiles !== n || s.field !== n || !s.fresh || !/PDF/.test(s.btn)) fail(`${what}: el libro no quedó listo con ${n} diseños (${JSON.stringify(s)}).`); };
 
   for (const [id, n] of [["adult", 6], ["mix", 4]].filter(([k]) => !process.env.ONLY || process.env.ONLY === k)) {
-    await page.click(".mode-switch [data-mode=custom]");
     await page.click(`.recipe[data-id=${id}]`);
     await page.evaluate((v) => { for (const [k, x] of [["bookPages", String(v)], ["bookGuide", true], ["bookTurn", false], ["bookAutoFix", false]]) { const e = document.getElementById(k); if (e.type === "checkbox") e.checked = x; else e.value = x; e.dispatchEvent(new Event("change", { bubbles: true })); } }, n);
     await page.click("#btnBook");

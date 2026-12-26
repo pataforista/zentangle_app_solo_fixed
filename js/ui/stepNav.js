@@ -1,38 +1,34 @@
-// Navegación por pasos de la barra lateral: marca el paso visible y abre el
-// texto largo de ayuda al hacer clic. También arranca el modo Rápido/Personalizar.
-import { initMode } from "./mode.js";
+// Pestañas de ajustes (Tema · Libro · Página · Vender): una sola a la vista.
+// Flechas, Inicio y Fin cambian de pestaña con el teclado.
+const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
+const panelOf = (tab) => document.getElementById(tab.getAttribute("aria-controls"));
 
-initMode();
-const scroller = document.querySelector(".panel-scroll");
-const links = [...document.querySelectorAll(".steps a")];
-const allSections = links.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
-
-// En modo rápido algunos pasos están ocultos: no cuentan para la navegación.
-const visible = (el) => el.getClientRects().length > 0;
-
-function markCurrent() {
-  const sections = allSections.filter(visible);
-  if (!scroller || !sections.length) return;
-  const own = scroller.scrollHeight > scroller.clientHeight + 4 && getComputedStyle(scroller).overflowY !== "visible";
-  const top = (own ? scroller.getBoundingClientRect().top : 0) + 80;
-  let current = sections[0];
-  for (const s of sections) if (s.getBoundingClientRect().top <= top) current = s;
-  // Al final del scroll, el último paso cuenta como visible.
-  if (own && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) current = sections[sections.length - 1];
-  for (const a of links) a.classList.toggle("active", a.getAttribute("href") === `#${current.id}`);
-  for (const s of sections) s.classList.toggle("current", s === current);
+// Abre la pestaña que contiene ese elemento (o la de ese id de sección).
+export function openTab(target, { focus = false } = {}) {
+  const el = typeof target === "string" ? document.getElementById(target) : target;
+  const tab = tabs.find((t) => panelOf(t)?.contains(el));
+  if (!tab) return;
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    panelOf(t).hidden = !on;
+  }
+  const scroller = document.querySelector(".panel-scroll");
+  if (scroller) scroller.scrollTop = 0;
+  // En móvil se desplaza la página entera: la pestaña nueva empieza arriba.
+  const bar = document.querySelector(".panel-header");
+  if (matchMedia("(max-width: 899px)").matches && bar && scrollY > bar.offsetHeight) scrollTo(0, bar.offsetHeight);
+  if (focus) tab.focus();
 }
 
-scroller?.addEventListener("scroll", markCurrent, { passive: true });
-window.addEventListener("scroll", markCurrent, { passive: true });
-for (const a of links) {
-  a.addEventListener("click", (e) => {
-    const target = document.querySelector(a.getAttribute("href"));
-    if (!target) return;
+for (const [i, t] of tabs.entries()) {
+  t.addEventListener("click", () => openTab(panelOf(t)));
+  t.addEventListener("keydown", (e) => {
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
     e.preventDefault();
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    openTab(panelOf(tabs[(to + tabs.length) % tabs.length]), { focus: true });
   });
 }
-document.addEventListener("zt:mode", markCurrent);
 document.getElementById("randomHint")?.addEventListener("click", (e) => e.currentTarget.classList.toggle("open"));
-markCurrent();

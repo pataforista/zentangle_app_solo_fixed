@@ -14,14 +14,19 @@ estilo, el nº de diseños y las opciones que mejor le van:
 | 🪶 Zentangle para adultos | Koi, colibrí, nautilus, rosa, pavo real, abstractas. Guía de tangles, dobles páginas y «Tu turno» | 40 |
 | 💰 Mezcla más vendida | Figuras, mandalas, muestrarios y mosaicos repartidos. Lo más variado | 50 |
 | 🪟 Vitral relajante | Piezas grandes y lisas: el más fácil y rápido de colorear | 30 |
-| 🦖 Dinosaurios | Braquiosaurio, pterosaurio, plesiosaurio… con patrones, y estegosaurio y triceratops en origami; de fácil a difícil | 20 |
+| 🦖 Dinosaurios | T. rex, triceratops, estegosaurio, braquiosaurio, pterosaurio… con patrones; de fácil a difícil | 22 |
 | 🦕 Solo origami | Dinosaurios como papel doblado (sin bípedos por ahora) | 20 |
 | 🧬 Biología | Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… | 26 |
-| 👣 Críptidos | Nessie, Mothman, kraken, alien gris, ovni, hombre rana, duende de Hopkinsville, hombre búho y Wendigo | 18 |
+| 👣 Críptidos | Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 22 criaturas tiernas del folclore | 30 |
 | 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido radial, unos 20 patrones distintos por página. Variantes en «Elegir un estilo a mano»: bandas, estallido y mandala | 30 |
-| 🧸 Infantil | Animales tiernos con huecos amplios, de fácil a difícil | 28 |
+| 🧸 Infantil | Animales tiernos con zonas amplias y detalles pequeños en los huecos; textos cortos para niños | 28 |
+| 🔮 Tarot | Los 22 arcanos mayores en orden, con marco de carta, número y nombre | 22 |
+| 🐱 Gatos | Dormido, con ovillo, en su caja, en una taza, en la luna… | 18 |
+| 🐢 Océano | Ballena, tortuga, medusa, koi, pulpo, cangrejo, caballito de mar… | 20 |
+| 🦜 Aves | Colibrí, pavo real, tucán, flamenco, loro, cisne, búho… | 20 |
+| 🎄 Navidad | Pino, muñeco de nieve, reno, corona, campana, galleta de jengibre… | 22 |
 
-¿Quieres otro estilo? En **🎛️ Personalizar**, «🎨 Elegir un estilo a mano» los muestra con miniatura.
+¿Quieres otro estilo? En la pestaña **Tema**, «🎨 Elegir un estilo a mano» los muestra con miniatura.
 Después puedes ajustar cualquier cosa a mano.
 
 ### ② Página y ③ Opciones (revisa el resumen)
@@ -112,7 +117,7 @@ esa versión.
 
 ## Una página a partir de una foto
 
-En **Personalizar → Integrar una imagen**, sube la foto: sale como dibujo de líneas
+En **Tema → ¿Usar tus propios diseños? → Integrar una imagen**, sube la foto: sale como dibujo de líneas
 con patrones en las zonas oscuras. **Detalle** controla cuántas líneas, **Patrones**
 cuánta superficie se rellena (0 % = solo líneas) y **Simetría** la convierte en
 caleidoscopio. En retratos, la piel queda sin patrones. Funcionan mejor las fotos con

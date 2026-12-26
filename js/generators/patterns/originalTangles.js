@@ -60,9 +60,12 @@ function nido(rng, r, cfg) {
       const rr = R + jitter;
       pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
     }
-    b.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length - 1; i++) {
-      const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+    // Curva cerrada por los puntos medios: sin esto el bucle acababa en pico.
+    pts.pop();
+    const n = pts.length, mid = (i) => ({ x: (pts[i % n].x + pts[(i + 1) % n].x) / 2, y: (pts[i % n].y + pts[(i + 1) % n].y) / 2 });
+    b.moveTo(mid(n - 1).x, mid(n - 1).y);
+    for (let i = 0; i < n; i++) {
+      const { x: mx, y: my } = mid(i);
       b.quadTo(pts[i].x, pts[i].y, mx, my);
     }
     b.close();

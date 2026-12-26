@@ -14,10 +14,10 @@ function cleanText(text) {
   if (!text) return "";
   let cleaned = text;
   BLOCKED_TERMS.forEach((term) => {
-    const regex = new RegExp(`\\b${term}\\b`, "gi");
+    const regex = new RegExp(`\\b${term}\\b\\s*®?`, "gi");
     cleaned = cleaned.replace(regex, "");
   });
-  return cleaned.trim();
+  return cleaned.replace(/\s+([:,;.])/g, "$1").replace(/\s{2,}/g, " ").trim();
 }
 
 // Genera el SVG de la portada completa (contraportada + lomo + portada).
@@ -85,12 +85,14 @@ export function generateCoverSvg({ pages, trimWmm, trimHmm, paper = "white", tit
   // === LOMO (centro) ===
   const spineCenterX = spineStart + spineMm / 2;
   
-  // Texto en el lomo solo si hay más de 79 páginas
-  if (spec.spineText && cleanTitle) {
-    // Rotar texto 90 grados para que se lea de arriba a abajo
-    const spineTextY = heightMm / 2;
-    const fontSize = Math.min(6, spineMm * 0.7, (heightMm - 40) / Math.max(1, textWidthMm(cleanTitle, 1)));
-    out.push(`<text x="${fmt(spineCenterX)}" y="${fmt(spineTextY)}" ${FONT} font-size="${fmt(fontSize)}" text-anchor="middle" transform="rotate(-90 ${fmt(spineCenterX)} ${fmt(spineTextY)})">${esc(cleanTitle)}</text>`);
+  // Texto en el lomo solo si hay más de 79 páginas y, con 1.6 mm (0.0625")
+  // libres a cada lado como pide KDP, aún cabe una letra legible (7 pt).
+  const fontSize = Math.min(6, (spineMm - 3.2) / 0.95, (heightMm - 40) / Math.max(1, textWidthMm(cleanTitle, 1)));
+  if (spec.spineText && cleanTitle && fontSize >= 2.45) {
+    // Girado 90° a la derecha: se lee de arriba a abajo. La línea base baja
+    // 0.35 em para que la letra quede centrada en el lomo.
+    const cy = heightMm / 2;
+    out.push(`<text x="${fmt(spineCenterX)}" y="${fmt(cy + fontSize * 0.35)}" ${FONT} font-size="${fmt(fontSize)}" text-anchor="middle" transform="rotate(90 ${fmt(spineCenterX)} ${fmt(cy)})">${esc(cleanTitle)}</text>`);
   }
   
   // === PORTADA (derecha) ===

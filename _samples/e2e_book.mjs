@@ -62,8 +62,6 @@ try {
   // Tipo de libro de un clic: Dinosaurios (estilo, nº de diseños y opciones).
   // Cada clic es un libro nuevo con semilla nueva (antes todos salían con la 42).
   const seedNow = () => page.evaluate(() => document.getElementById("seed").value);
-  // Modo «Personalizar»: la prueba usa herramientas que el modo rápido oculta.
-  await page.click(".mode-switch [data-mode=custom]");
   await page.click(".recipe[data-id=dino]");
   const s1 = await seedNow();
   await page.click(".recipe[data-id=dino]");
@@ -180,7 +178,7 @@ try {
   const rec = JSON.parse(readFileSync(recPath, "utf8"));
   if (rec.pages?.length !== N || rec.totalPages !== expected) fail("la receta no recoge todas las páginas del libro.");
   if (rec.opts?.showSafeZone !== false) fail("la receta (y el libro) llevan las guías de zona segura.");
-  if (rec.engineVersion !== "3.0.0") fail("la receta no incluye la versión del motor.");
+  if (rec.engineVersion !== "3.1.0") fail("la receta no incluye la versión del motor.");
   // Con páginas marcadas el PDF no se descarga: hay que arreglarlas o aceptarlas.
   const stillFlagged = await page.$$eval(".book-tile .q-badge.bad", (els) => els.length);
   if (stillFlagged) {
@@ -203,6 +201,7 @@ try {
   if (boxes.size !== 1) fail(`el PDF mezcla tamaños de página (${[...boxes].join(" · ")}).`);
 
   const txtDl = page.waitForEvent("download");
+  if (!(await page.isVisible("#btnKdpListing"))) await page.click("#tabSell");
   await page.click("#btnKdpListing");
   const txtPath = join(dir, "ficha.txt");
   await (await txtDl).saveAs(txtPath);
