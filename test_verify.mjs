@@ -740,7 +740,7 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "3.1.1", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.2.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
@@ -1452,7 +1452,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "3.1.1", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.2.0", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");
@@ -1461,17 +1461,31 @@ async function runTests() {
         assert.ok(Z[key], `ERROR: falta el preset ${key}.`);
       }
       // R6: una figura delgada se amplía hasta ~18 % del marco y se recorta por la cola;
-      // con figureFit: "box" vuelve el encaje por caja (sin recorte).
-      for (const fig of ["diplodocus", "plesiosaur", "mosasaurus", "ankylosaurus"]) {
-        const gen = async (extra) => {
+      // con fit/figureFit "box" va entera. Los dinosaurios geométricos van siempre enteros
+      // (recortados dejan de leerse) y aun así llenan la página.
+      {
+        const { FIGURES: FR6, FIGURE_SETS: SR6 } = await import("./js/generators/figure.js");
+        const gen = async (fig, extra) => {
           const d = { body: [], defs: [] };
           await generateZentangle(d, { seed: 11, presetName: "zen_figure_dino", overrides: { seed: 11, figureName: fig, figureLayout: "center", richFill: false, ...extra }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
           const svg = d.body.join("");
           return { cov: parseFloat((svg.match(/data-coverage="([^"]+)"/) || [])[1]), cropped: /data-cropped="1"/.test(svg) };
         };
-        const area = await gen({}), box = await gen({ figureFit: "box" });
-        assert.ok(!box.cropped, `ERROR: ${fig} con figureFit box no debe recortarse.`);
-        assert.ok(area.cov >= Math.min(17.5, box.cov * 1.3), `ERROR: ${fig} no gana cobertura con el encaje por área (${box.cov} → ${area.cov} %).`);
+        for (const fig of SR6.dinoOrigami) {
+          const whole = await gen(fig, {});
+          assert.ok(!whole.cropped, `ERROR: ${fig} sale recortado por el marco.`);
+          assert.ok(whole.cov >= 13, `ERROR: ${fig} queda diminuto (${whole.cov} % del marco).`);
+        }
+        // El encaje por área sigue vivo para las demás figuras: se prueba quitando fit.
+        for (const fig of ["pterosaur", "mosasaurus"]) {
+          const { fit } = FR6[fig];
+          try {
+            delete FR6[fig].fit;
+            const area = await gen(fig, {}), box = await gen(fig, { figureFit: "box" });
+            assert.ok(!box.cropped, `ERROR: ${fig} con figureFit box no debe recortarse.`);
+            assert.ok(area.cropped && area.cov >= Math.min(17.5, box.cov * 1.3), `ERROR: ${fig} no gana cobertura con el encaje por área (${box.cov} → ${area.cov} %).`);
+          } finally { FR6[fig].fit = fit; }
+        }
       }
       // R9: las figuritas de una figura adulta son de su ambiente o símbolos, y no hay copia dentro.
       {
@@ -1562,7 +1576,7 @@ async function runTests() {
           assert.ok(new Set([...h.matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1])).size >= 12, "ERROR: la mandala usa muy pocos patrones.");
         }
         // Figuras retiradas (revisión del 17 nov 2026): no salen en ningún libro de un clic,
-        // ni como figura principal ni escondidas; el T. rex está en dinosaurios y ningún bípedo en origami.
+        // ni como figura principal ni escondidas; el T. rex está en dinosaurios y en origami.
         {
           const { RETIRED_FIGURES, FIGURE_SETS: SETS } = await import("./js/generators/figure.js");
           const { BOOK_RECIPES: RB } = await import("./js/core/bookRecipes.js");
@@ -1591,8 +1605,14 @@ async function runTests() {
           }
           for (const k of Object.keys(SETS)) for (const f of RETIRED_FIGURES) assert.ok(!SETS[k].includes(f), `ERROR: ${f} sigue en el repertorio ${k}.`);
           assert.ok(SETS.dino.includes("trex"), "ERROR: el T. rex debe estar en el libro de dinosaurios.");
-          const bipeds = ["trex", "allosaurus", "velociraptor", "spinosaurus", "parasaurolophus", "pachycephalosaurus", "iguanodon"];
-          assert.ok(!SETS.dinoOrigami.some((f) => bipeds.includes(f)) && !SETS.dinoOrigamiMix.some((f) => bipeds.includes(f)), "ERROR: un bípedo en el origami.");
+          // Dinosaurios geométricos: las facetas la cubren entera, sin solapes ni astillas.
+          const areaOf = (p) => Math.abs(p.reduce((acc, a, i) => { const b = p[(i + 1) % p.length]; return acc + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+          assert.ok(SETS.dinoOrigami.length === 16 && SETS.dinoOrigami.includes("trex"), `ERROR: origami con ${SETS.dinoOrigami.length} dinosaurios.`);
+          for (const f of SETS.dinoOrigami) for (const q of FG[f].parts) {
+            const whole = areaOf(q.cmds.filter((c) => c[0] !== "Z").map((c) => [c[1], c[2]])), sum = q.facets.reduce((acc, p) => acc + areaOf(p), 0);
+            assert.ok(Math.abs(whole - sum) < 1e-6, `ERROR: ${f}: las facetas no cubren la pieza (${sum.toFixed(3)} de ${whole.toFixed(3)}).`);
+            assert.ok(q.facets.every((p) => p.every((b, i) => { const a = p[(i + p.length - 1) % p.length], c = p[(i + 1) % p.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > -1e-6; })), `ERROR: ${f}: faceta no convexa.`);
+          }
           for (const r of RB.filter((x) => !x.style.startsWith("zen_flow"))) for (let k = 0; k < pick([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).length; k++) {
             const d = { body: [], defs: [] };
             await generateZentangle(d, { seed: 900 + k, presetName: r.style, overrides: { seed: 900 + k, figurePage: k }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, pageIndex: k, bookSeed: 31 });

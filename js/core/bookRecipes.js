@@ -15,7 +15,7 @@ export const BOOK_RECIPES = [
     style: "zen_figure_glass", designs: 30, progressive: false, guide: false, spreads: false, turn: false },
   { id: "dino", label: "🦖 Dinosaurios", hint: "T. rex, triceratops, estegosaurio, braquiosaurio, pterosaurio, plesiosaurio… con patrones; de fácil a difícil.",
     style: "zen_figure_dino", designs: 22, progressive: true, guide: true, spreads: false, turn: false },
-  { id: "origami", label: "🦕 Solo origami", hint: "Dinosaurios como papel doblado: líneas rectas y caras grandes, fáciles de colorear. Sin T. rex: en papel doblado no se reconoce.",
+  { id: "origami", label: "🦕 Solo origami", hint: "Dinosaurios como papel doblado: líneas rectas y caras grandes, fáciles de colorear. T. rex, triceratops, velocirraptor y 13 más.",
     style: "zen_figure_dino_origami", designs: 20, progressive: false, guide: false, spreads: false, turn: false },
   { id: "bio", label: "🧬 Biología", hint: "Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… ciencia para colorear.",
     style: "zen_figure_bio", designs: 26, progressive: true, guide: false, spreads: false, turn: false },

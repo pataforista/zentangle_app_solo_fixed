@@ -26,6 +26,7 @@ import { TAROT } from "./figureTarot.js";
 import { flatten, inside, bboxOf, ell, xform, arcCmds, polyCmds, taper, qpts, smoothPoly, bone, unionOutline } from "./figureGeometry.js";
 import { SCIENCE } from "./figureScience.js";
 import { REDRAWN } from "./figureShapes.js";
+import { DINOS } from "./figureDinos.js";
 
 const TAU = Math.PI * 2;
 const W = "#fff";
@@ -900,22 +901,22 @@ export const FIGURES = {
     science: "bio", hide: true,
   },
   chromosome: REDRAWN.chromosome,
-  trex: REDRAWN.trex,
-  spinosaurus: THEMED.spinosaurus,
-  parasaurolophus: THEMED.parasaurolophus,
-  stegosaurus: REDRAWN.stegosaurus,
-  triceratops: REDRAWN.triceratops,
-  brachiosaurus: REDRAWN.brachiosaurus,
-  ankylosaurus: REDRAWN.ankylosaurus,
-  pterosaur: REDRAWN.pterosaur,
-  allosaurus: THEMED.allosaurus,
-  velociraptor: THEMED.velociraptor,
-  pachycephalosaurus: THEMED.pachycephalosaurus,
-  iguanodon: THEMED.iguanodon,
-  diplodocus: REDRAWN.diplodocus,
-  dimetrodon: REDRAWN.dimetrodon,
-  plesiosaur: REDRAWN.plesiosaur,
-  mosasaurus: REDRAWN.mosasaurus,
+  trex: DINOS.trex,
+  spinosaurus: DINOS.spinosaurus,
+  parasaurolophus: DINOS.parasaurolophus,
+  stegosaurus: DINOS.stegosaurus,
+  triceratops: DINOS.triceratops,
+  brachiosaurus: DINOS.brachiosaurus,
+  ankylosaurus: DINOS.ankylosaurus,
+  pterosaur: DINOS.pterosaur,
+  allosaurus: DINOS.allosaurus,
+  velociraptor: DINOS.velociraptor,
+  pachycephalosaurus: DINOS.pachycephalosaurus,
+  iguanodon: DINOS.iguanodon,
+  diplodocus: DINOS.diplodocus,
+  dimetrodon: DINOS.dimetrodon,
+  plesiosaur: DINOS.plesiosaur,
+  mosasaurus: DINOS.mosasaurus,
   ammonite: {
     rot: 0.3,
     parts: AMMO.ch.map((cmds, k) => ({ cmds, strings: { angle: k * 0.52, a: [1, 1], b: [0, 1] } })),
@@ -1132,11 +1133,7 @@ export const FIGURE_SETS = {
   kids: ["owl", "cat", "fish", "turtle", "elephant", "snail", "bird", "whale", "mushroom", "tree", "bear", "rabbit", "penguin", "fox"],
 };
 // Temas de ciencia: se leen de la etiqueta `science` de cada figura.
-// Bípedos por esqueleto: en origami no se leen (5–6 vértices). En contorno suave sí,
-// y desde el motor 3.1 cada uno tiene su cabeza y su rasgo propio: van todos al libro.
-const BIPEDS = ["trex", "allosaurus", "velociraptor", "spinosaurus", "parasaurolophus", "pachycephalosaurus", "iguanodon"];
-// Libro de dinosaurios: todos ilustrados. El estegosaurio y el triceratops, ya
-// redibujados, dejan el origami (cabeza sin ojo y patas en bloque).
+// Libro de dinosaurios (figureDinos.js, motor 3.2): geométricos.
 FIGURE_SETS.dino = ["trex", "stegosaurus", "triceratops", "brachiosaurus", "diplodocus", "ankylosaurus", "dimetrodon", "pterosaur", "plesiosaur", "mosasaurus", "ammonite",
   "spinosaurus", "parasaurolophus", "allosaurus", "velociraptor", "pachycephalosaurus", "iguanodon"];
 FIGURE_SETS.ocean = ["whale", "turtle", "seahorse", "jellyfish", "koi", "fish", "nautilus", "ammonite", "octopus", "crab"];
@@ -1146,9 +1143,8 @@ FIGURE_SETS.christmas = ["pine", "snowflake", "candle", "bell", "reindeer", "bau
 FIGURE_SETS.tarot = Object.keys(TAROT); // arcanos 0–XXI, en orden
 // Sin páginas origami en el libro de dinosaurios desde el motor 3.1.
 FIGURE_SETS.dinoOrigamiMix = [];
-// Origami: todos los que se leen bien simplificados (paquicefalosaurio e
-// iguanodonte quedaban idénticos al T. rex).
-FIGURE_SETS.dinoOrigami = [...FIGURE_SETS.dino.filter((f) => !BIPEDS.includes(f))]; // sin bípedos
+// Origami: los mismos sobre fondo de caras rectas, sin la amonita.
+FIGURE_SETS.dinoOrigami = FIGURE_SETS.dino.filter((f) => FIGURES[f].folded);
 FIGURE_SETS.bio = FIGURE_IDS.filter((f) => FIGURES[f].science === "bio");
 // Críptidos kawaii (motor 3.1): cada uno con una silueta y un rasgo propios.
 FIGURE_SETS.cryptids = ["bigfoot", "nessie", "seaserpent", "thunderbird", "mothman", "yeti", "chupacabra", "kraken", "greyalien", "ufo", "wendigo", "frogman", "goblin", "owlman", "jackalope", "jerseydevil",
@@ -1528,7 +1524,8 @@ export async function generateZenFigure(doc, opts) {
   if (card) a = { x: a.x, y: a.y + card.h, w: a.w, h: a.h - 2 * card.h };
   // Origami: todos los contornos pasan a polígonos de pocos vértices.
   const ang = opts.figureAngular ? (list) => (list || []).map((q) => ({ ...q, cmds: angularize(q.cmds, 0.026) })) : (l) => l;
-  const def = opts.figureAngular ? { ...def0, parts: ang(def0.parts), back: ang(def0.back), front: ang(def0.front),
+  // Las figuras ya geométricas (dinosaurios) se dejan como están.
+  const def = opts.figureAngular && !def0.folded ? { ...def0, parts: ang(def0.parts), back: ang(def0.back), front: ang(def0.front),
     silhouette: def0.silhouette && def0.silhouette.map((c) => angularize(c, 0.026)) } : def0;
   const parts = def.parts, back = def.back || [], front = def.front || [];
 
@@ -1553,6 +1550,8 @@ export async function generateZenFigure(doc, opts) {
   // un lado o esquina: más fondo para colorear) o «zoom» (más grande que la
   // página y recortada por el marco, como un primer plano).
   const layouts = { center: 0.4, offset: 0.35, zoom: 0.25 };
+  // Origami y dinosaurios geométricos recortados por el marco dejan de leerse: van enteros.
+  const whole = opts.figureAngular || def.folded;
   let layout = layouts[opts.figureLayout] !== undefined ? opts.figureLayout : null;
   const lr = rng();
   // Variante por aparición (libro): cuando la figura vuelve a salir cambia de
@@ -1562,7 +1561,7 @@ export async function generateZenFigure(doc, opts) {
   const variant = Number.isInteger(opts.figureCycle) && opts.figureCycle >= 0 && !empty
     ? { cycle: opts.figureCycle, rng: createRNG(hash(opts.figureVariantKey >>> 0, 0x7a11)) } : null;
   if (!layout && variant) {
-    const left = Object.entries(layouts).filter(([k]) => !(opts.figureAngular && k === "zoom"));
+    const left = Object.entries(layouts).filter(([k]) => !(whole && k === "zoom"));
     const order = [];
     while (left.length) {
       let r = variant.rng() * left.reduce((acc, [, w]) => acc + w, 0), k = left.length - 1;
@@ -1576,15 +1575,14 @@ export async function generateZenFigure(doc, opts) {
   }
   if (card) layout = "center";
   if (!layout) layout = empty ? "center" : lr < 0.4 ? "center" : lr < 0.75 ? "offset" : "zoom";
-  // Origami recortado por el marco deja de leerse: se queda entero.
-  if (opts.figureAngular && layout === "zoom") layout = "center";
+  if (whole && layout === "zoom") layout = "center";
   // Figuras delgadas o apaisadas (neurona, mosasaurio, diplodoco): en «offset»
   // quedaban diminutas en un mar de fondo. Se mueven igual, pero se encogen poco.
   // Área de la UNIÓN de las piezas (no la suma: las piezas solapadas contaban dos veces
   // y sobrestimaban la cobertura, p. ej. owl 61 % frente a 49 % medido en raster).
   const silArea = unionAreaUnit(silCmds.map((c) => flatten(c, (u, v) => [u * Math.cos(rot) - v * Math.sin(rot), u * Math.sin(rot) + v * Math.cos(rot)])), ub);
   const thin = (silArea * sFit * sFit) / (a.w * a.h) < SMALL_FIGURE_COVER;
-  const s0 = sFit * (layout === "offset" ? (thin ? rFloat(rng, 0.86, 0.94) : rFloat(rng, 0.66, 0.8)) : layout === "zoom" ? rFloat(rng, 1.1, 1.22) : 1);
+  const s0 = sFit * (layout === "offset" ? (thin || def.folded ? rFloat(rng, 0.86, 0.94) : rFloat(rng, 0.66, 0.8)) : layout === "zoom" ? rFloat(rng, 1.1, 1.22) : 1);
   // Encaje por área (R6): una figura delgada encajada por su caja deja la página
   // casi vacía (diplodoco, neurona: 6-12 % del marco). Se amplía hasta cubrir
   // ~18 % y lo que no cabe se recorta por el lado contrario a la cabeza. La
@@ -1598,7 +1596,7 @@ export async function generateZenFigure(doc, opts) {
     const dp = (headDeco() || []).filter((q) => q && q.cmds).flatMap((q) => flatten(q.cmds, (u, v) => [u * Math.cos(rot) - v * Math.sin(rot), u * Math.sin(rot) + v * Math.cos(rot)])).flat();
     if (dp.length) { const db = bboxOf([dp]); headU = (db.x0 + db.x1) / 2; headV = (db.y0 + db.y1) / 2; }
   }
-  const maxBoost = opts.figureFit === "box" || empty || layout === "zoom" ? 1 : headU === null ? 1.15 : opts.figureAngular ? 1.25 : 1.4;
+  const maxBoost = opts.figureFit === "box" || def.fit === "box" || empty || layout === "zoom" ? 1 : headU === null ? 1.15 : opts.figureAngular ? 1.25 : 1.4;
   const boost = cov0 < FIT_COVER ? Math.min(maxBoost, Math.sqrt(FIT_COVER / Math.max(cov0, 1e-6))) : 1;
   const s = s0 * boost;
   // Cobertura real de la silueta sobre el marco (para auditoría M2).
@@ -2344,7 +2342,7 @@ export async function generateZenFigure(doc, opts) {
     const rings = flatten(p.cmds, tf);
     const dc = shapeD(p.cmds, 0);
     const pc = clipOf(dc);
-    if (fStyle !== "strings") return facetPartSvg(p, rings, dc, pc);
+    if (p.facets || fStyle !== "strings") return facetPartSvg(p, rings, dc, pc);
     // El ángulo de los strings es relativo a la figura: se suma su giro.
     const skelRaw = p.skeleton || p.strings?.skeleton;
     const skelPts = skelRaw && Array.isArray(skelRaw) && skelRaw.length >= 2
@@ -2404,20 +2402,22 @@ export async function generateZenFigure(doc, opts) {
   const facetPartSvg = (p, rings, dc, pc) => {
     const bb = bboxOf(rings), A = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
     const target = fStyle === "glass" ? Math.max(260, gap * gap * 70) : Math.max(450, A / (level === null ? 14 : 8 + 10 * level));
-    const facets = facetSections(rng, rings, target);
+    const facets = p.facets ? p.facets.map((q) => { const pts = q.map(([u, v]) => { const [x, y] = tf(u, v); return { x, y }; }); return { pts, ...bboxOf([pts]), area: Math.abs(pts.reduce((s2, m, i) => { const n = pts[(i + 1) % pts.length]; return s2 + m.x * n.y - n.x * m.y; }, 0)) / 2 }; }) : facetSections(rng, rings, target);
     const inner = [];
     const lines = pb(sketchy * 0.5);
     for (const f of facets) {
       lines.moveTo(f.pts[0].x, f.pts[0].y);
       for (let i = 1; i < f.pts.length; i++) lines.lineTo(f.pts[i].x, f.pts[i].y);
       lines.close();
-      if (empty || f.area < gap * gap * 30 || (rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
+      // Geométricas: pocas caras lisas; con muchas, la figura pesa lo mismo que el fondo y se pierde.
+      if (p.facets && rng() < 0.25) continue;
+      if (empty || f.area < gap * gap * 30 || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
       inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4))}</g>`);
     }
     // Margen blanco junto a las aristas (y el contorno): sin astillas de tangle.
     if (fStyle !== "glass") inner.push(`<path d="${lines.d} ${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>`);
     inner.push(el(lines.d, "none", fStyle === "glass" ? strStroke * 1.3 : strStroke));
-    return `<path d="${dc}" fill="#fff" stroke="none"/><g clip-path="url(#${pc})">${inner.join("")}</g>${el(shapeD(p.cmds), "none", outStroke)}`;
+    return `<path d="${dc}" fill="#fff" stroke="none"/><g clip-path="url(#${pc})">${inner.join("")}</g>${el(shapeD(p.cmds), "none", p.facets ? strStroke * 1.3 : outStroke)}`;
   };
 
   // Un detalle pequeño y cerrado (oreja, botón) tapa el tangle de
@@ -2438,6 +2438,8 @@ export async function generateZenFigure(doc, opts) {
     if (def.center) figure.push(decoSvg(def.center()));
   } else {
     const nest = kidsBg ? nestedSvg() : null; // infantil: antes que las partes, para que sus detalles la esquiven
+    // Geométricas: un solo contorno grueso para todas las piezas, por debajo.
+    if (def.folded) figure.push(...silCmds.map((cm) => el(shapeD(cm), W, outStroke * 2.4)));
     figure.push(...parts.map(partSvg), ...pieces(front, true), nest ?? nestedSvg());
     if (def.deco) figure.push(decoSvg(def.deco()));
   }
