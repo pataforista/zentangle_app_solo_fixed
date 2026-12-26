@@ -15,12 +15,12 @@ export function fillParadox(rng, r, cfg) {
     if (!poly || poly.length < 3) return null;
 
     const minDim = Math.min(r.x1 - r.x0, r.y1 - r.y0);
-    // Pocos pasos: la recursión se acumula hacia el centro y entinta la celda
-    const steps = Math.min(9, Math.floor(minDim / 5));
-    const ratio = rFloat(rng, 0.12, 0.18);
+    // Pocos pasos y giro amplio: evita astillas microscópicas en las puntas
+    const steps = Math.min(6, Math.max(2, Math.floor(minDim / 7)));
+    const ratio = rFloat(rng, 0.18, 0.24);
 
-    _drawParadoxTriangle(b, [poly[0], poly[1], poly[2]], steps, ratio, cfg.minGapMm * 1.2);
-    _drawParadoxTriangle(b, [poly[0], poly[3], poly[2]], steps, ratio, cfg.minGapMm * 1.2);
+    _drawParadoxTriangle(b, [poly[0], poly[1], poly[2]], steps, ratio, cfg.minGapMm * 1.9);
+    _drawParadoxTriangle(b, [poly[0], poly[3], poly[2]], steps, ratio, cfg.minGapMm * 1.9);
     
     return b.d;
 }
@@ -112,9 +112,9 @@ export function fillFlux(rng, r, cfg) {
     b.circle(f.x, f.y, core);
     if (core > gap * 2.4) b.circle(f.x, f.y, core - gap);
 
-    // Tantos pétalos como quepan con ~3 huecos de ancho a media altura
+    // Tantos pétalos como quepan con ~4 huecos de ancho a media altura
     const mid = (core + R) / 2;
-    const n = Math.max(7, Math.min(22, Math.floor((Math.PI * 2 * mid) / (gap * 3.4))));
+    const n = Math.max(6, Math.min(18, Math.floor((Math.PI * 2 * mid) / (gap * 4.2))));
     const half = Math.PI / n;
     const a0 = rFloat(rng, 0, Math.PI * 2);
     const tipJitter = R * 0.04;
@@ -122,11 +122,11 @@ export function fillFlux(rng, r, cfg) {
     for (let i = 0; i < n; i++) {
         const a = a0 + i * 2 * half;
         const tip = R - rFloat(rng, 0, tipJitter);
-        _petal(b, f, a, half * 0.96, core, tip);
-        // Aura interior del pétalo si hay sitio para colorear entre líneas
-        const innerHalf = half * 0.5;
-        if (mid * innerHalf * 2 > gap * 2 && tip - core > gap * 4) {
-            _petal(b, f, a, innerHalf, core + gap, tip - gap * 1.6);
+        _petal(b, f, a, half, core, tip);
+        // Aura interior del pétalo solo si deja suficiente espacio coloreable
+        const innerHalf = half * 0.48;
+        if (mid * innerHalf * 2 > gap * 2.6 && tip - core > gap * 5.2) {
+            _petal(b, f, a, innerHalf, core + gap * 1.2, tip - gap * 2.0);
         }
     }
     return b.d;

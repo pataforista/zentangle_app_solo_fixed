@@ -41,16 +41,15 @@ export function fillAuraSquares(rng, r, cfg) {
 export function fillCrosses(rng, r, cfg) {
     const b = new PathBuilder({ sketchy: cfg.sketchy, rng });
     const minDim = Math.min(r.x1 - r.x0, r.y1 - r.y0);
-    // Escalar con la celda: en celdas grandes evitamos un campo denso de cruces
-    const base = rFloat(rng, Math.max(cfg.minGapMm * 1.6, 2.2), Math.max(cfg.minGapMm * 2.2, 3.2));
-    const step = Math.max(base, minDim / 11);
-    const s = step * 0.26; // arm length; keep crosses well separated
-    const sw = cfg.patternStrokeMm;
+    // Escalar con la celda: cruces de trazo simple para evitar microhuecos internos
+    const base = rFloat(rng, Math.max(cfg.minGapMm * 2.1, 3.0), Math.max(cfg.minGapMm * 2.9, 4.2));
+    const step = Math.max(base, minDim / 10);
+    const s = step * 0.25; // arm length; keep crosses well separated
 
     for (let x = r.x0 + step / 2; x < r.x1; x += step) {
         for (let y = r.y0 + step / 2; y < r.y1; y += step) {
-            b.taperedLine(x - s, y - s, x + s, y + s, sw);
-            b.taperedLine(x + s, y - s, x - s, y + s, sw);
+            b.moveTo(x - s, y - s).lineTo(x + s, y + s);
+            b.moveTo(x + s, y - s).lineTo(x - s, y + s);
         }
     }
     return b.d;
@@ -124,34 +123,34 @@ export function fillCircuit(rng, r, cfg) {
     const b = new PathBuilder({ sketchy: cfg.sketchy, rng });
     const w = r.x1 - r.x0, h = r.y1 - r.y0;
     const minDim = Math.min(w, h);
-    const step = rFloat(rng, Math.max(cfg.minGapMm * 1.5, minDim * 0.1), Math.max(cfg.minGapMm * 2.5, minDim * 0.2));
-    const sw = cfg.patternStrokeMm;
+    const step = rFloat(rng, Math.max(cfg.minGapMm * 2.5, minDim * 0.12), Math.max(cfg.minGapMm * 3.3, minDim * 0.22));
+    const padMin = Math.max(1.05, cfg.minGapMm * 0.78), padMax = Math.max(1.35, cfg.minGapMm * 0.98);
     
-    // Draw an orthogonal circuit board (Manhattan routing)
+    // Draw an orthogonal circuit board (Manhattan routing); lines stop at pad edge
+    // so circular pads stay intact and colorable instead of sliced into slivers.
     let y = r.y0 + step / 2;
     while (y < r.y1) {
         let x = r.x0 + step / 2;
-        b.moveTo(x, y);
         while (x < r.x1) {
             const nextX = Math.min(r.x1, x + step * rInt(rng, 1, 4));
-            b.lineTo(nextX, y);
-            
-            if (rng() < 0.3 && nextX < r.x1) {
-                // Draw a node
-                b.circle(nextX, y, rFloat(rng, 0.4, 0.9));
-                // Optional vertical branch
+            if (rng() < 0.3 && nextX < r.x1 - padMax && nextX - x > padMax * 2) {
+                const rad = rFloat(rng, padMin, padMax);
+                b.moveTo(x, y).lineTo(nextX - rad, y);
+                b.circle(nextX, y, rad);
                 if (rng() < 0.5) {
                     const dirY = rng() < 0.5 ? 1 : -1;
                     const branchY = y + dirY * step * rInt(rng, 1, 3);
-                    if (branchY > r.y0 && branchY < r.y1) {
-                        b.moveTo(nextX, y);
-                        b.lineTo(nextX, branchY);
-                        b.circle(nextX, branchY, rFloat(rng, 0.3, 0.7));
+                    const rad2 = rFloat(rng, padMin, padMax * 0.92);
+                    if (branchY > r.y0 + padMax && branchY < r.y1 - padMax && Math.abs(branchY - y) > rad + rad2 + 0.5) {
+                        b.moveTo(nextX, y + dirY * rad).lineTo(nextX, branchY - dirY * rad2);
+                        b.circle(nextX, branchY, rad2);
                     }
                 }
-                b.moveTo(nextX, y);
+                x = nextX + rad;
+            } else {
+                b.moveTo(x, y).lineTo(nextX, y);
+                x = nextX;
             }
-            x = nextX;
         }
         y += step;
     }

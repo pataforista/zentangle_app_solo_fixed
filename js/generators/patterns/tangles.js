@@ -93,32 +93,34 @@ export function fillPrintemps(rng, r, cfg) {
   const b = new PathBuilder({ sketchy: cfg.sketchy, rng });
   const w = r.x1 - r.x0, h = r.y1 - r.y0;
   const minDim = Math.min(w, h);
-  const cell = Math.max(cfg.minGapMm * 3.2, minDim / rInt(rng, 3, 5));
+  const gap = cfg.minGapMm;
+  const cell = Math.max(gap * 4.6, minDim / rInt(rng, 3, 5));
   const cols = Math.max(1, Math.round(w / cell));
   const rows = Math.max(1, Math.round(h / cell));
   const dx = w / cols, dy = h / rows;
   const maxR = Math.min(dx, dy) * 0.42;
+  // Cada vuelta deja al menos ~1.2 huecos para no formar manchitas en celdas chicas
+  const turns = Math.min(2.4, Math.max(1.15, (maxR - gap * 0.45) / (gap * 1.2)));
 
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j < rows; j++) {
       const cx = r.x0 + dx * (i + 0.5) + (j % 2 ? dx * 0.12 : 0);
       const cy = r.y0 + dy * (j + 0.5);
-      _spiral(b, cx, cy, maxR, rFloat(rng, 0, Math.PI * 2), rng() < 0.5 ? 1 : -1);
+      _spiral(b, cx, cy, maxR, rFloat(rng, 0, Math.PI * 2), rng() < 0.5 ? 1 : -1, turns, Math.min(maxR * 0.25, gap * 0.45));
     }
   }
   return b.d;
 }
 
-function _spiral(b, cx, cy, maxR, a0, dir) {
-  const turns = 2.6;
+function _spiral(b, cx, cy, maxR, a0, dir, turns = 2.4, r0 = 0) {
   const total = turns * Math.PI * 2;
   // Muestreo fino: con ~20 tramos las espirales chicas salían poligonales.
   const steps = Math.max(40, Math.round(maxR * 16));
-  b.moveTo(cx, cy);
+  b.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0);
   for (let s = 1; s <= steps; s++) {
     const t = s / steps;
     const a = a0 + dir * total * t;
-    const rad = maxR * t;
+    const rad = r0 + (maxR - r0) * t;
     b.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
   }
 }
