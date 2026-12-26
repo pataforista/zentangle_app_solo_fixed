@@ -1701,6 +1701,8 @@ export async function generateZenFigure(doc, opts) {
   // Fondos temáticos: si el preset define themedBackground, usar el generador
   // específico del tema (dino → helechos, ocean → burbujas, etc.).
   const bgPick = (dflt) => (variant ? (Math.floor(variant.rng() * 2) + variant.cycle) % 2 === 0 ? "rays" : "strings" : dflt);
+  // Figuras geométricas (pocas caras grandes): fondo más abierto, para que destaque la forma.
+  const bgGap = def.folded ? 2.7 : BG_GAP;
   const themedBgFn = opts.themedBackground && THEME_BG_GENERATORS[opts.themedBackground] ? THEME_BG_GENERATORS[opts.themedBackground] : null;
   // El tema va como capa sobre el fondo de tangles (por defecto): solo, el
   // fondo quedaba casi en blanco (un puñado de estrellas). «only» lo deja solo
@@ -1792,7 +1794,7 @@ export async function generateZenFigure(doc, opts) {
       const t = pickTangle(BG_POOL);
       // El patrón cubre solo la caja de su cuña: generarlo sobre toda la
       // página era lento y resvg descarta contenido mucho mayor que el lienzo.
-      bg.push(`<g clip-path="url(#${cid})">${tangleIn(t, bboxOf([wedge]), BG_GAP)}</g>`);
+      bg.push(`<g clip-path="url(#${cid})">${tangleIn(t, bboxOf([wedge]), bgGap)}</g>`);
     }
     const lines = pb(sketchy * 0.6);
     for (const t of rays) lines.moveTo(fx, fy).lineTo(fx + Math.cos(t) * Rr, fy + Math.sin(t) * Rr);
@@ -1831,7 +1833,7 @@ export async function generateZenFigure(doc, opts) {
       // se lee como un error. El sorteo se mantiene para no mover la semilla.
       if (rng() < 0.1 && sct.area < a.w * a.h * 0.02) continue;
       const ca = clipOf(polyD(clipToRect(sec.stripA(sct.i), frame))), cb = clipOf(polyD(sec.stripB(sct.j)));
-      bg.push(`<g clip-path="url(#${ca})"><g clip-path="url(#${cb})">${tangleIn(pickTangle(BG_POOL), sct, BG_GAP)}</g></g>`);
+      bg.push(`<g clip-path="url(#${ca})"><g clip-path="url(#${cb})">${tangleIn(pickTangle(BG_POOL), sct, bgGap)}</g></g>`);
     }
     const lines = pb(sketchy * 0.6);
     for (const p of sec.lines) smoothPath(lines, p);
@@ -1845,7 +1847,7 @@ export async function generateZenFigure(doc, opts) {
     // Origami (R4): piezas de fondo mayores que las de la figura y la mitad lisas,
     // para que la figura no se pierda entre facetas iguales a las suyas.
     const lightBg = !!opts.figureAngular;
-    const target = fStyle === "glass" ? 900 : lightBg ? 1900 : 1100;
+    const target = fStyle === "glass" ? 900 : lightBg ? (def.folded ? 3000 : 1900) : 1100;
     const facets = facetSections(rng, frameRings, target);
     const lines = pb(sketchy * 0.4);
     for (const f of facets) {
@@ -1858,7 +1860,7 @@ export async function generateZenFigure(doc, opts) {
       // leían como huecos sin nada que colorear).
       if (fStyle === "glass" || f.area < 200 || (rng() < 0.3 && f.area < a.w * a.h * 0.02)) continue;
       if (lightBg && rng() < 0.5 && f.area < 1500) continue;
-      bg.push(`<g clip-path="url(#${clipOf(polyD(poly))})">${tangleIn(pickTangle(BG_POOL), f, BG_GAP)}</g>`);
+      bg.push(`<g clip-path="url(#${clipOf(polyD(poly))})">${tangleIn(pickTangle(BG_POOL), f, bgGap)}</g>`);
     }
     if (fStyle !== "glass") bg.push(`<path d="${lines.d}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.6)}"/>`);
     bgLines.push(el(lines.d, "none", fStyle === "glass" ? strStroke * 1.3 : strStroke));
@@ -2410,7 +2412,7 @@ export async function generateZenFigure(doc, opts) {
       for (let i = 1; i < f.pts.length; i++) lines.lineTo(f.pts[i].x, f.pts[i].y);
       lines.close();
       // Geométricas: pocas caras lisas; con muchas, la figura pesa lo mismo que el fondo y se pierde.
-      if (p.facets && rng() < 0.25) continue;
+      if (p.facets && rng() < 0.2) continue;
       if (empty || f.area < gap * gap * 30 || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
       inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4))}</g>`);
     }
