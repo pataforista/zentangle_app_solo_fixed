@@ -1611,7 +1611,9 @@ async function runTests() {
           for (const f of SETS.dinoOrigami) for (const q of FG[f].parts) {
             const whole = areaOf(q.cmds.filter((c) => c[0] !== "Z").map((c) => [c[1], c[2]])), sum = q.facets.reduce((acc, p) => acc + areaOf(p), 0);
             assert.ok(Math.abs(whole - sum) < 1e-6, `ERROR: ${f}: las facetas no cubren la pieza (${sum.toFixed(3)} de ${whole.toFixed(3)}).`);
-            assert.ok(q.facets.every((p) => p.every((b, i) => { const a = p[(i + p.length - 1) % p.length], c = p[(i + 1) % p.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > -1e-6; })), `ERROR: ${f}: faceta no convexa.`);
+            // Convexa: todos los giros en el mismo sentido (cualquiera de los dos).
+            const turns = (p) => p.map((b, i) => { const a = p[(i + p.length - 1) % p.length], c = p[(i + 1) % p.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); });
+            assert.ok(q.facets.every((p) => { const t = turns(p); return t.every((v) => v > -1e-6) || t.every((v) => v < 1e-6); }), `ERROR: ${f}: faceta no convexa.`);
           }
           for (const r of RB.filter((x) => !x.style.startsWith("zen_flow"))) for (let k = 0; k < pick([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).length; k++) {
             const d = { body: [], defs: [] };

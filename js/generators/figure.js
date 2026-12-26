@@ -1702,7 +1702,7 @@ export async function generateZenFigure(doc, opts) {
   // específico del tema (dino → helechos, ocean → burbujas, etc.).
   const bgPick = (dflt) => (variant ? (Math.floor(variant.rng() * 2) + variant.cycle) % 2 === 0 ? "rays" : "strings" : dflt);
   // Figuras geométricas (pocas caras grandes): fondo más abierto, para que destaque la forma.
-  const bgGap = def.folded ? 2.7 : BG_GAP;
+  const bgGap = def.folded ? 2.3 : BG_GAP;
   const themedBgFn = opts.themedBackground && THEME_BG_GENERATORS[opts.themedBackground] ? THEME_BG_GENERATORS[opts.themedBackground] : null;
   // El tema va como capa sobre el fondo de tangles (por defecto): solo, el
   // fondo quedaba casi en blanco (un puñado de estrellas). «only» lo deja solo
@@ -2412,7 +2412,7 @@ export async function generateZenFigure(doc, opts) {
       for (let i = 1; i < f.pts.length; i++) lines.lineTo(f.pts[i].x, f.pts[i].y);
       lines.close();
       // Geométricas: pocas caras lisas; con muchas, la figura pesa lo mismo que el fondo y se pierde.
-      if (p.facets && rng() < 0.2) continue;
+      if (p.facets && rng() < 0.3 && f.area < a.w * a.h * 0.013) continue;
       if (empty || f.area < gap * gap * 30 || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
       inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4))}</g>`);
     }
