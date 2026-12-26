@@ -740,7 +740,7 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "3.1.0", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.1.1", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
@@ -1452,7 +1452,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "3.1.0", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.1.1", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");

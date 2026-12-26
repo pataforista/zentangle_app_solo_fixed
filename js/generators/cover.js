@@ -149,6 +149,9 @@ export async function downloadCoverPdf({ pages, trimWmm, trimHmm, paper = "white
   const { widthMm, heightMm } = spec;
   
   const svgString = generateCoverSvg({ pages, trimWmm, trimHmm, paper, title, author, series });
+  // Ceder el turno al navegador para que termine el evento de clic y pinte el
+  // estado antes de rasterizar el lienzo grande a 300 ppp.
+  await new Promise((r) => setTimeout(r, 0));
   
   // Renderizar SVG a PNG
   const pixelRatio = 300 / 25.4;
@@ -179,7 +182,8 @@ export async function downloadCoverPdf({ pages, trimWmm, trimHmm, paper = "white
     img.src = url;
   });
   
-  const dataUrl = canvas.toDataURL("image/png");
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  const imgData = blob ? new Uint8Array(await blob.arrayBuffer()) : canvas.toDataURL("image/png");
   canvas.width = 0;
   canvas.height = 0;
   
@@ -187,7 +191,7 @@ export async function downloadCoverPdf({ pages, trimWmm, trimHmm, paper = "white
   // putOnlyUsedFonts: sin él jsPDF declara 14 fuentes sin incrustar y KDP
   // puede rechazar la portada (la página es una imagen, no usa ninguna).
   const doc = new jsPDF({ orientation: widthMm > heightMm ? "l" : "p", unit: "mm", format: [widthMm, heightMm], putOnlyUsedFonts: true });
-  doc.addImage(dataUrl, "PNG", 0, 0, widthMm, heightMm, undefined, "FAST");
+  doc.addImage(imgData, "PNG", 0, 0, widthMm, heightMm, undefined, "FAST");
   
   const filename = `portada_${pages}pag_${trimWmm}x${trimHmm}mm.pdf`;
   savePdf(doc, filename);

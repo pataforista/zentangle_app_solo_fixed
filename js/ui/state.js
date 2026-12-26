@@ -174,6 +174,8 @@ export function lockButtons() {
 export async function withBusy(fn) {
   const release = lockButtons();
   try {
+    // Ceder un turno al navegador para completar el clic y pintar el estado bloqueado.
+    await new Promise((r) => setTimeout(r, 0));
     return await fn();
   } finally {
     release();
