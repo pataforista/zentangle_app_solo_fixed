@@ -9,6 +9,7 @@ import { readFileSync, mkdtempSync, existsSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { ENGINE_VERSION } from "../js/core/engineVersion.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 let chromium;
@@ -178,7 +179,7 @@ try {
   const rec = JSON.parse(readFileSync(recPath, "utf8"));
   if (rec.pages?.length !== N || rec.totalPages !== expected) fail("la receta no recoge todas las páginas del libro.");
   if (rec.opts?.showSafeZone !== false) fail("la receta (y el libro) llevan las guías de zona segura.");
-  if (rec.engineVersion !== "3.1.0") fail("la receta no incluye la versión del motor.");
+  if (rec.engineVersion !== ENGINE_VERSION) fail("la receta no incluye la versión del motor.");
   // Con páginas marcadas el PDF no se descarga: hay que arreglarlas o aceptarlas.
   const stillFlagged = await page.$$eval(".book-tile .q-badge.bad", (els) => els.length);
   if (stillFlagged) {
