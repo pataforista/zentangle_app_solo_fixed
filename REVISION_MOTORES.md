@@ -956,9 +956,9 @@ miniaturas, sin prueba con personas.
 
 ### Vuelta de las retiradas (motor 3.1, 25 dic 2026)
 
-Las 11 se redibujaron por puntos (`figureThemes.js`) y vuelven a los libros. Quedan fuera
-`thunderbird` y `seaserpent` (`RETIRED_FIGURES`). Con el resto de dibujos nuevos, R10 queda
-resuelto: críptidos 20 figuras, océano 10, aves 10, gatos 9, Navidad 11 y un tema nuevo,
+Las 11 se redibujaron por puntos (`figureThemes.js`) y vuelven a los libros. También
+volvieron `thunderbird` y `seaserpent` (`RETIRED_FIGURES` queda vacía). Con el resto de dibujos nuevos, R10 queda
+resuelto: críptidos 22 figuras, océano 10, aves 10, gatos 9, Navidad 11 y un tema nuevo,
 tarot, con 22. Cada uno tiene tipo de libro de un clic y ninguna figura sale más de 2 veces.
 
 Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
@@ -971,6 +971,7 @@ Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
 - Huecos infantiles (`faceSpots`): la cría escondida y los lunares del hongo también llevan adorno; donde quede un hueco de 12.5 mm de radio o más se añade otro. `audit:books` falla si una página infantil llega a 15 mm.
 - Temas de adulto (`plain`): las caras y piezas lisas con un hueco de 9 mm de radio o más llevan la misma cenefa, más fina, y adorno. En puntas y curvas cerradas la cenefa se estrecha y se salta la pieza que tocaría a otra.
 - Dobles páginas (`spreadFigureFor`): eligen la figura que queda más lejos de otra página con la misma. Antes, en 154 de 500 libros de 40 diseños la doble iba pegada a su repetida; ahora en ninguno.
+- Biología (`figureScience.js`): ADN, neurona, cerebro, bacteria, ojo y escarabajo redibujados con piezas anchas y en vertical. En el ADN las cintas se cruzan por delante y por detrás.
 - resvg (solo pruebas) pierde a veces un tangle recortado, p. ej. el cromosoma en primer plano con semilla 6; Chromium lo dibuja bien. Un hueco grande en la auditoría se confirma en el navegador antes de tocar el dibujo.
 - Las figuritas escondidas miden la distancia a todo el contorno (`denseRings`), no solo a los vértices: ya no quedan medio tapadas.
 

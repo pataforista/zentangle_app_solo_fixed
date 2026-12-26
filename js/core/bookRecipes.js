@@ -19,7 +19,7 @@ export const BOOK_RECIPES = [
     style: "zen_figure_dino_origami", designs: 20, progressive: false, guide: false, spreads: false, turn: false },
   { id: "bio", label: "🧬 Biología", hint: "Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… ciencia para colorear.",
     style: "zen_figure_bio", designs: 26, progressive: true, guide: false, spreads: false, turn: false },
-  { id: "cryptids", label: "👣 Críptidos", hint: "Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 20 criaturas tiernas del folclore mundial.",
+  { id: "cryptids", label: "👣 Críptidos", hint: "Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 22 criaturas tiernas del folclore mundial.",
     style: "zen_figure_cryptids", designs: 30, progressive: false, guide: false, spreads: false, turn: true },
   { id: "flow", label: "🌀 Flujo de patrones", hint: "Página completa sin figura: bandas curvas o estallido radial, cada región con un patrón distinto. De fácil a difícil.",
     style: "zen_flow_mix", designs: 30, progressive: true, guide: true, spreads: false, turn: false },

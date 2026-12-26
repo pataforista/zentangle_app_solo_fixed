@@ -229,13 +229,6 @@ const TRICE_HORNS = [S([[0.56, -0.16, 1], [0.72, -0.42], [0.98, -0.62, 1], [0.86
 const TRICE_HORN_FAR = S([[0.46, -0.16, 1], [0.54, -0.46], [0.74, -0.72, 1], [0.7, -0.42], [0.6, -0.14, 1]]);
 
 /* ---------- Biología ---------- */
-const BRAIN_OUT = S([[-0.96, -0.02], [-0.88, -0.44], [-0.52, -0.76], [0, -0.86], [0.5, -0.74], [0.86, -0.4], [0.94, 0.0], [0.78, 0.22], [0.3, 0.16], [-0.2, 0.12], [-0.7, 0.24]]);
-const BRAIN = lumpy(BRAIN_OUT, 17, 0.07);
-const GYRI = [[[-0.8, -0.02], [-0.74, -0.28], [-0.58, -0.3], [-0.56, -0.1], [-0.42, -0.12]], [[-0.62, -0.52], [-0.42, -0.62], [-0.36, -0.42], [-0.22, -0.4]], [[-0.38, -0.24], [-0.24, -0.2], [-0.12, -0.3], [-0.12, -0.52], [-0.2, -0.7]],
-  [[0.04, -0.74], [0.1, -0.52], [0.02, -0.34], [0.08, -0.18]], [[0.24, -0.72], [0.32, -0.54], [0.24, -0.38], [0.3, -0.18], [0.46, -0.16]], [[0.5, -0.62], [0.5, -0.42], [0.66, -0.4], [0.78, -0.28]], [[0.5, -0.24], [0.66, -0.18], [0.68, 0.02], [0.82, 0.04]]].map((p) => limb(p, p.map(() => 0.05)));
-const BRAIN_TEMP = lumpy(S([[-0.62, 0.22], [-0.44, 0.02], [0.0, -0.06], [0.42, -0.04], [0.6, 0.12], [0.36, 0.32], [-0.06, 0.44], [-0.46, 0.42]]), 11, 0.055);
-const CEREB = S([[0.26, 0.4], [0.4, 0.2], [0.7, 0.16], [0.9, 0.32], [0.88, 0.52], [0.66, 0.66], [0.4, 0.6]]);
-const BSTEM = S([[0.06, 0.34, 1], [0.12, 0.62], [0.22, 0.98, 1], [0.44, 0.94, 1], [0.38, 0.62], [0.36, 0.34, 1]]);
 
 const MITO = S([[-0.95, 0], [-0.86, -0.34], [-0.56, -0.52], [0, -0.56], [0.56, -0.52], [0.86, -0.34], [0.95, 0], [0.86, 0.34], [0.56, 0.52], [0, 0.56], [-0.56, 0.52], [-0.86, 0.34]]);
 const MITO_IN = (() => { // matriz: contorno interior con crestas alternas
@@ -244,11 +237,6 @@ const MITO_IN = (() => { // matriz: contorno interior con crestas alternas
   for (const x of [0.48, 0.12, -0.24, -0.58]) bot.push(...f(x, 0.42, -1, x === -0.58 ? 0.42 : 0.54));
   return S([[-0.62, -0.38], ...top, [0.76, -0.24], [0.83, 0], [0.76, 0.24], [0.64, 0.38], ...bot, [-0.74, 0.28], [-0.83, 0], [-0.76, -0.24]]); })();
 
-const BACT = limb([[-0.52, 0.04], [-0.2, -0.03], [0.2, -0.03], [0.52, 0.04]], [0.34, 0.36, 0.36, 0.34]);
-const BACT_IN = limb([[-0.52, 0.04], [-0.2, -0.03], [0.2, -0.03], [0.52, 0.04]], [0.25, 0.27, 0.27, 0.25]);
-const BACT_FLAG = [[0.1, 0], [0.0, 2.0], [-0.1, 4.0]].map(([y, ph], k) => limb(Array.from({ length: 11 }, (_, i) => [0.82 + i * 0.075, 0.06 - y * 1.6 + (k - 1) * i * -0.022 * -1 + 0.075 * Math.sin(ph * 0.2 + i * 1.05)]), ramp(11, 0.034, 0.02)));
-const BACT_PILI = [-0.62, -0.42, -0.2, 0.02, 0.24, 0.46, 0.66].flatMap((x, k) => [-1, 1].map((m) => limb([[x, m * 0.3 + 0.02], [x + (k - 3) * 0.018, m * 0.43 + 0.02], [x + (k - 3) * 0.05, m * 0.54 + 0.02]], [0.028, 0.026, 0.024])));
-const BACT_DNA = lumpy(ell(0.02, 0.0, 0.36, 0.13), 7, 0.045);
 
 const HEART_ORG = S([[-0.52, -0.22], [-0.38, -0.42], [-0.1, -0.44], [0.16, -0.4], [0.44, -0.36], [0.62, -0.14], [0.64, 0.18], [0.52, 0.5], [0.36, 0.78], [0.18, 0.9], [-0.04, 0.8], [-0.3, 0.54], [-0.52, 0.2]]);
 const HEART_AORTA = S([[-0.12, -0.38, 1], [-0.18, -0.62], [-0.04, -0.86], [0.2, -0.92], [0.42, -0.8], [0.5, -0.56], [0.48, -0.32, 1], [0.32, -0.32, 1], [0.32, -0.54], [0.24, -0.68], [0.12, -0.68], [0.06, -0.56], [0.1, -0.36, 1]]);
@@ -257,10 +245,6 @@ const HEART_CAVA = S([[-0.46, -0.24, 1], [-0.44, -0.6], [-0.46, -0.9, 1], [-0.28
 const HEART_PULM = S([[0.02, -0.3, 1], [0.1, -0.52], [0.34, -0.56], [0.6, -0.62], [0.82, -0.68, 1], [0.86, -0.52, 1], [0.62, -0.44], [0.4, -0.38], [0.28, -0.26], [0.26, -0.14, 1]]);
 const HEART_ATRIUM = S([[0.4, -0.34], [0.6, -0.38], [0.72, -0.24], [0.68, -0.08], [0.5, -0.12]]);
 
-const EYE_BALL = ell(0.18, 0, 0.7, 0.7);
-const EYE_IRIS = ell(0.44, 0, 0.32, 0.4), EYE_PUPIL = ell(0.49, 0, 0.13, 0.18);
-const EYE_NERVE = S([[-0.36, -0.16, 1], [-0.62, -0.09], [-0.82, 0.02], [-1.04, 0.1, 1], [-1.0, 0.36, 1], [-0.76, 0.26], [-0.56, 0.2], [-0.34, 0.24, 1]]);
-const EYE_MUSCLES = [S([[0.12, -0.74], [-0.2, -0.66], [-0.6, -0.5], [-1.0, -0.42, 1], [-1.02, -0.22, 1], [-0.62, -0.28], [-0.3, -0.38], [0.02, -0.5]]), S([[0.12, 0.74], [-0.2, 0.7], [-0.56, 0.62], [-0.94, 0.66, 1], [-0.96, 0.46, 1], [-0.6, 0.38], [-0.3, 0.4], [0.02, 0.5]])];
 
 const CHROM = [limb([[-0.44, -0.86], [-0.32, -0.44], [-0.07, -0.06], [-0.34, 0.4], [-0.46, 0.84]], [0.15, 0.16, 0.12, 0.16, 0.15]), limb([[0.44, -0.86], [0.32, -0.44], [0.07, -0.06], [0.34, 0.4], [0.46, 0.84]], [0.15, 0.16, 0.12, 0.16, 0.15])];
 
@@ -433,14 +417,9 @@ export const REDRAWN = {
   stegosaurus: { parts: [{ cmds: STEGO, strings: st(0.2, [3, 4], [3, 4]) }], back: [...STEGO_PLATES.map(line), ...STEGO_SPIKES.map(line), ...STEGO_FAR.map(det)], deco: () => [...eye(0.88, 0.22, 0.03), toes(-0.36, 0.86, 0.18), toes(0.26, 0.86, 0.13)], silhouette: [STEGO, ...STEGO_PLATES, ...STEGO_SPIKES, ...STEGO_FAR], branch: 0.86, science: "dino", hide: true },
   triceratops: { parts: [{ cmds: TRICE, strings: st(0.2, [3, 4], [3, 4]) }], back: TRICE_FAR.map(det), front: [line(TRICE_HORN_FAR), det(TRICE_FRILL), line(TRICE_HEAD), ...TRICE_HORNS.map(line)], deco: () => [...eye(0.7, 0.02, 0.038), lines(L([1.0, 0.3], [0.88, 0.22], [0.76, 0.24])), toes(-0.42, 0.88, 0.18), toes(0.16, 0.88, 0.155)], silhouette: [TRICE, TRICE_FRILL, TRICE_HEAD, ...TRICE_HORNS, TRICE_HORN_FAR, ...TRICE_FAR], branch: 0.88, science: "dino", hide: true },
 
-  brain: { parts: [{ cmds: BRAIN, strings: st(0.7, [2, 3], [1, 2]) }], back: [line(BSTEM), line(CEREB)], front: [...GYRI.map(line), { cmds: BRAIN_TEMP, tangle: "any" }],
-    deco: () => [lines(...[0.32, 0.42, 0.52].map((y, k) => L([0.62 + k * -0.04, y + 0.06], [0.76, y + 0.05], [0.88 - k * 0.02, y - 0.02])))], silhouette: [BRAIN, BRAIN_TEMP, CEREB, BSTEM], science: "bio", hide: true },
   mitochondrion: { rot: -0.35, parts: [{ cmds: MITO, strings: st(0.2, [1, 1], [3, 4]) }], front: [line(MITO_IN)], deco: () => [[-0.68, 0.02], [-0.22, -0.3], [0.14, -0.26], [0.66, 0.06], [0.3, 0.32], [-0.42, 0.3]].map(([x, y]) => dot(x, y, 0.03)), silhouette: [MITO], science: "bio", hide: true },
-  bacterium: { rot: -0.3, parts: [{ cmds: BACT, strings: st(0.3, [2, 3], [3, 4]) }], back: [...BACT_FLAG, ...BACT_PILI].map(line), front: [line(BACT_IN), { cmds: BACT_DNA, tangle: "any" }], deco: () => [[-0.56, -0.06], [-0.5, 0.14], [-0.28, 0.19], [0.0, 0.19], [0.3, 0.19], [0.56, 0.12], [0.58, -0.08], [0.32, -0.2], [0.0, -0.22], [-0.3, -0.2]].map(([x, y]) => dot(x, y, 0.032)), silhouette: [BACT, ...BACT_FLAG, ...BACT_PILI], science: "bio", hide: true },
   heartorgan: { parts: [{ cmds: HEART_ORG, strings: st(0.9, [2, 3], [2, 3]) }], back: [line(HEART_CAVA), ...HEART_BR.map(line), det(HEART_AORTA)], front: [line(HEART_PULM), line(HEART_ATRIUM)],
     deco: () => [lines(L([0.36, -0.14], [0.3, 0.16], [0.34, 0.44], [0.24, 0.72]), L([0.31, 0.14], [0.44, 0.26], [0.52, 0.42]), L([0.32, 0.3], [0.16, 0.42], [0.08, 0.6]), L([-0.46, -0.16], [-0.26, 0.0], [-0.14, 0.24], [-0.16, 0.46]), L([-0.2, 0.08], [-0.02, 0.12], [0.08, 0.26]))], silhouette: [HEART_ORG, HEART_AORTA, ...HEART_BR, HEART_CAVA, HEART_PULM, HEART_ATRIUM], science: "bio", hide: true },
-  eyeball: { rot: 0.12, parts: [{ cmds: EYE_BALL, strings: st(PI / 2, [2, 3], [1, 2]) }], back: [det(EYE_NERVE)], front: [...EYE_MUSCLES.map(det), line(EYE_IRIS), line(EYE_PUPIL)],
-    deco: () => [lines(...Array.from({ length: 14 }, (_, k) => { const a = (k * TAU) / 14; return L([0.48 + Math.cos(a) * 0.17, Math.sin(a) * 0.23], [0.445 + Math.cos(a) * 0.28, Math.sin(a) * 0.35]); })), dot(0.55, -0.09, 0.045, 0.06)], silhouette: [EYE_BALL, EYE_NERVE, ...EYE_MUSCLES], science: "bio" },
   chromosome: { rot: 0.15, parts: CHROM.map((cmds, k) => ({ cmds, strings: st(0, [0, 0], [5, 6]), k })), front: [line(ell(0, -0.06, 0.13, 0.1))], silhouette: CHROM, science: "bio", hide: true },
   tardigrade: { rot: 0.05, parts: [{ cmds: TARDI, strings: st(PI / 2, [4, 5], [1, 1]) }], back: [...TARDI_CLAWS.map(line), ...TARDI_LEGS.map(([x, y, r]) => det(tleg(x, y, r)))], front: [line(ell(-0.93, -0.08, 0.075, 0.1))],
     deco: () => [...eye(-0.72, -0.2, 0.045), lines(L([-0.5, -0.36], [-0.42, -0.04], [-0.48, 0.3]), L([-0.12, -0.46], [-0.04, -0.06], [-0.1, 0.36]), L([0.3, -0.44], [0.38, -0.06], [0.3, 0.36]), L([0.66, -0.34], [0.72, -0.02], [0.62, 0.32]))], silhouette: [TARDI, ...TARDI_LEGS.map(([x, y, r]) => tleg(x, y, r)), ell(-0.93, -0.08, 0.075, 0.1)], science: "bio", hide: true },

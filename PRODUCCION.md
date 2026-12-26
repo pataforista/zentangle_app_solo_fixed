@@ -17,7 +17,7 @@ estilo, el nº de diseños y las opciones que mejor le van:
 | 🦖 Dinosaurios | T. rex, triceratops, estegosaurio, braquiosaurio, pterosaurio… con patrones; de fácil a difícil | 22 |
 | 🦕 Solo origami | Dinosaurios como papel doblado (sin bípedos por ahora) | 20 |
 | 🧬 Biología | Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… | 26 |
-| 👣 Críptidos | Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 20 criaturas tiernas del folclore | 30 |
+| 👣 Críptidos | Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 22 criaturas tiernas del folclore | 30 |
 | 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido radial, unos 20 patrones distintos por página. Variantes en «Elegir un estilo a mano»: bandas, estallido y mandala | 30 |
 | 🧸 Infantil | Animales tiernos con zonas amplias y detalles pequeños en los huecos; textos cortos para niños | 28 |
 | 🔮 Tarot | Los 22 arcanos mayores en orden, con marco de carta, número y nombre | 22 |
