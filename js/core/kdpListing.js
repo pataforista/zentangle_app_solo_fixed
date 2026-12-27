@@ -10,6 +10,7 @@
 //   - Todo el arte lineal es original de la app; nada se copia de otros libros.
 
 // Palabras que nunca deben ir en título, subtítulo ni palabras clave.
+import { levelSpan } from "./bookPlan.js";
 export const BLOCKED_TERMS = ["zentangle", "zendala", "zendoodle", "czt", "certified zentangle", "bijou", "zentomology"];
 
 export const containsBlocked = (text) => BLOCKED_TERMS.find((t) => String(text).toLowerCase().includes(t)) || null;
@@ -121,10 +122,10 @@ export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = 
     "Doodle Art para colorear: figuras llenas de patrones",
   ];
   const subtitle = flags.progressive
-    ? `${designs} diseños de fácil a difícil, ${flags.guide ? "con guía paso a paso de patrones" : theme === "kids" ? "con su nivel en cada página" : TEXTLESS_THEMES.has(theme) ? "sin texto en las ilustraciones" : "con nivel y tiempo en cada página"}`
+    ? `${designs} diseños ${levelSpan(flags)}, ${flags.guide ? "con guía paso a paso de patrones" : theme === "kids" ? "con su nivel en cada página" : TEXTLESS_THEMES.has(theme) ? "sin texto en las ilustraciones" : "con nivel y tiempo en cada página"}`
     : `${designs} diseños originales para relajarse y concentrarse`;
   const extras = [];
-  if (flags.progressive) extras.push(theme === "kids" ? "• De fácil a difícil: cada página dice su nivel, del 1 al 5." : TEXTLESS_THEMES.has(theme) ? "• Dificultad progresiva: de los dibujos más sencillos a los más detallados." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y un tiempo aproximado.");
+  if (flags.progressive) extras.push(theme === "kids" ? `• ${levelSpan(flags).replace(/^d/, "D")}: cada página dice su nivel.` : TEXTLESS_THEMES.has(theme) ? "• Dificultad progresiva: los primeros dibujos son los más sencillos y los últimos, los más detallados." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y un tiempo aproximado.");
   if (flags.guide) extras.push("• Guía paso a paso al inicio, de patrones básicos a avanzados, con recuadros para practicar y un pasaporte para marcar los que ya coloreaste.");
   if (spreads) extras.push(spreads === 1 ? "• 1 ilustración a doble página que continúa de una página a la otra." : `• ${spreads} ilustraciones a doble página que continúan de una página a la otra.`);
   if (turnPages) extras.push(`• ${turnPages} página${turnPages > 1 ? "s" : ""} «Tu turno» para dibujar tus propios patrones.`);

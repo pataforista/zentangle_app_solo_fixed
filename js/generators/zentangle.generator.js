@@ -76,10 +76,16 @@ export async function generateZentangle(doc, {
   if (finalOpts.stringStrokeMm === undefined) finalOpts.stringStrokeMm = profile.stringStrokeMm;
   if (finalOpts.minStrokeMm === undefined) finalOpts.minStrokeMm = profile.minStrokeMm;
   // Dificultad progresiva (0 fácil … 1 difícil) en estilos que no son figura:
-  // el hueco mínimo se abre al principio del libro y se cierra al final.
+  // cambian el hueco entre líneas y cuántas piezas lleva la página, y de qué
+  // tamaño. El nivel más alto se queda en lo que
+  // aún cabe colorear; el ajuste propio del estilo cae cerca del nivel 4.
   if (Number.isFinite(finalOpts.difficulty) && finalOpts.cellLayout !== "zen_figure") {
     const dl = Math.min(1, Math.max(0, finalOpts.difficulty));
-    finalOpts.minGapMm = (Number(finalOpts.minGapMm) || 1.4) * (1.25 - 0.4 * dl);
+    const ramp = (lo, hi) => lo + (hi - lo) * dl;
+    const pieces = ramp(0.55, finalOpts.cellLayout === "sampler" ? 1.05 : 1.15), size = 1 / Math.sqrt(pieces);
+    finalOpts.minGapMm = (Number(finalOpts.minGapMm) || 1.4) * ramp(1.6, 0.97);
+    if (finalOpts.cellCount > 1) finalOpts.cellCount = Math.max(4, Math.round(finalOpts.cellCount * pieces));
+    for (const k of ["minCellSizeMm", "hexRadiusMm", "triSideMm"]) if (Number(finalOpts[k])) finalOpts[k] *= size;
   }
   // Figura zentangle dentro de un libro: cada página de figura toma la
   // siguiente figura del libro (no se repite hasta agotar todas).

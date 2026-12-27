@@ -33,15 +33,18 @@ const CLASSIC = [
 ];
 
 // "iconic": imágenes reconocibles + texturas suaves (mezcla más memorable).
-const SOFT = ["bubbles", "scales", "rainbows", "clouds", "flowers", "leaves", "mandala", "honeycomb", "polka", "hearts"];
+const SOFT = ["bubbles", "scales", "rainbows", "clouds", "flowers", "leaves", "honeycomb", "polka", "hearts"];
 
 const ICON_IDS = new Set(ICONS.map((m) => m.id));
 
+// El motivo «mandala» no sale en ningún muestrario: aquí no van mandalas.
+const UNITS = MOTIFS.filter((m) => m.id !== "mandala");
+
 const POOLS = {
-  all: [...MOTIFS, ...ICONS, ...CLASSIC],
+  all: [...UNITS, ...ICONS, ...CLASSIC],
   iconic: [...ICONS, ...MOTIFS.filter((m) => SOFT.includes(m.id))],
   icons: ICONS,
-  modern: MOTIFS,
+  modern: UNITS,
   classic: CLASSIC,
 };
 

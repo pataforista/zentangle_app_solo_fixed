@@ -1317,7 +1317,7 @@ function gothicBackdrop({ x0, y0, x1, y1 }, seed, sw) {
     }
   };
   if (kind === 0) { const x = flip ? x0 : x1, a = flip ? Math.PI / 2 : Math.PI; web(x, y0, a, a + Math.PI / 2, 8, step * 3.4); }
-  else if (kind === 1) web(cx, y0 + h * 0.42, 0, TAU, 16, step * 2.6);
+  else if (kind === 1) web(x0 + w * (flip ? 0.2 : 0.8), y0 + h * 0.2, 0, TAU, 16, step * 2.6);
   else if (kind === 2) { // ventanal de ojivas concéntricas
     for (let k = 0; k * step < w * 0.5 - 4; k++) {
       const q = w * 0.5 - 2 - k * step, top = y0 + h * 0.04 + k * step * 1.25, sp = top + q * 1.5;
@@ -1327,9 +1327,9 @@ function gothicBackdrop({ x0, y0, x1, y1 }, seed, sw) {
     d.push(`M ${fmt(cx)} ${fmt(y0)} L ${fmt(cx)} ${fmt(y1)}`);
     for (const m of [-1, 1]) for (const r of [0.8, 1.6]) d.push(`M ${pt(cx + (m * w) / 2, y0, step * r, m * Math.PI / -2)} A ${fmt(step * r)} ${fmt(step * r)} 0 0 ${m < 0 ? 1 : 0} ${pt(cx + (m * w) / 2, y0, step * r, Math.PI)}`);
   } else { // ojo que todo lo ve: almendras concéntricas e iris
-    const y = y0 + h * 0.46;
-    for (let k = 1; k <= Math.ceil(R / step); k++) { const b = step * k * 1.9, a = b + w * 0.2; d.push(`M ${fmt(cx - a)} ${fmt(y)} Q ${fmt(cx)} ${fmt(y - b)} ${fmt(cx + a)} ${fmt(y)} Q ${fmt(cx)} ${fmt(y + b)} ${fmt(cx - a)} ${fmt(y)} Z`); }
-    for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * TAU; d.push(`M ${pt(cx, y, step * 3.8, a)} L ${pt(cx, y, R, a)}`); }
+    const y = y0 + h * 0.24, ex = x0 + w * (flip ? 0.24 : 0.76);
+    for (let k = 1; k <= Math.ceil(R / step); k++) { const b = step * k * 1.9, a = b + w * 0.2; d.push(`M ${fmt(ex - a)} ${fmt(y)} Q ${fmt(ex)} ${fmt(y - b)} ${fmt(ex + a)} ${fmt(y)} Q ${fmt(ex)} ${fmt(y + b)} ${fmt(ex - a)} ${fmt(y)} Z`); }
+    for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * TAU; d.push(`M ${pt(ex, y, step * 3.8, a)} L ${pt(ex, y, R, a)}`); }
   }
   return `<g data-backdrop="${kind}"><path d="${d.join(" ")}" fill="none" stroke="#000" stroke-width="${fmt(sw)}"/></g>`;
 }
@@ -1341,21 +1341,24 @@ function cardBackdrop({ x0, y0, x1, y1 }, seed, sw) {
   const line = (a, b, c, d) => `M ${fmt(a)} ${fmt(b)} L ${fmt(c)} ${fmt(d)}`, ringAt = (x, y, r) => `M ${fmt(x - r)} ${fmt(y)} a ${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0 a ${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0 Z`;
   // Separación de ~23 mm: limpio, pero sin huecos de más de 13 mm de radio.
   const step = Math.min(24, w * 0.12), n = Math.ceil(Math.hypot(w, h) / step), d = [], disc = [];
+  // El centro de anillos y rayos cae a un lado: centrado tras la figura se lee como mandala.
+  const sx = x0 + w * (flip ? 0.14 : 0.86);
   if (kind === 0) { // disco grande sobre un horizonte
     for (let k = 1; k < h / step; k++) d.push(line(x0, y1 - step * k, x1, y1 - step * k));
-    for (let k = Math.floor((w * 0.48) / step); k >= 1; k--) disc.push(ringAt(cx, y0 + h * 0.42, step * k));
+    for (let k = Math.floor((w * 0.62) / step); k >= 1; k--) disc.push(ringAt(sx, y0 + h * 0.24, step * k));
   } else if (kind === 1) { // dos mitades con arcos desfasados
-    const ya = y0 + h * 0.3, yb = y0 + h * 0.68;
-    for (let k = 1; k <= n; k++) { const r = step * k; d.push(`M ${fmt(cx)} ${fmt(ya - r)} A ${fmt(r)} ${fmt(r)} 0 0 0 ${fmt(cx)} ${fmt(ya + r)}`, `M ${fmt(cx)} ${fmt(yb - r)} A ${fmt(r)} ${fmt(r)} 0 0 1 ${fmt(cx)} ${fmt(yb + r)}`); }
-    d.push(line(cx, y0, cx, y1));
+    const mid = x0 + w * (flip ? 0.26 : 0.74), ya = y0 + h * 0.3, yb = y0 + h * 0.68;
+    for (let k = 1; k <= n; k++) { const r = step * k; d.push(`M ${fmt(mid)} ${fmt(ya - r)} A ${fmt(r)} ${fmt(r)} 0 0 0 ${fmt(mid)} ${fmt(ya + r)}`, `M ${fmt(mid)} ${fmt(yb - r)} A ${fmt(r)} ${fmt(r)} 0 0 1 ${fmt(mid)} ${fmt(yb + r)}`); }
+    d.push(line(mid, y0, mid, y1));
   } else if (kind === 2) { // arcos desde una esquina, sol en la contraria
     const [ax, bx] = flip ? [x0, x1] : [x1, x0];
     for (let k = 1; k <= n; k++) d.push(ringAt(ax, y1, step * k));
     for (const k of [3, 2, 1]) disc.push(ringAt(bx, y0, step * k));
-  } else { // rayos desde el suelo: el doble a partir de media altura
-    const y = y0 + h * 0.8, R = w + h, r1 = h * 0.4;
-    for (let k = 0; k < 36; k++) { const a = ((k + 0.5) / 36) * TAU, r0 = k % 2 ? r1 : step; d.push(line(cx + Math.sin(a) * r0, y - Math.cos(a) * r0, cx + Math.sin(a) * R, y - Math.cos(a) * R)); }
-    for (const r of [step, r1]) d.push(ringAt(cx, y, r));
+  } else { // rayos desde el suelo: el doble a cada anillo
+    const y = y0 + h * 0.92, R = w + h, r1 = h * 0.4;
+    const r2 = h * 0.72;
+    for (let k = 0; k < 72; k++) { const a = ((k + 0.5) / 72) * TAU, r0 = k % 2 ? r2 : k % 4 ? r1 : step * 1.2; d.push(line(sx + Math.sin(a) * r0, y - Math.cos(a) * r0, sx + Math.sin(a) * R, y - Math.cos(a) * R)); }
+    for (const r of [step * 0.6, step * 1.2, (step + r1) / 2, r1, (r1 + r2) / 2, r2]) d.push(ringAt(sx, y, r));
   }
   const p = (q, fill) => `<path d="${q}" fill="${fill}" stroke="#000" stroke-width="${fmt(sw)}"/>`;
   return `<g data-backdrop="${kind}">${p(d.join(" "), "none")}${disc.map((q) => p(q, "#fff")).join("")}</g>`;
@@ -1371,7 +1374,7 @@ export async function generateZenFigure(doc, opts) {
   const level = Number.isFinite(opts.difficulty) ? Math.min(1, Math.max(0, opts.difficulty)) : null;
   // Páginas de flujo: la dificultad mueve poco la separación (1.12→0.95); con 1.3 los patrones
   // salían enormes en regiones de 10–20 mm y dejaban huecos.
-  const gap = Math.max(1.4, clampN(opts.minGapMm, 1, 5, 1.9) * (level === null ? 1 : opts.flowPage ? 1.12 - 0.17 * level : 1.3 - 0.45 * level));
+  const gap = Math.max(1.4, clampN(opts.minGapMm, 1, 5, 1.9) * (level === null ? 1 : opts.flowPage ? 1.12 - 0.17 * level : 1.3 - 0.38 * level));
   // «Tu turno»: la figura queda con sus secciones vacías para dibujar los
   // tangles propios (el fondo, ligero).
   const empty = opts.emptySections === true;
@@ -2295,13 +2298,55 @@ export async function generateZenFigure(doc, opts) {
     return out.join("");
   };
 
+  // Patrón de una cara chica (convexa): eco del contorno, abanico o bandas. Todas
+  // las caras de una pieza (el mismo `group`) usan el mismo, como en un zentangle.
+  const inradius = (q) => { let A = 0, P = 0; q.forEach((m, i) => { const n = q[(i + 1) % q.length]; A += m.x * n.y - n.x * m.y; P += Math.hypot(n.x - m.x, n.y - m.y); }); return Math.abs(A) / P; };
+  // Distancia del centro al lado más cercano: la mitad del ancho en una cara larga.
+  const midRadius = (q) => {
+    const x = q.reduce((s, m) => s + m.x, 0) / q.length, y = q.reduce((s, m) => s + m.y, 0) / q.length;
+    return Math.min(...q.map((m, i) => { const n = q[(i + 1) % q.length]; return Math.abs((n.x - m.x) * (y - m.y) - (n.y - m.y) * (x - m.x)) / (Math.hypot(n.x - m.x, n.y - m.y) || 1); }));
+  };
+  const smallFace = (q, gapMm, group) => {
+    const rho = inradius(q), step = Math.max(1.5, gapMm), N = q.length, seg = (u, v) => `M ${fmt(u[0])} ${fmt(u[1])} L ${fmt(v[0])} ${fmt(v[1])}`;
+    if (rho < Math.max(2.1, step * 1.15)) return ""; // astilla: lisa
+    const kind = hash(seed, 0xca4a + group) % 3;
+    const c = q.reduce((s, m) => [s[0] + m.x / N, s[1] + m.y / N], [0, 0]);
+    if (kind === 0) { // eco: el mismo polígono, cada vez más chico
+      // Radio real: en una hoja de espada el eco dejaría rendijas; ahí van bandas.
+      const d = [], ri = midRadius(q);
+      for (let k = 1; ri - k * step > step * 0.55; k++) { const t = 1 - (k * step) / ri; d.push(`M ${q.map((m) => `${fmt(c[0] + (m.x - c[0]) * t)} ${fmt(c[1] + (m.y - c[1]) * t)}`).join(" L ")} Z`); }
+      if (d.length && ri > step * 1.9) return d.join(" ");
+    }
+    const len = (i) => Math.hypot(q[(i + 1) % N].x - q[i].x, q[(i + 1) % N].y - q[i].y);
+    const long = q.reduce((b, _, i) => (len(i) > len(b) ? i : b), 0), A = q[long], B = q[(long + 1) % N], L = len(long);
+    if (kind === 1 && N <= 5) { // abanico: del vértice más lejano al lado más largo
+      const far = q.reduce((b, m) => { const h = Math.abs((B.x - A.x) * (m.y - A.y) - (B.y - A.y) * (m.x - A.x)) / L; return h > b.h ? { m, h } : b; }, { h: 0 });
+      // Cada gajo, de al menos 16 mm²; en una cara larga saldrían agujas: van bandas.
+      const n = Math.min(5, Math.floor(L / (step * 1.9)), Math.floor((L * far.h) / 2 / 16));
+      if (n < 2) return "";
+      if (far.h > L * 0.45 && far.h < L * 2.2) return Array.from({ length: n - 1 }, (_, i) => { const t = (i + 1) / n, x = A.x + (B.x - A.x) * t, y = A.y + (B.y - A.y) * t; return seg([x, y], [x + (far.m.x - x) * 0.72, y + (far.m.y - y) * 0.72]); }).join(" ");
+    }
+    // Bandas perpendiculares al lado más largo, o inclinadas (dos caras espejo hacen una
+    // espiga). Cada celda, de al menos 15 mm²: cabe la punta de un lápiz.
+    const area = Math.abs(q.reduce((s, m, i) => { const n = q[(i + 1) % N]; return s + m.x * n.y - n.x * m.y; }, 0)) / 2, slant = kind === 1 ? 0.7 : 0;
+    const ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, pr = q.map((m) => (m.x - A.x) * ux + (m.y - A.y) * uy + slant * Math.abs((m.y - A.y) * ux - (m.x - A.x) * uy)), lo = Math.min(...pr), hi = Math.max(...pr), n = Math.max(2, Math.floor((hi - lo) / Math.max(2.5, step * 1.35, (15 * L) / area))), out = [];
+    for (let k = 1; k < n; k++) {
+      const s = lo + ((hi - lo) * k) / n, hit = [];
+      for (let i = 0; i < N; i++) { const j = (i + 1) % N, a0 = pr[i] - s, b0 = pr[j] - s; if ((a0 < 0) !== (b0 < 0)) { const t = a0 / (a0 - b0); hit.push([q[i].x + (q[j].x - q[i].x) * t, q[i].y + (q[j].y - q[i].y) * t]); } }
+      // Sin puntas donde no quepa el lápiz: la banda del extremo se une a la siguiente.
+      const chord = hit.length === 2 ? Math.hypot(hit[0][0] - hit[1][0], hit[0][1] - hit[1][1]) : 0;
+      if (chord > step * 1.6 && chord * Math.min(s - lo, hi - s) > 11) out.push(seg(hit[0], hit[1]));
+    }
+    return out.join(" ");
+  };
+
   // Parte facetada: piezas convexas; en cubista algunas llevan tangle y en
   // vitral todas quedan lisas para colorear.
   const facetPartSvg = (p, rings, dc, pc) => {
     const bb = bboxOf(rings), A = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
     const target = fStyle === "glass" ? Math.max(260, gap * gap * 70) : Math.max(450, A / (level === null ? 14 : 8 + 10 * level));
     const facets = p.facets ? p.facets.map((q) => { const pts = q.map(([u, v]) => { const [x, y] = tf(u, v); return { x, y }; }); return { pts, ...bboxOf([pts]), area: Math.abs(pts.reduce((s2, m, i) => { const n = pts[(i + 1) % pts.length]; return s2 + m.x * n.y - n.x * m.y; }, 0)) / 2 }; }) : facetSections(rng, rings, target);
-    const inner = [];
+    const inner = [], small = [];
     const lines = pb(sketchy * 0.5);
     for (const f of facets) {
       lines.moveTo(f.pts[0].x, f.pts[0].y);
@@ -2309,14 +2354,18 @@ export async function generateZenFigure(doc, opts) {
       lines.close();
       // Geométricas: pocas caras lisas; con muchas, la figura pesa lo mismo que el fondo y se pierde.
       if (p.plain) continue;
-      // Cartas claras: casi la mitad de las caras, lisas (menos es más).
+      // Cartas y láminas: algunas caras chicas lisas de respiro; el resto, con patrón.
       const calm = def.card;
-      if (p.facets && rng() < (def.gothic ? 0.22 : calm ? 0.45 : def.cryptid ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.02 : 0.013)) continue;
+      if (p.facets && rng() < (calm ? 0.14 : def.cryptid ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.008 : 0.013)) continue;
+      // Caras chicas: un tangle cortado deja migajas; llevan un patrón a su medida.
+      const k = 1.3 - 0.3 * (level ?? 0.5);
+      if (calm && !empty && (f.area < gap * gap * 55 * k || inradius(f.pts) < gap * 2.4 * k || midRadius(f.pts) < gap * 1.8)) { const d = smallFace(f.pts, gap, p.group ?? 0); if (d) small.push(el(d, "none", stroke)); continue; }
       if (empty || f.area < gap * gap * 30 || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
-      inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4) * (def.cryptid || def.card ? 0.86 : 1))}</g>`);
+      inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4) * (calm ? Math.min(1, level === null ? 0.86 : 0.78 + 0.26 * level) : def.cryptid ? 0.86 : 1))}</g>`);
     }
     // Margen blanco junto a las aristas (y el contorno): sin astillas de tangle.
     if (fStyle !== "glass") inner.push(`<path d="${lines.d} ${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>`);
+    if (small.length) inner.push(`<g data-tangle="cara">${small.join("")}</g>`);
     inner.push(el(lines.d, "none", fStyle === "glass" ? strStroke * 1.3 : strStroke));
     return `<path d="${dc}" fill="#fff" stroke="none"/><g clip-path="url(#${pc})">${inner.join("")}</g>${el(shapeD(p.cmds), "none", p.facets ? strStroke * 1.3 : outStroke)}`;
   };

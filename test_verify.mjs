@@ -397,7 +397,8 @@ async function runTests() {
       await generateZentangle(d, { seed, presetName: RANDOM_STYLE_KEY, areaMm: area });
       for (const m of d.body.join("").matchAll(/data-motif="(\w+)"/g)) seenMotifs.add(m[1]);
     }
-    for (const m of [...MOTIFS, ...ICONS]) assert.ok(seenMotifs.has(m.id), `ERROR: el motivo ${m.id} nunca sale en el aleatorio (${samplerSeeds.length} muestrarios).`);
+    assert.ok(!seenMotifs.has("mandala"), "ERROR: un muestrario dibuja mandalas (retirados).");
+    for (const m of [...MOTIFS, ...ICONS].filter((q) => q.id !== "mandala")) assert.ok(seenMotifs.has(m.id), `ERROR: el motivo ${m.id} nunca sale en el aleatorio (${samplerSeeds.length} muestrarios).`);
     console.log(`✓ ${Object.keys(ZENTANGLE_PRESETS).length} estilos elegibles y sorteados (1500 semillas), ${picked.layouts.size} distribuciones, ${picked.modes.size} modos de iconos, ${MOTIFS.length + ICONS.length} motivos.`);
 
     console.log("\nPrueba 8: Plantillas (string) sin huecos, solapes ni celdas vacías...");
@@ -1588,6 +1589,41 @@ async function runTests() {
           for (const k of RETIRED_STYLES) assert.ok(!drawable.includes(`"${k}"`), `ERROR: ${k} todavía sale en un sorteo.`);
           for (let sd = 1; sd <= 300; sd++) for (const r of [resolveBestSeller(sd), resolveRandomStyle(sd)]) assert.ok(!RETIRED_STYLES.has(r.presetName), `ERROR: la semilla ${sd} sortea ${r.presetName}.`);
           for (const f of ["js/core/kdpListing.js", "js/generators/bookListing.js", "js/core/bookRecipes.js"]) assert.ok(!/mandala/i.test(readFileSync(new URL(f, import.meta.url), "utf8").replace("zen_flow_mandala:", "")), `ERROR: ${f} todavía ofrece mandalas.`);
+          // Dificultad: el nivel elegido cambia de verdad cuánto hay que colorear, en todos los estilos.
+          {
+            const { pageDifficulty, difficultyOfLevel, levelSpan } = await import("./js/core/bookPlan.js");
+            assert.deepStrictEqual([1, 2, 3, 4, 5].map(difficultyOfLevel), [0, 0.25, 0.5, 0.75, 1], "ERROR: niveles 1–5.");
+            assert.strictEqual(pageDifficulty({ flags: {} }), null, "ERROR: sin elegir nivel manda el estilo.");
+            assert.strictEqual(pageDifficulty({ flags: {}, fixed: 0.25 }), 0.25, "ERROR: el nivel fijo no llega a la página.");
+            assert.strictEqual(pageDifficulty({ level: 1, t: 0, flags: { progressive: true } }), 1, "ERROR: el nivel propio de la página no manda.");
+            assert.deepStrictEqual([0, 0.5, 1].map((t) => pageDifficulty({ t, flags: { progressive: true, levels: [2, 4] } })), [0.25, 0.5, 0.75], "ERROR: tramo de niveles del libro.");
+            assert.ok(/fácil a difícil/.test(levelSpan({})) && !/fácil a difícil/.test(levelSpan({ levels: [3, 5] })), "ERROR: la ficha promete «de fácil a difícil» en un tramo parcial.");
+            const { Resvg } = await import("@resvg/resvg-js");
+            const { analyzeColorability } = await import("./js/core/pageQuality.js");
+            const zones = async (presetName, difficulty, figureName) => {
+              const d = { body: [], defs: [] };
+              await generateZentangle(d, { seed: 11, presetName, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { difficulty, ...(figureName ? { figureName } : {}) } });
+              const r = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${d.body.join("")}</svg>`, { fitTo: { mode: "width", value: 1080 } }).render();
+              const q = analyzeColorability({ data: r.pixels, width: r.width, height: r.height }, 5);
+              return q.regions - q.micro; // zonas que se pueden colorear
+            };
+            for (const [k, f] of [["zen_figure", "koi"], ["zen_figure_tarot", "tarot04"], ["zen_figure_tarot_dark", "tarotx13"], ["kdp_balanced"], ["hex_editorial"], ["sampler_circles"]]) {
+              const [lo, hi] = [await zones(k, 0, f), await zones(k, 1, f)];
+              assert.ok(hi > lo * 1.3, `ERROR: ${k}: el nivel 5 casi no se distingue del 1 (${lo} → ${hi}).`);
+            }
+            // Zentangle de verdad: en toda carta y lámina, también en el nivel 1, la figura lleva patrones.
+            for (const k of ["zen_figure_tarot", "zen_figure_tarot_dark", "zen_figure_arts", "zen_figure_wonders"]) for (const f of ZENTANGLE_PRESETS[k].figures) {
+              const d = { body: [], defs: [] };
+              await generateZentangle(d, { seed: 5, presetName: k, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { difficulty: 0, figureName: f } });
+              const n = (d.body.join("").match(/data-tangle=/g) || []).length;
+              assert.ok(n >= 3, `ERROR: ${f}: solo ${n} zonas con patrón en el nivel 1.`);
+            }
+          }
+          for (const set of ["all", "iconic", "modern"]) for (const sd of [1, 2, 3]) {
+            const d = { body: [], defs: [] };
+            await generateZentangle(d, { seed: sd, presetName: "sampler_mini", areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { samplerSet: set } });
+            assert.ok(!/"(?:[\w-]*-)?mandala"/.test(d.body.join("")), `ERROR: el muestrario «${set}» dibuja un mandala.`);
+          }
           for (const sd of [7, 21, 103]) {
             const d = { body: [], defs: [] };
             await generateZentangle(d, { seed: sd, presetName: "zen_flow_radial", areaMm: { x: 0, y: 0, w: 200, h: 200 } });

@@ -88,7 +88,7 @@ export const ZENTANGLE_PRESETS = {
     patternStrokeMm: 0.32,
     minStrokeMm: 0.26,
 
-    minGapMm: 1.2,
+    minGapMm: 1.7,
 
     layersPerCell: "auto",
     maxPatternPassesPerCell: 3,
@@ -495,7 +495,7 @@ export const ZENTANGLE_PRESETS = {
     cellBorderWidthMm: 0.80,
     patternStrokeMm: 0.36,
     minStrokeMm: 0.30,
-    minGapMm: 1.5,
+    minGapMm: 1.8,
     layersPerCell: "auto",
     maxPatternPassesPerCell: 2,
     patternSkipProb: 0.20,
@@ -738,14 +738,14 @@ export const ZENTANGLE_PRESETS = {
 
   sampler_mini: {
     cellLayout: "sampler",
-    cellCount: 48,
+    cellCount: 30,
     samplerShape: "circle",
     samplerSet: "all",
     samplerSolids: false,
     samplerGapMm: 3,
     cellBorderWidthMm: 0.6,
     patternStrokeMm: 0.38,
-    minGapMm: 1.3,
+    minGapMm: 2.0,
     sketchy: 0.2,
   },
   // Imágenes reconocibles (estrellas, luna, sol, mariposa, peces, hongos, paraguas,
@@ -813,13 +813,13 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "sampler",
     samplerLayout: "dodecagons",
     samplerIconMode: "mixed",
-    cellCount: 8,
+    cellCount: 6,
     samplerSet: "iconic",
     samplerSolids: false,
     samplerGapMm: 2.5,
     cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.5,
-    minGapMm: 1.9,
+    minGapMm: 2.5,
     sketchy: 0.2,
   },
 
@@ -1039,7 +1039,7 @@ export const ZENTANGLE_PRESETS = {
     samplerSolids: false,
     cellBorderWidthMm: 1.0,
     patternStrokeMm: 0.55,
-    minGapMm: 2.0,
+    minGapMm: 2.4,
     sketchy: 0.15,
   },
   // Estrella subdividida como string: sus triángulos (más finos hacia las
@@ -1072,7 +1072,7 @@ export const ZENTANGLE_PRESETS = {
     samplerSolids: false,
     cellBorderWidthMm: 1.0,
     patternStrokeMm: 0.5,
-    minGapMm: 1.8,
+    minGapMm: 3.2,
     sketchy: 0,
   },
 

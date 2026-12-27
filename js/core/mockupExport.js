@@ -1,5 +1,6 @@
 import { saveBlob } from "./saveBlob.js";
 import { SimpleZip } from "./zip.js";
+import { levelSpan } from "./bookPlan.js";
 import { nestSvg } from "./svgNest.js";
 import { wrapText } from "../generators/frontMatter.js";
 
@@ -409,14 +410,14 @@ export function generateAplusGridSvg(svgList = []) {
  * Solo promete lo que lleva este libro: el reverso en blanco y la dificultad
  * progresiva son opciones, no todos los libros las tienen.
  */
-export function generateAplusFeatureSvg(bookTitle = "Libro para colorear", { blank = true, progressive = false, guide = false, textless = false } = {}) {
+export function generateAplusFeatureSvg(bookTitle = "Libro para colorear", { blank = true, progressive = false, guide = false, textless = false, levels } = {}) {
   const cards = [
     blank ? ["📄 Reverso en blanco", "Cada diseño va en su propia hoja: la tinta", "no estropea el dibujo siguiente."]
       : ["📄 Más diseños por libro", "Dibujos en las dos caras de cada hoja.", "Recomendado: lápices de colores."],
     ["🎯 Zonas fáciles de colorear", "Cada página se revisa para que quepa", "la punta de lápices y rotuladores."],
     ["📐 Márgenes amplios", "Ningún dibujo se pierde en el lomo:", "se colorea con comodidad."],
-    progressive && textless ? ["📈 De fácil a difícil", "De los dibujos más sencillos", "a los más detallados."]
-      : progressive ? ["📈 De fácil a difícil", "Cada página indica su nivel y un tiempo", "aproximado para completarla."]
+    progressive && textless ? [`📈 ${levelSpan({ levels }).replace(/^d/, "D")}`, "De los dibujos más sencillos", "a los más detallados."]
+      : progressive ? [`📈 ${levelSpan({ levels }).replace(/^d/, "D")}`, "Cada página indica su nivel y un tiempo", "aproximado para completarla."]
       : guide ? ["📘 Guía paso a paso", "Aprende a dibujar los patrones que", "aparecen en el libro."]
       : ["🧘 Para desconectar", "Diseños variados para colorear", "a tu ritmo."],
   ];
@@ -450,7 +451,7 @@ export async function exportAplusPackageZip(review, zipFilename = "mockups_y_apl
   }
   if (!picks.length) throw new Error("este libro no tiene páginas sueltas para el mockup");
   const svgs = picks.map((p) => p.svg);
-  const info = { designs: review.n, blank: !!review.blank, progressive: !!review.flags?.progressive, guide: !!review.flags?.guide, textless };
+  const info = { designs: review.n, blank: !!review.blank, progressive: !!review.flags?.progressive, guide: !!review.flags?.guide, textless, levels: review.flags?.levels };
 
   const zip = new SimpleZip();
   const canPng = typeof document !== "undefined";

@@ -55,7 +55,7 @@ try {
   await page.route("**/jspdf.umd.min.js", (r) => r.fulfill({ contentType: "text/javascript", body: readFileSync(JSPDF) }));
   await page.route("**/d3-delaunay*", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   // Umbral de calidad bajo: fuerza páginas marcadas para probar «Arreglar».
-  await page.addInitScript(() => { window.ZT_QUALITY_BAD_DM2 = 2; });
+  await page.addInitScript(() => { window.ZT_QUALITY_BAD_DM2 = 0.5; });
   // SVG_MB=0.001 npm run e2e: camino de libros grandes (el PDF regenera cada página).
   if (process.env.SVG_MB) await page.addInitScript((mb) => { window.ZT_SVG_BUDGET_MB = mb; }, Number(process.env.SVG_MB));
   await page.goto(`${base}/index.html`);

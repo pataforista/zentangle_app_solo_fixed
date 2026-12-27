@@ -157,7 +157,7 @@ const parts = {
   },
   async review() {
     const { page, log, press, pressAll, text, book, set, idle, got, close } = await open("revisión");
-    await page.evaluate(() => { globalThis.ZT_QUALITY_BAD_DM2 = 0.01; }); // todas marcadas: salen «Aceptar» y «Arreglar»
+    await page.evaluate(() => { globalThis.ZT_QUALITY_BAD_DM2 = -1; }); // todas marcadas, aunque no tengan ni una zona difícil: salen «Aceptar» y «Arreglar»
     await book("dino", 4);
     if (!(await page.isVisible("#btnFixFlagged"))) fail("el umbral de prueba no marca páginas.");
     await press("#btnBook", "PDF con páginas marcadas");

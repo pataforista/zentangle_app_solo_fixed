@@ -869,6 +869,13 @@
           </div>
           <div id="bookRecipes" class="recipes" role="group" aria-label="Tipos de libro"></div>
           <p id="recipeHint" class="hint" aria-live="polite">Elige una tarjeta: fija el estilo y las opciones del libro.</p>
+          <div class="form-row" id="zLevelRow">
+            <div style="grid-column: span 2">
+              <label for="zLevel">Dificultad del zentangle</label>
+              <select id="zLevel" aria-describedby="zLevelHint"><option value="">Automática: la del estilo</option><option value="1">1 · Muy fácil</option><option value="2">2 · Fácil</option><option value="3">3 · Media</option><option value="4">4 · Difícil</option><option value="5">5 · Muy difícil</option></select>
+              <p id="zLevelHint" class="hint">Más nivel: patrones más finos, más piezas y más tiempo por página.</p>
+            </div>
+          </div>
           <select id="zPreset" class="visually-hidden" tabindex="-1" aria-hidden="true">
                 <optgroup label="🎲 Aleatorio">
                   <option value="best_sellers">💰 Más vendidos — mezcla de los estilos más rentables para KDP</option>
@@ -905,7 +912,7 @@
                   <option value="sampler_circles">Muestrario círculos (tinta)</option>
                   <option value="sampler_coloring">Muestrario círculos (para colorear)</option>
                   <option value="sampler_squares">Muestrario cuadros (tinta)</option>
-                  <option value="sampler_mini">Muestrario mini (48 unidades)</option>
+                  <option value="sampler_mini">Muestrario mini (30 unidades)</option>
                   <option value="sampler_hex">⬡ Panal hexagonal (para colorear)</option>
                   <option value="sampler_octagons">Octógonos + cuadros (para colorear)</option>
                   <option value="sampler_dodecagons">Dodecágonos + hexágonos (para colorear)</option>
@@ -1361,6 +1368,10 @@
           <p class="group-label">Contenido del libro</p>
           <div class="toggles">
             <label class="toggle"><input type="checkbox" id="bookProgressive" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📈 Dificultad progresiva</b><small>De fácil a difícil, con nivel y tiempo en cada página</small></span></label>
+            <div class="form-row" id="bookLevelRange" hidden>
+              <div><label for="bookLevelMin">Empieza en el nivel</label><select id="bookLevelMin"><option value="1">1 · Muy fácil</option><option value="2">2 · Fácil</option><option value="3">3 · Media</option><option value="4">4 · Difícil</option><option value="5">5 · Muy difícil</option></select></div>
+              <div><label for="bookLevelMax">Termina en el nivel</label><select id="bookLevelMax"><option value="1">1 · Muy fácil</option><option value="2">2 · Fácil</option><option value="3">3 · Media</option><option value="4">4 · Difícil</option><option value="5" selected>5 · Muy difícil</option></select></div>
+            </div>
             <label class="toggle"><input type="checkbox" id="bookGuide" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📘 Guía de tangles y pasaporte</b><small>Paso a paso al inicio, pasaporte al final</small></span></label>
             <label class="toggle"><input type="checkbox" id="bookSpreads" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>↔️ Dobles páginas</b><small>1 de cada 8 diseños sigue en la página de enfrente</small></span></label>
             <label class="toggle"><input type="checkbox" id="bookTurn" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>✏️ Páginas «Tu turno»</b><small>Figura vacía para dibujar tus propios tangles</small></span></label>

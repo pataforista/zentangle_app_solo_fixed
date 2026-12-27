@@ -217,7 +217,7 @@ Elige el estilo en **Muestrarios** y usa **Celdas** para el número de unidades.
 | Iconos (tinta) (`sampler_icons_ink`) | Mismos iconos con detalles en negro (ojos, manchas, puntos). Los corazones nunca van rellenos: llevan tangles. |
 | Círculos (tinta) / cuadros (tinta) | Texturas y motivos variados con masas negras repartidas. ~34 y ~35 regiones no coloreables por página (media de 20 semillas). |
 | Círculos (para colorear) | Texturas sin rellenos negros. ~29 regiones no coloreables por página. |
-| Mini (48 unidades) | Hoja de muestras densa (unidades de ~28 mm); **no** pensada para colorear. |
+| Mini (30 unidades) | Hoja de muestras con unidades chicas (~35 mm), que ya se puede colorear. |
 
 Notas:
 - En modo para colorear los motivos repetidos que el borde cortaría se omiten
@@ -235,6 +235,7 @@ En **③ Tu libro**:
 | Opción | Qué hace |
 |---|---|
 | 📈 **Dificultad progresiva** | El primer diseño es el más fácil (huecos amplios, pocas secciones, tangles sencillos) y el último el más difícil. Cada página lleva en el margen inferior su nivel (1–5) y un tiempo aproximado de coloreado (tarot, artes y maravillas no: sus ilustraciones van sin texto). |
+| 🎚 **Dificultad del zentangle** | En «Tema»: nivel fijo del 1 (muy fácil) al 5 (muy difícil) para toda la página o el libro; «Automática» deja el del estilo. Con dificultad progresiva se elige en qué nivel empieza y termina. Al cambiar una página suelta también se puede pedir su nivel. |
 | 📘 **Guía y pasaporte** | Abre el libro con una guía paso a paso de los tangles que salen en él (3 pasos, el tangle terminado y un recuadro para practicar). Al final, un pasaporte para marcar cada tangle coloreado y dibujado. |
 | ↔️ **Dobles páginas** | 1 de cada 8 diseños es una figura que cruza el lomo: izquierda + derecha, con los strings empalmados. En libros de una cara sus dos reversos quedan en blanco. Junto al lomo queda una franja libre del ancho de los márgenes interiores. |
 | ✏️ **«Tu turno»** | Al final, figuras con las secciones vacías para que quien colorea dibuje sus propios tangles. |

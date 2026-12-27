@@ -13,6 +13,7 @@ export const KDP_KEYWORD_COUNT = 7;
 export const KDP_CATEGORY_COUNT = 3;
 
 // Costes y regalías de KDP: viven en js/core/kdpRates.js (con fuentes y fecha).
+import { levelSpan } from "../core/bookPlan.js";
 import { printCostUsd, royaltyPerSaleUsd, minPriceForPositiveRoyalty, KDP_RATES_AS_OF, KDP_PRINT_COSTS } from "../core/kdpRates.js";
 
 // KDP cobra tarifa de «tamaño grande» si el libro pasa de 6.12" de ancho o 9" de alto.
@@ -554,10 +555,10 @@ export function generateBilingualListing(opts) {
 
   // Subtítulo
   const subtitleEs = flags.progressive
-    ? `${designs} diseños de fácil a difícil, ${flags.guide ? "con guía paso a paso" : TEXTLESS_THEMES.has(theme) ? "sin texto en las ilustraciones" : "con nivel y tiempo en cada página"}`
+    ? `${designs} diseños ${levelSpan(flags)}, ${flags.guide ? "con guía paso a paso" : TEXTLESS_THEMES.has(theme) ? "sin texto en las ilustraciones" : "con nivel y tiempo en cada página"}`
     : `${designs} diseños originales para relajarse y concentrarse`;
   const subtitleEn = flags.progressive
-    ? `${designs} designs from easy to difficult, ${flags.guide ? "with step-by-step guide" : TEXTLESS_THEMES.has(theme) ? "with no text on the art" : "with level and time on every page"}`
+    ? `${designs} designs ${levelSpan(flags, "en")}, ${flags.guide ? "with step-by-step guide" : TEXTLESS_THEMES.has(theme) ? "with no text on the art" : "with level and time on every page"}`
     : `${designs} original designs to relax and focus`;
 
   // Palabras clave (filtradas para no repetir palabras del título)
@@ -630,8 +631,8 @@ function generateDescription(opts, lang = "es") {
   const extras = [];
   if (flags.progressive) {
     extras.push(lang === "es"
-      ? (theme === "kids" ? "• De fácil a difícil: cada página dice su nivel, del 1 al 5." : TEXTLESS_THEMES.has(theme) ? "• Dificultad progresiva: de los dibujos más sencillos a los más detallados." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y tiempo aproximado.")
-      : (theme === "kids" ? "• From easy to hard: each page shows its level, 1 to 5." : TEXTLESS_THEMES.has(theme) ? "• Progressive difficulty: from the simplest drawings to the most detailed." : "• Progressive difficulty: each page shows its level (1 to 5) and estimated time."));
+      ? (theme === "kids" ? `• ${levelSpan(flags).replace(/^d/, "D")}: cada página dice su nivel.` : TEXTLESS_THEMES.has(theme) ? "• Dificultad progresiva: de los dibujos más sencillos a los más detallados." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y tiempo aproximado.")
+      : (theme === "kids" ? `• ${levelSpan(flags, "en").replace(/^./, (c) => c.toUpperCase())}: each page shows its level.` : TEXTLESS_THEMES.has(theme) ? "• Progressive difficulty: from the simplest drawings to the most detailed." : "• Progressive difficulty: each page shows its level (1 to 5) and estimated time."));
   }
   if (flags.guide) {
     extras.push(lang === "es"

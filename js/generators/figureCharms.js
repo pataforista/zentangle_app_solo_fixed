@@ -102,6 +102,13 @@ export function charmsFor(id) {
 export const CHARM_NAMES = Object.keys(UNIT);
 
 const mix = (a, b, t) => a + (b - a) * t;
+// ¿Cabe la punta de un lápiz en la cara? Si no, el objeto se deja de una pieza.
+const roomy = (f, stroke) => {
+  let A = 0, P = 0;
+  f.forEach(([a, b], i) => { const [c, d] = f[(i + 1) % f.length]; A += a * d - c * b; P += Math.hypot(c - a, d - b); });
+  A = Math.abs(A) / 2;
+  return A > 5 && (2 * A) / P > 0.7 + stroke * 0.7;
+};
 // dist(x, y): distancia libre alrededor del punto (≤ 0 dentro de algo).
 // Devuelve el SVG; cada pieza es una forma cerrada con fondo blanco.
 export function placeCharms(rng, frame, { names, dist, level, stroke }) {
@@ -115,14 +122,14 @@ export function placeCharms(rng, frame, { names, dist, level, stroke }) {
   for (let i = 0; i < max; i++) {
     const c = best();
     if (!c || c.d < rMin + pad) break;
-    const R = Math.min(rMax * (0.86 + rng() * 0.14), c.d - pad), double = L > 0.66 && R > 8.5, r = double ? R - 1.5 : R;
+    const R = Math.min(rMax * (0.86 + rng() * 0.14), c.d - pad), double = L > 0.66 && R > 9.5, r = double ? R - 2.2 : R;
     // El objeto menos repetido y, a igualdad, el que tiene más lejos a su gemelo.
     const far = (j) => -1000 * used[j].length + Math.min(999, ...used[j].map((q) => Math.hypot(q.x - c.x, q.y - c.y)));
     const j = range(names.length, (n) => (start + n) % names.length).reduce((b, n) => (far(n) > far(b) ? n : b)), k = names[j];
     used[j].push({ x: c.x, y: c.y });
-    const tilt = (rng() - 0.5) * 0.5, faces = at(UNIT[k].faces, c.x, c.y, r, tilt), facets = L >= 0.34 && R > 6.5;
+    const tilt = (rng() - 0.5) * 0.5, faces = at(UNIT[k].faces, c.x, c.y, r, tilt), facets = L >= 0.34 && R > 6.5 && faces.filter((f) => !roomy(f, stroke)).length <= faces.length * 0.12;
     // Contorno común por debajo; las facetas, finas y encima.
-    if (double) out.push(...faces.map((f) => path(f, "#fff", ink, stroke * 2 + 3)), ...faces.map((f) => path(f, "#fff", "#fff", stroke + 2.6)));
+    if (double) out.push(...faces.map((f) => path(f, "#fff", ink, stroke * 2 + 4.1)), ...faces.map((f) => path(f, "#fff", "#fff", stroke * 2 + 3.4)));
     out.push(`<g data-charm="${k}">`, ...faces.map((f) => path(f, "#fff", ink, stroke * (facets ? 2 : 2.4))), ...faces.map((f) => (facets ? path(f, "#fff", "#000", stroke * 0.55) : path(f, "#fff", "#fff", 0.5))), ...at(UNIT[k].top, c.x, c.y, r, tilt).map((f) => path(f, "#fff", ink, stroke * 0.7)), "</g>");
     take(c, R);
   }

@@ -71,6 +71,24 @@ export function planBook(n, { blank = true, flags = {}, guidePages = 0 } = {}) {
 
 // Dificultad del diseño i (0 fácil … 1 difícil) en un libro progresivo.
 export const difficultyAt = (i, n) => (n <= 1 ? 0.5 : i / (n - 1));
+// Nivel 1–5 (lo que elige la persona) ↔ dificultad 0–1 (lo que usa el motor).
+export const difficultyOfLevel = (lv) => (Math.min(5, Math.max(1, Math.round(Number(lv) || 1))) - 1) / 4;
+// Cómo se cuenta el tramo en la ficha: «de fácil a difícil» solo si va del 1 al 5.
+export function levelSpan(flags = {}, lang = "es") {
+  const [a, b] = flags.levels || [1, 5];
+  if (a === 1 && b === 5) return lang === "es" ? "de fácil a difícil" : "from easy to difficult";
+  if (a === b) return lang === "es" ? `de nivel ${a} de 5` : `at level ${a} of 5`;
+  return lang === "es" ? `del nivel ${a} al ${b} de 5` : `from level ${a} to ${b} of 5`;
+}
+// Dificultad de una página. Manda la suya (cambiada a mano); luego, en un libro
+// progresivo, la de su puesto entre el nivel inicial y el final (flags.levels);
+// y si no, la fija elegida para todo el libro. null = la del estilo.
+export function pageDifficulty({ level, t = 0.5, flags = {}, fixed = null }) {
+  if (level != null) return level;
+  if (!flags.progressive) return Number.isFinite(fixed) ? fixed : null;
+  const [a, b] = (flags.levels || [1, 5]).map(difficultyOfLevel);
+  return a + (b - a) * t;
+}
 
 // Margen interior (lomo) mínimo de KDP en tapa blanda, en mm, según el número
 // de páginas: 0.375" hasta 150, 0.5" hasta 300, 0.625" hasta 500, 0.75" hasta

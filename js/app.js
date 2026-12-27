@@ -65,7 +65,9 @@ import {
   closeLibrary,
   refreshBookTitle,
   tryRestoreAutosavedBook,
-  restoreAutosavedBook
+  restoreAutosavedBook,
+  restoreLevelsToUI,
+  syncLevelUI,
 } from "./ui/review.js";
 
 import {
@@ -502,7 +504,7 @@ function bind() {
       appState.touched.clear();
       applyPresetToUI(r.style, { force: true });
       ui.bookPages.value = String(r.designs);
-      ui.bookProgressive.checked = r.progressive;
+      restoreLevelsToUI({ progressive: r.progressive });
       ui.bookGuide.checked = r.guide;
       ui.bookSpreads.checked = r.spreads;
       ui.bookTurn.checked = r.turn;
@@ -537,7 +539,7 @@ function bind() {
     }
   }, { capture: true }));
 
-  const bookOptEls = [ui.bookProgressive, ui.bookGuide, ui.bookSpreads, ui.bookTurn];
+  const bookOptEls = [ui.bookProgressive, ui.bookLevelMin, ui.bookLevelMax, ui.bookGuide, ui.bookSpreads, ui.bookTurn];
   [ui.bookPages, ui.bookBlank, ui.paper, ui.marginMm, ui.kdpBleedMm, ui.zPreset, ...bookOptEls].forEach((el) => {
     if (el) {
       el.addEventListener("input", updateBookSummary);
@@ -576,10 +578,16 @@ function bind() {
   if (ui.btnResetPreset) {
     ui.btnResetPreset.addEventListener("click", () => {
       appState.touched.clear();
+      if (ui.zLevel) ui.zLevel.value = "";
       applyPresetToUI(ui.zPreset.value, { force: true });
+      updateBookSummary();
       debouncedRender();
     });
   }
+
+  if (ui.zLevel) ui.zLevel.addEventListener("change", () => { updateBookSummary(); saveSettings(); debouncedRender(); });
+  if (ui.bookProgressive) ui.bookProgressive.addEventListener("change", syncLevelUI);
+  syncLevelUI();
 
   const styleControls = [
     ui.cellCount, ui.minCellSizeMm,

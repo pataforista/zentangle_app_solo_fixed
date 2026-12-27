@@ -10,7 +10,7 @@ import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { generateZentangle } from "../generators/zentangle.generator.js";
 import { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
 export { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
-import { planBook, kdpInsideMarginMm } from "../core/bookPlan.js";
+import { planBook, kdpInsideMarginMm, difficultyOfLevel } from "../core/bookPlan.js";
 import { TANGLE_INFO } from "../generators/bookExtras.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
 
@@ -91,6 +91,9 @@ export const ui = {
   bookTitle: $("bookTitle"),
   bookAuthor: $("bookAuthor"),
   bookProgressive: $("bookProgressive"),
+  zLevel: $("zLevel"),
+  bookLevelMin: $("bookLevelMin"),
+  bookLevelMax: $("bookLevelMax"),
   bookGuide: $("bookGuide"),
   bookSpreads: $("bookSpreads"),
   bookTurn: $("bookTurn"),
@@ -291,6 +294,7 @@ export function buildOptsFromUI() {
       lineThicknessProfile: String(ui.lineThicknessProfile.value || "standard"),
     };
     if (appState.touched.has("sketchy")) opts.sketchy = num(ui.sketchy.value, 0);
+    if (ui.zLevel?.value) opts.difficulty = difficultyOfLevel(ui.zLevel.value);
     return { opts, zPresetKey };
   }
 
@@ -335,6 +339,8 @@ export function buildOptsFromUI() {
     opts.samplerEdge = String(ui.samplerEdge?.value || "fill");
     opts.samplerIconMode = String(ui.samplerIconMode?.value || "single");
   }
+
+  if (ui.zLevel?.value) opts.difficulty = difficultyOfLevel(ui.zLevel.value);
 
   const figs = allowedFigures(zPresetKey);
   if (figs) opts.figures = figs;
@@ -465,6 +471,9 @@ export function bookPlan() {
     spreads: !!ui.bookSpreads?.checked,
     turn: !!ui.bookTurn?.checked,
   };
+  // Tramo de niveles del libro progresivo; sin la clave, del 1 al 5.
+  const levels = [ui.bookLevelMin, ui.bookLevelMax].map((el, i) => Number(el?.value) || [1, 5][i]).sort((a, b) => a - b);
+  if (flags.progressive && (levels[0] !== 1 || levels[1] !== 5)) flags.levels = levels;
   const { units, turnPages, frontMatterPages, total } = planBook(n, { blank, flags, guidePages: GUIDE_PAGES_EST });
   return { n, blank, flags, units, turnPages, total, frontMatterPages };
 }
@@ -474,7 +483,7 @@ export const bookKey = (g, plan) => JSON.stringify({ p: g.paperKey, i: g.inner, 
 // IDs que se recuerdan en localStorage
 export const PERSIST_IDS = [
   "paper", "marginMm", "zPreset", "samplerLayout", "samplerEdge", "samplerIconMode",
-  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
+  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "zLevel", "bookLevelMin", "bookLevelMax", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
   ...Object.values(TEXT_FIELDS),
   "showSafeZone", "paperTextureEnabled", "cellShadowEnabled", "fillDeadSpace", "kdpBleedMm", "lineThicknessProfile"
 ];
