@@ -51,7 +51,7 @@ import { generateZentangle, singleFigureOf } from "../generators/zentangle.gener
 import { planSequence, designUnits, difficultyAt, pageDifficulty, kdpInsideMarginMm, printSafeOpts } from "../core/bookPlan.js";
 import { pageSeed, spreadFigureFor, singlesBefore } from "../core/bookSeeds.js";
 import { generateSpread, SPREAD_FIGURES } from "../generators/spread.js";
-import { figureForPage } from "../generators/figure.js";
+import { figureForPage, FIGURES } from "../generators/figure.js";
 import {
   analyzeColorability,
   qualityVerdict,
@@ -98,7 +98,8 @@ export function updateBookSummary() {
     spreads ? `${spreads} doble${spreads > 1 ? "s" : ""} página${spreads > 1 ? "s" : ""}` : "",
     flags.guide ? "guía y pasaporte" : "",
     turnPages ? `${turnPages} «Tu turno»` : "",
-    flags.progressive ? `dificultad progresiva${flags.levels ? ` (nivel ${flags.levels.join(" a ")})` : ""}` : ui.zLevel?.value ? `nivel ${ui.zLevel.value} de 5` : ""
+    flags.progressive ? `dificultad progresiva${flags.levels ? ` (nivel ${flags.levels.join(" a ")})` : ""}` : ui.zLevel?.value ? `nivel ${ui.zLevel.value} de 5` : "",
+    { some: "varias figuras en una de cada tres", all: "varias figuras por página" }[g.opts?.figureGroups] || ""
   ].filter(Boolean);
   const mix = g.zPresetKey === BESTSELLER_KEY ? "estilos más vendidos, repartidos" : isRandomKey(g.zPresetKey) ? "un estilo distinto en cada página" : "";
   const parts = [
@@ -846,6 +847,9 @@ export function restoreLevelsToUI(flags, opts) {
   if (ui.bookLevelMin) ui.bookLevelMin.value = String(a);
   if (ui.bookLevelMax) ui.bookLevelMax.value = String(b);
   if (ui.zLevel) ui.zLevel.value = Number.isFinite(opts?.difficulty) ? String(levelInfo(opts.difficulty).level) : "";
+  // Solo se marca si la receta se aparta del estilo.
+  const own = ZENTANGLE_PRESETS[ui.zPreset?.value]?.figureGroups;
+  if (ui.zGroups) ui.zGroups.value = opts?.figureGroups && opts.figureGroups !== own ? opts.figureGroups : "";
   syncLevelUI();
 }
 
@@ -1392,6 +1396,9 @@ export function renderFigureSelector() {
   if (!container) return;
   const preset = ZENTANGLE_PRESETS[ui.zPreset.value];
   const allFigs = preset?.figures;
+  // «Figuras por página» no aplica a patrones sueltos ni a cartas y láminas, que van una por hoja.
+  const groups = $("zGroupsRow");
+  if (groups) groups.hidden = !allFigs?.length || !!preset.flowPage || !!FIGURES[allFigs[0]]?.card;
   // Páginas de patrones (flujo, mandala): no dibujan figuras.
   if (!preset?.figures?.length || preset.flowPage) {
     if (box) box.hidden = true;

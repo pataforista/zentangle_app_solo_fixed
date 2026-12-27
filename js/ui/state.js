@@ -92,6 +92,7 @@ export const ui = {
   bookAuthor: $("bookAuthor"),
   bookProgressive: $("bookProgressive"),
   zLevel: $("zLevel"),
+  zGroups: $("zGroups"),
   bookLevelMin: $("bookLevelMin"),
   bookLevelMax: $("bookLevelMax"),
   bookGuide: $("bookGuide"),
@@ -342,6 +343,8 @@ export function buildOptsFromUI() {
 
   if (ui.zLevel?.value) opts.difficulty = difficultyOfLevel(ui.zLevel.value);
 
+  if (ui.zGroups?.value) opts.figureGroups = ui.zGroups.value;
+
   const figs = allowedFigures(zPresetKey);
   if (figs) opts.figures = figs;
 
@@ -483,7 +486,7 @@ export const bookKey = (g, plan) => JSON.stringify({ p: g.paperKey, i: g.inner, 
 // IDs que se recuerdan en localStorage
 export const PERSIST_IDS = [
   "paper", "marginMm", "zPreset", "samplerLayout", "samplerEdge", "samplerIconMode",
-  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "zLevel", "bookLevelMin", "bookLevelMax", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
+  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "zLevel", "zGroups", "bookLevelMin", "bookLevelMax", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
   ...Object.values(TEXT_FIELDS),
   "showSafeZone", "paperTextureEnabled", "cellShadowEnabled", "fillDeadSpace", "kdpBleedMm", "lineThicknessProfile"
 ];

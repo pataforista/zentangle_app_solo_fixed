@@ -579,6 +579,7 @@ function bind() {
     ui.btnResetPreset.addEventListener("click", () => {
       appState.touched.clear();
       if (ui.zLevel) ui.zLevel.value = "";
+      if (ui.zGroups) ui.zGroups.value = "";
       applyPresetToUI(ui.zPreset.value, { force: true });
       updateBookSummary();
       debouncedRender();
@@ -586,6 +587,7 @@ function bind() {
   }
 
   if (ui.zLevel) ui.zLevel.addEventListener("change", () => { updateBookSummary(); saveSettings(); debouncedRender(); });
+  if (ui.zGroups) ui.zGroups.addEventListener("change", () => { updateBookSummary(); saveSettings(); debouncedRender(); });
   if (ui.bookProgressive) ui.bookProgressive.addEventListener("change", syncLevelUI);
   syncLevelUI();
 

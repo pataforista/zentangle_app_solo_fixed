@@ -101,6 +101,26 @@ girar, escalar), comandos `M/L/Q/C/Z`.
   a pocos vértices (Douglas-Peucker) y se divide en facetas rectas. Salvó a
   los dinosaurios y críptidos que no se leían con contorno suave.
 
+## Páginas con varias figuras
+
+`figureGroup.js` decide qué figuras van, en qué orden, dónde y de qué tamaño;
+`generateZenScene` las dibuja sobre un solo fondo.
+
+- **Siete composiciones:** protagonista (4 figuras), dúo, trío, escalera (4),
+  constelación (5), superpuesta (3) y reunión (3). El libro
+  las recorre todas antes de repetir, con espejo horizontal y vertical al azar.
+- **Sin repetidas:** ninguna página lleva dos veces la misma figura; con pocas
+  figuras marcadas solo se usan las composiciones que alcancen a llenarse.
+- **La primera manda:** es la figura que le toca a la página. Las demás llevan
+  contorno más fino y patrones más sencillos según su tamaño.
+- **Acomodo:** la zona es la intención. Si la silueta real pisa a otra, se corre
+  lo menos posible y, si no cabe, se achica (nunca por debajo de 42 mm salvo que
+  su zona ya fuera menor). Solo «superpuesta» admite tapar un poco.
+- **Compañía:** geométricas con geométricas y tiernas con tiernas; en infantil
+  acompañan siempre los juguetes de formas básicas.
+- **`figureGroups`:** `"some"` (una de cada tres páginas; valor de los libros
+  temáticos), `"all"` u `"off"`. Tarot, artes y maravillas van una por hoja.
+
 ## Auditoría de libros
 
 `npm run audit:books [-- adult,dino]` genera cada tipo de libro como la app

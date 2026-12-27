@@ -1422,7 +1422,7 @@ export async function generateZenFigure(doc, opts) {
   // fitGapMm (infantil): el margen de encaje no crece con la separación de los
   // patrones; si no, un trazo más abierto encogía la figura.
   const roomGap = Number.isFinite(opts.fitGapMm) ? Math.min(gap, opts.fitGapMm) : gap;
-  const room = aura * roomGap * 1.6 + roomGap * (def.geo ? 1.6 : 3); // margen para auras y respiro
+  const room = aura * roomGap * 1.6 + roomGap * (opts.groupFigure ? 1 : def.geo ? 1.6 : 3); // margen para auras y respiro
   const bottomRoom = def.branch || def.stem ? 0.06 : 0;
   // Bigotes, hojas, dedos o «zzz» quedan fuera de la silueta y acababan sobre el marco:
   // la caja crece solo lo que no cabe ya en el margen de encaje.
@@ -2361,13 +2361,14 @@ export async function generateZenFigure(doc, opts) {
       if (p.facets && rng() < (calm ? 0.14 : def.cryptid ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.008 : 0.013)) continue;
       // Caras chicas: un tangle cortado deja migajas; llevan un patrón a su medida.
       const k = 1.3 - 0.3 * (level ?? 0.5);
+      if (opts.miniFigure && p.facets && (f.area < 95 || inradius(f.pts) < 3.6)) continue; // figura pequeña de una página con varias
       if (calm && !empty && (f.area < gap * gap * 55 * k || inradius(f.pts) < gap * 2.4 * k || midRadius(f.pts) < gap * 1.8)) { const d = smallFace(f.pts, gap, p.group ?? 0); if (d) small.push(el(d, "none", stroke)); continue; }
       if (empty || f.area < gap * gap * 30 || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
       inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4) * (calm ? Math.min(1, level === null ? 0.86 : 0.78 + 0.26 * level) : def.cryptid ? 0.86 : 1))}</g>`);
     }
     // Margen blanco junto a las aristas (y el contorno): sin astillas de tangle.
     if (fStyle !== "glass") inner.push(`<path d="${lines.d} ${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>`);
-    if (small.length) inner.push(`<g data-tangle="cara">${small.join("")}</g>`);
+    if (small.length) inner.push(`<g data-hatch="cara">${small.join("")}</g>`);
     inner.push(el(lines.d, "none", fStyle === "glass" ? strStroke * 1.3 : strStroke));
     return `<path d="${dc}" fill="#fff" stroke="none"/><g clip-path="url(#${pc})">${inner.join("")}</g>${el(shapeD(p.cmds), "none", p.facets ? strStroke * 1.2 : outStroke)}`;
   };
@@ -2439,7 +2440,9 @@ export async function generateZenScene(doc, opts) {
   const a = opts.areaMm;
   const outStroke = clampN(opts.cellBorderWidthMm, 0.3, 3, 1.0);
   const strStroke = clampN(opts.stringStrokeMm, 0.2, 2, 0.55);
-  const theme = opts.sceneTheme || (opts.presetName && opts.presetName.includes("dino") ? "dino" : opts.presetName && opts.presetName.includes("ocean") ? "ocean" : "nature");
+  // Página de varias figuras (figureGroup.js): las figuras, el orden y las zonas vienen dados.
+  const group = opts.figureGroup || null;
+  const theme = group ? opts.themedBackground || "nature" : opts.sceneTheme || (opts.presetName && opts.presetName.includes("dino") ? "dino" : opts.presetName && opts.presetName.includes("ocean") ? "ocean" : "nature");
 
   // Repertorio por tema. Océano: solo animales marinos actuales (los reptiles
   // prehistóricos y el amonites son del tema «dino»).
@@ -2447,15 +2450,15 @@ export async function generateZenScene(doc, opts) {
   const validPool = pool.filter((f) => FIGURES[f]);
   // Con suelo (naturaleza, prehistoria) van 2 figuras apoyadas en la misma
   // línea; en el océano, 2 o 3 a distintas alturas.
-  const grounded = theme !== "ocean";
-  const count = opts.figuresCount || (grounded ? 2 : rng() < 0.6 ? 2 : 3);
+  const grounded = !group && theme !== "ocean";
+  const count = group ? group.figures.length : opts.figuresCount || (grounded ? 2 : rng() < 0.6 ? 2 : 3);
 
   const shuffled = [...validPool];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  const picked = shuffled.slice(0, count);
+  const picked = group ? group.figures : shuffled.slice(0, count);
 
   const frame = { x0: a.x, y0: a.y, x1: a.x + a.w, y1: a.y + a.h };
   const frameD = polyD([{ x: frame.x0, y: frame.y0 }, { x: frame.x1, y: frame.y0 }, { x: frame.x1, y: frame.y1 }, { x: frame.x0, y: frame.y1 }]);
@@ -2464,7 +2467,8 @@ export async function generateZenScene(doc, opts) {
   // 1) Un solo fondo para toda la página (antes cada figura traía el suyo,
   //    recortado a su rectángulo: parches con cortes rectos).
   const bgDoc = { wMm: doc.wMm, hMm: doc.hMm, defs: [], body: [], meta: {} };
-  await generateZenFigure(bgDoc, {
+  const kidsPage = theme === "kids"; // infantil: motivos grandes en los huecos, sin tangles detrás
+  if (!kidsPage) await generateZenFigure(bgDoc, {
     ...opts,
     seed: hash(seed, 0xb6),
     figureName: picked[0],
@@ -2490,7 +2494,7 @@ export async function generateZenScene(doc, opts) {
   //    en diagonal (2) o en triángulo (3). Las zonas apenas se pisan.
   const R = (x, y, w, h) => ({ x: a.x + a.w * x, y: a.y + a.h * y, w: a.w * w, h: a.h * h });
   const flip = rng() < 0.5;
-  const subAreas = grounded
+  const subAreas = group ? group.zones.map((z) => R(...z)) : grounded
     ? (flip ? [R(0, 0.1, 0.62, 0.8), R(0.5, 0.36, 0.5, 0.54)] : [R(0.38, 0.1, 0.62, 0.8), R(0, 0.36, 0.5, 0.54)])
     : count === 2
     ? (flip ? [R(0, 0.02, 0.7, 0.5), R(0.3, 0.48, 0.7, 0.5)] : [R(0.3, 0.02, 0.7, 0.5), R(0, 0.48, 0.7, 0.5)])
@@ -2506,6 +2510,15 @@ export async function generateZenScene(doc, opts) {
     for (let q = 1; q < nums.length; q += 2) y = Math.max(y, nums[q]);
     return y;
   };
+  // Las pequeñas llevan contorno más fino y patrones más sencillos: con el mismo
+  // trazo que la protagonista quedaban como manchas.
+  const groupOpts = (area) => {
+    const k = area.w / a.w, thin = clampN(0.45 + k * 0.7, 0.55, 1, 1);
+    return {
+      cellBorderWidthMm: outStroke * thin, stringStrokeMm: Math.max(0.35, strStroke * thin), groupFigure: true, miniFigure: k < 0.5, nestedFigure: false,
+      ...(Number.isFinite(opts.difficulty) ? { difficulty: opts.difficulty * Math.min(1, 0.35 + k) } : {}),
+    };
+  };
   const drawFigure = async (k, area) => {
     const subDoc = { wMm: doc.wMm, hMm: doc.hMm, defs: [], body: [], meta: {} };
     await generateZenFigure(subDoc, {
@@ -2520,12 +2533,58 @@ export async function generateZenScene(doc, opts) {
       drawFrame: false,
       figureLayout: "center",
       figureAuras: [1, 1],
+      // Las pequeñas llevan patrones algo más sencillos: el lápiz es el mismo.
+      ...(group ? groupOpts(area) : {}),
       areaMm: area,
     });
     return subDoc;
   };
+  const ringsOf = (b) => ((b.match(/data-sil-d="([^"]+)"/) || [])[1] || "").split("M").filter(Boolean).map((s) => {
+    const v = (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), r = [];
+    for (let q = 0; q + 1 < v.length; q += 2) r.push({ x: v[q], y: v[q + 1] });
+    return r;
+  });
+  // Acomodo de un grupo: la zona es la intención; si la silueta real pisa a otra
+  // (le tapaba la cabeza), se corre lo menos posible y, si no cabe, se achica.
+  // «Superpuesta» admite tapar un poco: ahí encimarse es la idea.
+  const CELL = 2.5, REACH = kidsPage ? 4 : 2, busy = new Set(), key = (x, y) => Math.floor((x - frame.x0) / CELL) * 1000 + Math.floor((y - frame.y0) / CELL);
+  const cellsOf = (rs) => {
+    const b = bboxOf(rs), out = [];
+    for (let y = b.y0; y <= b.y1; y += CELL) for (let x = b.x0; x <= b.x1; x += CELL) if (inside(rs, x, y)) out.push({ x, y });
+    for (const p of denseRings(rs, CELL)) out.push(p);
+    return out;
+  };
+  const occupy = (rs) => { for (const p of cellsOf(rs)) for (let i = -REACH; i <= REACH; i++) for (let j = -REACH; j <= REACH; j++) busy.add(key(p.x + i * CELL, p.y + j * CELL)); };
+  const settle = (rs, area) => {
+    const b = bboxOf(rs), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cells = cellsOf(rs), limit = cells.length * (group.id === "superpuesta" ? 0.12 : 0), pad = kidsPage ? 6.5 : 3.5;
+    let least = null;
+    for (const s of [1, 0.93, 0.86, 0.79, 0.72, 0.65]) {
+      if (s < 1 && Math.max(b.x1 - b.x0, b.y1 - b.y0) * s < 42) break; // más chica ya no se puede colorear
+      const hw = ((b.x1 - b.x0) / 2) * s, hh = ((b.y1 - b.y0) / 2) * s;
+      const spots = s === 1 && b.x0 > frame.x0 + pad - 1 && b.x1 < frame.x1 - pad + 1 && b.y0 > frame.y0 + pad - 1 && b.y1 < frame.y1 - pad + 1 ? [{ x: cx, y: cy, d: 0 }] : [];
+      for (let y = frame.y0 + pad + hh; y <= frame.y1 - pad - hh; y += 5) for (let x = frame.x0 + pad + hw; x <= frame.x1 - pad - hw; x += 5) spots.push({ x, y, d: Math.hypot(x - cx, y - cy) });
+      spots.sort((p, q) => p.d - q.d);
+      for (const q of spots) {
+        const cap = least ? least.hit : Infinity;
+        let hit = 0;
+        for (const p of cells) if (busy.has(key(q.x + (p.x - cx) * s, q.y + (p.y - cy) * s)) && ++hit >= cap) break;
+        if (hit <= limit || !least || hit < least.hit) least = { hit, s, q };
+        if (hit <= limit) break;
+      }
+      if (least && least.hit <= limit) break;
+    }
+    const { s, q } = least || { s: 1, q: { x: cx, y: cy, d: 0 } };
+    return { x: q.x + (area.x - cx) * s, y: q.y + (area.y - cy) * s, w: area.w * s, h: area.h * s, same: s === 1 && q.d === 0 };
+  };
   for (let k = 0; k < count; k++) {
     let subDoc = await drawFigure(k, subAreas[k]);
+    if (group) {
+      if (k) {
+        const { same, ...area } = settle(ringsOf(subDoc.body.join("")), subAreas[k]);
+        if (!same) subDoc = await drawFigure(k, area);
+      }
+      occupy(ringsOf(subDoc.body.join("")));
+    }
     if (grounded) {
       // Segunda pasada: se baja (o sube) la zona para que la base toque el suelo.
       const dy = baseY - bottomOf(subDoc.body.join(""));
@@ -2536,11 +2595,7 @@ export async function generateZenScene(doc, opts) {
   }
 
   // 4) Motivos del tema en los sitios libres del fondo.
-  const rings = subBodies.flatMap((b) => ((b.match(/data-sil-d="([^"]+)"/) || [])[1] || "").split("M").filter(Boolean).map((s) => {
-    const v = (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), r = [];
-    for (let q = 0; q + 1 < v.length; q += 2) r.push({ x: v[q], y: v[q + 1] });
-    return r;
-  }));
+  const rings = subBodies.flatMap(ringsOf);
   const ringPts = denseRings(rings, 2), taken = [], KEEP = 6, GAP = 3;
   const freeSpot = (q) => {
     if (q.x0 < frame.x0 + 4 || q.x1 > frame.x1 - 4 || q.y0 < frame.y0 + 4 || q.y1 > (grounded ? baseY - 8 : frame.y1 - 4)) return false;
@@ -2550,16 +2605,29 @@ export async function generateZenScene(doc, opts) {
     taken.push(q);
     return true;
   };
-  const motifs = MOTIFS[theme] ? knockoutThemed(themeMotifs(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free: freeSpot, theme }), 2.4) : "";
+  // Infantil: distancia al marco o a la figura más cercana, y un motivo por hueco.
+  const voidAt = (x, y) => {
+    if (inside(rings, x, y)) return -1;
+    let d = Math.min(x - frame.x0, frame.x1 - x, y - frame.y0, frame.y1 - y);
+    for (const p of ringPts) d = Math.min(d, Math.hypot(p.x - x, p.y - y) - 9);
+    return d;
+  };
+  const kidSet = (x, y, small) => (small ? ["spark", "pearl", "love", "star"] : ["cloud", "star", "heart", "butterfly", "flower", "bubble", "sun"]);
+  const motifs = kidsPage ? fillVoids(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, dist: voidAt, setAt: kidSet }) : MOTIFS[theme] ? knockoutThemed(themeMotifs(createRNG(hash(seed, 0x7e3d)), frame, { stroke: strStroke, free: freeSpot, theme }), 2.4) : "";
 
   if (Array.isArray(doc.defs)) doc.defs.push(...subDefs);
   else doc.body.unshift(`<defs>${subDefs.join("")}</defs>`);
 
-  doc.body.push(`<g data-scene="${theme}" data-figures="${picked.join(",")}">`);
+  doc.body.push(`<g data-scene="${theme}" data-figures="${picked.join(",")}"${group ? ` data-composition="${group.id}"` : ""}>`);
   doc.body.push(`<g data-scene-bg="1">${bgDoc.body.join("")}</g>`);
   if (motifs) doc.body.push(`<g data-themed="${theme}">${motifs}</g>`);
   if (ground) doc.body.push(ground);
-  for (const b of subBodies) doc.body.push(b);
+  if (group) {
+    // Nada sale del marco: el halo de una figura pegada al borde caía en el margen.
+    const id = `group-${seed.toString(36)}`;
+    doc.defs?.push(`<clipPath id="${id}"><path d="${frameD}"/></clipPath>`);
+    doc.body.push(`<g clip-path="url(#${id})">${subBodies.join("")}</g>`);
+  } else for (const b of subBodies) doc.body.push(b);
   doc.body.push(`<path d="${frameD}" fill="none" stroke="#000" stroke-width="${fmt(outStroke * 1.1)}" stroke-linejoin="round"/>`);
   doc.body.push(`</g>`);
 

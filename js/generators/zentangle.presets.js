@@ -922,6 +922,7 @@ export const ZENTANGLE_PRESETS = {
   zen_flow_radial: { cellLayout: "zen_figure", flowPage: true, figureBackground: "rays", figures: ["koi"], cellCount: 1, cellBorderWidthMm: 1.0, patternStrokeMm: 0.4, stringStrokeMm: 0.9, minGapMm: 1.9, sketchy: 0.3, fillDeadSpace: false },
   zen_figure_kids: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.kids,
     themedBackground: "kids", // nubes, corazones, estrellitas
     themedBackgroundMode: "only", // infantil: fondo ligero, sin tangles detrás
@@ -943,6 +944,7 @@ export const ZENTANGLE_PRESETS = {
   },  // Temas de ciencia: prehistoria (dinosaurios, reptiles marinos, amonites) y biología.
   zen_figure_dino: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.dino,
     themedBackground: "dino", // helechos, huevos, huellas
     cellCount: 1,
@@ -955,6 +957,7 @@ export const ZENTANGLE_PRESETS = {
   },  // Dinosaurios origami: contorno de pocos vértices y caras rectas, como papel doblado.
   zen_figure_dino_origami: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figureStyle: "facet",
     figureAngular: true,
     figures: FIGURE_SETS.dinoOrigami,
@@ -968,6 +971,7 @@ export const ZENTANGLE_PRESETS = {
     fillDeadSpace: false,
   },  zen_figure_bio: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.bio,
     themedBackground: "bio", // moléculas, células
     cellCount: 1,
@@ -980,6 +984,7 @@ export const ZENTANGLE_PRESETS = {
   },  // Críptidos del mundo (Pie Grande, Nessie, Mothman, chupacabras, kraken…).
   zen_figure_cryptids: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.cryptids,
     // Sin origami (R5): ver FIGURE_SETS.cryptidsOrigami.
     themedBackground: "cryptids", // estrellas, luna, cielo nocturno
@@ -1082,6 +1087,7 @@ export const ZENTANGLE_PRESETS = {
   // Océano: tortugas, medusas, ballenas, rayos, pulpos, caballitos de mar.
   zen_figure_ocean: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.ocean,
     hidePool: ["fish", "koi", "whale", "turtle", "seahorse", "crab", "octopus"], // sin esto, la amonite escondía triceratops
     themedBackground: "ocean", // conchas, burbujas, estrellas
@@ -1097,6 +1103,7 @@ export const ZENTANGLE_PRESETS = {
   // Gatos: diferentes poses y razas de gatos con patrones.
   zen_figure_cats: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.cats,
     hidePool: ["sittingcat", "catface", "mooncat", "heart", "fish", "moon"],
     themedBackground: "cats", // corazones, flores
@@ -1112,6 +1119,7 @@ export const ZENTANGLE_PRESETS = {
   // Aves: colibríes, loros, águilas, búhos, pavos reales, flamencos.
   zen_figure_birds: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.birds,
     hidePool: ["hummingbird", "swan", "flamingo", "bird", "feather", "leaf"],
     themedBackground: "birds", // flores, mariposas, helechos
@@ -1218,6 +1226,7 @@ export const ZENTANGLE_PRESETS = {
   // Navidad: pino, muñeco de nieve, reno, corona, regalos…
   zen_figure_christmas: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.christmas,
     hidePool: ["snowflake", "candle", "pine", "bell", "gingerbread", "bauble", "stocking"],
     themedBackground: "christmas", // estrellas, destellos

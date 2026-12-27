@@ -5,7 +5,8 @@ import { generateSampler } from "./sampler.js";
 import { generateIconMandala, generateFacetSpiral } from "./ornaments.js";
 import { fillDeadSpace } from "./deadSpace.js";
 import { sweepCrumbs } from "./crumbs.js";
-import { generateZenFigure, generateZenScene, figureForPage, figurePalette, isMirrorSafe, FIGURE_IDS, RETIRED_FIGURES } from "./figure.js";
+import { planGroup, isGroupPage } from "./figureGroup.js";
+import { FIGURES, generateZenFigure, generateZenScene, figureForPage, figurePalette, isMirrorSafe, FIGURE_IDS, RETIRED_FIGURES } from "./figure.js";
 import { isRandomKey, resolveBookStyle } from "./randomStyle.js";
 import { hash } from "../core/prng.js";
 import { getThicknessProfile, scaleStrokeForProfile } from "../core/thicknessProfiles.js";
@@ -118,6 +119,24 @@ export async function generateZentangle(doc, {
     if (ownFigure && finalOpts.figureCycle === undefined) {
       finalOpts.figureCycle = cycle;
       finalOpts.figureVariantKey = hash(salted, saltOf(finalOpts.figureName));
+    }
+  }
+
+  // Varias figuras por página: la que toca es la protagonista y otras del mismo
+  // libro la acompañan. En «some» solo dentro de un libro; elegida a mano, va sola.
+  if (finalOpts.cellLayout === "zen_figure" && !finalOpts.emptySections && !finalOpts.flowPage) {
+    const inBook = Number.isInteger(pageIndex) && pageIndex >= 0;
+    const n = !inBook ? null : Number.isInteger(finalOpts.figurePage) ? finalOpts.figurePage : pageIndex;
+    const all = (Array.isArray(finalOpts.figures) && finalOpts.figures.length ? finalOpts.figures : FIGURE_IDS).filter((f) => FIGURES[f] && !FIGURES[f].card && !FIGURES[f].abstract && !RETIRED_FIGURES.includes(f));
+    const byHand = !!(overrides && overrides.figureName) && finalOpts.figureGroups !== "all";
+    if (all.length > 1 && !FIGURES[finalOpts.figureName]?.abstract && !FIGURES[finalOpts.figureName]?.card && (finalOpts.composition || (!byHand && isGroupPage(finalOpts.figureGroups, n)))) {
+      const main = all.includes(finalOpts.figureName) ? finalOpts.figureName : all[hash(seed, 0x6700) % all.length];
+      // Geométricas con geométricas y tiernas con tiernas. Infantil: acompañan los
+      // juguetes de formas básicas; un animalito encogido junta detalles muy chicos.
+      const kids = finalOpts.themedBackground === "kids";
+      const mates = all.filter((f) => (kids ? FIGURES[f].geo : !FIGURES[f].geo === !FIGURES[main].geo));
+      finalOpts.figureGroup = planGroup({ seed, bookSeed: (bookSeed ?? seed) >>> 0, n: n === null ? null : finalOpts.figureGroups === "all" ? n : Math.floor(n / 3), main, pool: mates.length > 4 ? mates : all, composition: finalOpts.composition });
+      if (finalOpts.figureGroup) { finalOpts.cellLayout = "zen_scene"; mirror = false; }
     }
   }
 

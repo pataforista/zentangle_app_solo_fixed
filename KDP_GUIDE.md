@@ -130,6 +130,10 @@
 - **Variantes:** «Figura facetada» (cortes rectos, estilo cubista u origami,
   con piezas lisas grandes) y «Vitral» (piezas pequeñas y lisas con plomo
   grueso, la página más fácil de colorear: casi sin zonas difíciles).
+- **Figuras por página:** en los libros temáticos, una de cada tres páginas lleva
+  de dos a cinco figuras (una manda, las demás acompañan) en siete composiciones:
+  protagonista, dúo, trío, escalera, constelación, superpuesta y reunión. El
+  control «Figuras por página» permite una sola, la mezcla o varias en todas.
 - **Más vendidos** dedica 8 de cada 20 páginas a figuras: 6 zentangle,
   1 facetada y 1 vitral.
 
