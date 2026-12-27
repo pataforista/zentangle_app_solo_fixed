@@ -1177,7 +1177,6 @@ export const ZENTANGLE_PRESETS = {
   zen_figure_tarot_dark: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.tarotDark,
-    darkPage: true, // fondo negro: no cuenta como apto para colorear sin tinta
     ownBook: true, // solo en su propio libro: fuera de los modos aleatorios
     themedBackground: "tarot", // estrellas
     cellCount: 1,

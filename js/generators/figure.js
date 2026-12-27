@@ -1303,6 +1303,37 @@ function angularize(cmds, eps = 0.035) {
 
 /* ============================ Página ============================ */
 
+// Fondo del tarot oscuro: telaraña en una esquina o al centro, ojivas y un gran ojo.
+function gothicBackdrop({ x0, y0, x1, y1 }, seed, sw) {
+  const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, kind = hash(seed, 0x607a) % 4, flip = hash(seed, 0xf11b) & 1, step = Math.min(24, w * 0.12), d = [], R = w + h;
+  const pt = (x, y, r, a) => `${fmt(x + Math.sin(a) * r)} ${fmt(y - Math.cos(a) * r)}`;
+  // Hilos y vueltas que cuelgan hacia el centro; los hilos se doblan al alejarse.
+  const web = (x, y, a0, a1, n, r0) => {
+    const at = (i) => a0 + ((a1 - a0) * i) / n, turns = Math.ceil(R / step);
+    for (let i = 0; i <= n; i++) d.push(`M ${pt(x, y, i % 2 ? r0 : 0, at(i))} L ${pt(x, y, R, at(i))}`);
+    for (let k = 1; k <= turns; k++) {
+      const r = step * k, s = r < r0 ? 2 : 1;
+      for (let i = 0; i + s <= n; i += s) d.push(`M ${pt(x, y, r, at(i))} Q ${pt(x, y, r * (s === 2 ? 0.8 : 0.88), at(i + s / 2))} ${pt(x, y, r, at(i + s))}`);
+    }
+  };
+  if (kind === 0) { const x = flip ? x0 : x1, a = flip ? Math.PI / 2 : Math.PI; web(x, y0, a, a + Math.PI / 2, 8, step * 3.4); }
+  else if (kind === 1) web(cx, y0 + h * 0.42, 0, TAU, 16, step * 2.6);
+  else if (kind === 2) { // ventanal de ojivas concéntricas
+    for (let k = 0; k * step < w * 0.5 - 4; k++) {
+      const q = w * 0.5 - 2 - k * step, top = y0 + h * 0.04 + k * step * 1.25, sp = top + q * 1.5;
+      d.push(`M ${fmt(cx - q)} ${fmt(y1)} L ${fmt(cx - q)} ${fmt(sp)} Q ${fmt(cx - q)} ${fmt(top + q * 0.6)} ${fmt(cx)} ${fmt(top)} Q ${fmt(cx + q)} ${fmt(top + q * 0.6)} ${fmt(cx + q)} ${fmt(sp)} L ${fmt(cx + q)} ${fmt(y1)}`);
+    }
+    for (let y = y1 - step; y > y0 + h * 0.62; y -= step) d.push(`M ${fmt(x0)} ${fmt(y)} L ${fmt(x1)} ${fmt(y)}`);
+    d.push(`M ${fmt(cx)} ${fmt(y0)} L ${fmt(cx)} ${fmt(y1)}`);
+    for (const m of [-1, 1]) for (const r of [0.8, 1.6]) d.push(`M ${pt(cx + (m * w) / 2, y0, step * r, m * Math.PI / -2)} A ${fmt(step * r)} ${fmt(step * r)} 0 0 ${m < 0 ? 1 : 0} ${pt(cx + (m * w) / 2, y0, step * r, Math.PI)}`);
+  } else { // ojo que todo lo ve: almendras concéntricas e iris
+    const y = y0 + h * 0.46;
+    for (let k = 1; k <= Math.ceil(R / step); k++) { const b = step * k * 1.9, a = b + w * 0.2; d.push(`M ${fmt(cx - a)} ${fmt(y)} Q ${fmt(cx)} ${fmt(y - b)} ${fmt(cx + a)} ${fmt(y)} Q ${fmt(cx)} ${fmt(y + b)} ${fmt(cx - a)} ${fmt(y)} Z`); }
+    for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * TAU; d.push(`M ${pt(cx, y, step * 3.8, a)} L ${pt(cx, y, R, a)}`); }
+  }
+  return `<g data-backdrop="${kind}"><path d="${d.join(" ")}" fill="none" stroke="#000" stroke-width="${fmt(sw)}"/></g>`;
+}
+
 // Fondo de las cartas claras: pocas formas grandes y lisas (discos, arcos,
 // rayos) que no compiten con la figura. Cuatro composiciones según la semilla.
 function cardBackdrop({ x0, y0, x1, y1 }, seed, sw) {
@@ -1723,8 +1754,7 @@ export async function generateZenFigure(doc, opts) {
   }
   // Sin un recorte de marco que envuelva a los demás: cada región ya viene
   // recortada al marco (resvg pierde contenido con recortes anidados grandes).
-  if (def.card && !def.dark) { bg.length = bgLines.length = 0; bg.push(`<g clip-path="url(#${frameClip})">${cardBackdrop(frame, seed, strStroke * 0.65)}</g>`); } // carta clara: composición lisa
-  if (def.dark) { bg.length = bgLines.length = 0; bg.push(`<path d="${frameD}" fill="#000" data-dark="1"/>`); } // carta oscura: noche lisa
+  if (def.card) { bg.length = bgLines.length = 0; bg.push(`<g clip-path="url(#${frameClip})">${(def.gothic ? gothicBackdrop : cardBackdrop)(frame, seed, strStroke * 0.65)}</g>`); } // cartas y láminas: composición lisa
   body.push(bg.join(""));
   if (bgLines.length) body.push(`<g clip-path="url(#${frameClip})">${bgLines.join("")}</g>`);
   if (themedOverlay && (opts.backgroundOnly || opts.flowPage)) { // con figura, los motivos van después, en sitios libres
@@ -1785,11 +1815,9 @@ export async function generateZenFigure(doc, opts) {
   // Halo blanco por fuera del aura exterior y margen junto al marco: los
   // tangles del fondo que cortan quedan unidos a ellos, no como astillas.
   // (Solo con strings: en facetado y vitral las líneas deben llegar al marco.)
-  if (def.dark) { // un filete blanco alrededor de la figura
-    auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(2 * ringGap + strStroke * 2)}" stroke-linejoin="round"/>`, `<path d="${silD}" fill="none" stroke="#000" stroke-width="${fmt(2 * ringGap)}" stroke-linejoin="round"/>`);
-  } else if (rich && fStyle === "strings") auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(2 * (def.card ? 1 : aura) * ringGap + stroke + gap * (kidsBg || def.card ? 0 : 3))}" stroke-linejoin="round"/>`,
+  if (rich && fStyle === "strings") auraEls.push(`<path d="${silD}" fill="none" stroke="#fff" stroke-width="${fmt(2 * (def.card ? 1 : aura) * ringGap + stroke + gap * (kidsBg || def.card ? 0 : 3))}" stroke-linejoin="round"/>`,
     ...(opts.figureBackground === "none" || kidsBg || def.card ? [] : [`<path d="${frameD}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 3)}"/>`]));
-  for (let k = def.dark ? 0 : def.card ? 1 : aura; k >= 1; k--) {
+  for (let k = def.card ? 1 : aura; k >= 1; k--) {
     const wOut = 2 * k * ringGap;
     // Origami: esquinas rectas también en las auras.
     const lj = opts.figureAngular ? 'stroke-linejoin="miter" stroke-miterlimit="3"' : 'stroke-linejoin="round"';
@@ -1904,14 +1932,14 @@ export async function generateZenFigure(doc, opts) {
       motifs = fillVoids(mrng, frame, { stroke: stroke * 1.1, dist, setAt });
     } else if (def.card) {
       // Objetos del tema de la carta en los huecos, según el nivel de la página.
-      const halo = (def.dark ? 0 : ringGap) + stroke;
+      const halo = ringGap + stroke;
       const dist = (x, y) => {
         if (inside(sil, x, y)) return -1;
         let d = Math.min(x - frame.x0, frame.x1 - x, y - frame.y0, frame.y1 - y);
         for (const p of pts) d = Math.min(d, Math.hypot(p.x - x, p.y - y) - halo);
         return d;
       };
-      motifs = placeCharms(mrng, frame, { names: charmsFor(figName), dist, level, stroke: strStroke, dark: def.dark });
+      motifs = placeCharms(mrng, frame, { names: charmsFor(figName), dist, level, stroke: strStroke });
     }
     else motifs = knockoutThemed(themeMotifs(mrng, frame, { stroke: strStroke * 0.8, free, theme: opts.themedBackground }), gap * 1.6);
     body.splice(minisAt, 0, `<g data-themed="${opts.themedBackground}">${motifs}</g>`);
@@ -2282,8 +2310,8 @@ export async function generateZenFigure(doc, opts) {
       // Geométricas: pocas caras lisas; con muchas, la figura pesa lo mismo que el fondo y se pierde.
       if (p.plain) continue;
       // Cartas claras: casi la mitad de las caras, lisas (menos es más).
-      const calm = def.card && !def.dark;
-      if (p.facets && rng() < (calm ? 0.45 : def.cryptid || def.card ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.02 : 0.013)) continue;
+      const calm = def.card;
+      if (p.facets && rng() < (def.gothic ? 0.22 : calm ? 0.45 : def.cryptid ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.02 : 0.013)) continue;
       if (empty || f.area < gap * gap * 30 || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
       inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4) * (def.cryptid || def.card ? 0.86 : 1))}</g>`);
     }

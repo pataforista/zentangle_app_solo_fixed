@@ -36,8 +36,8 @@
     "coverMean": 0.22
   },
   "tarot_dark": {
-    "ratioMean": 3.56,
-    "coverMean": 0.19
+    "ratioMean": 1.6,
+    "coverMean": 0.22
   },
   "arts": { "ratioMean": 1.63, "coverMean": 0.3 },
   "wonders": { "ratioMean": 1.74, "coverMean": 0.27 },

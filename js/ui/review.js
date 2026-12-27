@@ -55,8 +55,6 @@ import { figureForPage } from "../generators/figure.js";
 import {
   analyzeColorability,
   qualityVerdict,
-  isDarkPage,
-  DARK_INK_PCT,
   qualityScore,
   extractFigureMetrics,
   analyzeContrast,
@@ -190,15 +188,15 @@ export async function measurePage(svg, wMm, hMm, artAreaMm2, thicknessProfile = 
   // Huella para el control de parecido entre páginas (solo páginas sueltas).
   const fp = marginMm == null ? null : pageFingerprint(r, QPX, marginMm);
   const profileLimits = getQualityLimitsForProfile(thicknessProfile);
-  const dark = isDarkPage(svg), v = qualityVerdict(q, artAreaMm2, { ...profileLimits, ...(dark ? { inkPct: DARK_INK_PCT } : {}), badPerDm2: Number(globalThis.ZT_QUALITY_BAD_DM2) || profileLimits.badPerDm2 });
-  const result = { bad: q.bad, ink: Math.round(q.ink * 10) / 10, ok: v.ok, reasons: [...v.reasons], maxBad: v.maxBad, ...(dark ? { dark } : {}), ...(fp ? { fp } : {}) };
+  const v = qualityVerdict(q, artAreaMm2, { ...profileLimits, badPerDm2: Number(globalThis.ZT_QUALITY_BAD_DM2) || profileLimits.badPerDm2 });
+  const result = { bad: q.bad, ink: Math.round(q.ink * 10) / 10, ok: v.ok, reasons: [...v.reasons], maxBad: v.maxBad, ...(fp ? { fp } : {}) };
   const figMetrics = extractFigureMetrics(svg);
   if (figMetrics) {
     result.coverage = figMetrics.coverage;
     result.layout = figMetrics.layout;
     const covV = coverageVerdict(figMetrics.coverage, figMetrics.layout);
     if (!covV.ok) result.reasons.push(covV.reason);
-    const contrast = analyzeContrast(r, figMetrics.silD, wMm, hMm, dark);
+    const contrast = analyzeContrast(r, figMetrics.silD, wMm, hMm);
     if (contrast) {
       result.contrast = contrast.contrast;
       result.densityInside = contrast.densityInside;

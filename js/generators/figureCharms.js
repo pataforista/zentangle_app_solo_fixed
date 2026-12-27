@@ -66,12 +66,23 @@ const CHARMS = {
   torch: [...T([-0.4, -0.2], [0.4, -0.2], [0.14, 1], [-0.14, 1]), ...T([-0.3, -0.26], [0, -1], [0.3, -0.26])], crown: K.CROWN, stone: [...box(-0.7, -0.4, -0.3, 0.8), ...box(0.3, -0.4, 0.7, 0.8), ...box(-0.9, -0.76, 0.9, -0.4)],
   // Coliseo y arcanos
   sword: K.SWORD, key: K.KEY,
+  // Tarot oscuro
+  skull: K.SKULL, bat: K.BAT, raven: K.FALCON, candle: K.CANDLE, coffin: K.COFFIN,
+  tomb: [...both(T([0, -0.9], [0.4, -0.74], [0.6, -0.4], [0.6, 0.7], [0, 0.7])), ...box(-0.84, 0.7, 0.84, 0.94)],
+  spider: [...at(both(T([0, -0.5], [0.34, -0.3], [0.4, 0.2], [0, 0.56])), 0, 0), ...[-1, 1].flatMap((m) => [[0.24, -0.26, 0.96, -0.86], [0.3, 0.06, 1.06, 0.0], [0.24, 0.3, 0.96, 0.9]].map(([a, b, c, d]) => [[a * m, b - 0.08], [c * m, d - 0.05], [c * m, d + 0.05], [a * m, b + 0.08]]))],
+  eye: [...both(T([0, -0.5], [0.5, -0.36], [1, 0], [0, 0])), ...both(T([0, 0.5], [0.5, 0.36], [1, 0], [0, 0]))],
+  potion: [...box(-0.2, -1, 0.2, -0.8), ...box(-0.13, -0.8, 0.13, -0.3), ...both(T([0, -0.3], [0.13, -0.3], [0.62, 0.3], [0, 0.3])), ...both(T([0, 0.3], [0.62, 0.3], [0.5, 0.86], [0, 0.86]))],
+  thorn: [...strip([[-0.1, 1, 0.07], [0.12, 0.3, 0.07], [-0.1, -0.4, 0.06], [0.06, -1, 0]]), ...T([0.1, 0.6], [0.56, 0.44], [0.16, 0.36]), ...T([0.04, 0.2], [-0.46, 0.06], [0, -0.04]), ...T([-0.06, -0.3], [0.4, -0.5], [-0.06, -0.56])],
+  hourglass: [...box(-0.6, -1, 0.6, -0.8), ...box(-0.6, 0.8, 0.6, 1), ...T([-0.5, -0.8], [0.5, -0.8], [0.06, 0], [-0.06, 0]), ...T([-0.06, 0], [0.06, 0], [0.5, 0.8], [-0.5, 0.8])],
 };
+// Trazos que se dibujan siempre, también en el nivel liso: sin ellos no se reconoce.
+const TOP = { skull: K.SKULL_EYES, eye: dot(0, 0, 0.34), coffin: K.COFFIN_CROSS, tomb: at(K.COFFIN_CROSS, 0, 0.1, 1.1), raven: dot(0.28, -0.72, 0.07, 6) };
 // Centrado y con radio 1.
 const UNIT = Object.fromEntries(Object.entries(CHARMS).map(([k, faces]) => {
   const p = faces.flat(), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const r = Math.max(...p.map(([a, b]) => Math.hypot(a - cx, b - cy)));
-  return [k, faces.map((f) => f.map(([a, b]) => [(a - cx) / r, (b - cy) / r]))];
+  const unit = (list) => list.map((f) => f.map(([a, b]) => [(a - cx) / r, (b - cy) / r]));
+  return [k, { faces: unit(faces), top: unit(TOP[k] || []) }];
 }));
 
 const ART_SETS = ["column arch square compass house", "chisel hammer vase cube", "brush drop frame tube", "note notes pick drum bell", "book quill ink scroll letter", "fan bow slipper rose", "film ticket clap megaphone star5"];
@@ -82,8 +93,10 @@ const WONDER_SETS = [
 ];
 // Sin texto, la cuenta del palo identifica la carta: su símbolo no se repite aquí.
 const SUIT_SETS = { b: "torch leaf flame sun", c: "fish drop shell wave", e: "cloud bird moth shield", o: "flower leaf tulip corn" };
+const DARK_SETS = { b: "skull candle thorn bat", c: "spider potion skull thorn", e: "raven bat coffin eye", o: "tomb skull moth spider", m: "skull bat candle moon eye coffin raven hourglass" };
 export function charmsFor(id) {
-  const n = Number(id.slice(-2)), suit = (id.match(/^tarotx?([bceo])\d/) || [])[1];
+  if (id.startsWith("tarotx")) return DARK_SETS[/\D/.test(id[6]) ? id[6] : "m"].split(" ");
+  const n = Number(id.slice(-2)), suit = (id.match(/^tarot([bceo])\d/) || [])[1];
   return (id.startsWith("art") ? ART_SETS[Math.floor((n - 1) / 4)] : id.startsWith("wonder") ? WONDER_SETS[n - 1] : suit ? SUIT_SETS[suit] : "star8 moon sun crown key rose star4").split(" ");
 }
 export const CHARM_NAMES = Object.keys(UNIT);
@@ -91,9 +104,9 @@ export const CHARM_NAMES = Object.keys(UNIT);
 const mix = (a, b, t) => a + (b - a) * t;
 // dist(x, y): distancia libre alrededor del punto (≤ 0 dentro de algo).
 // Devuelve el SVG; cada pieza es una forma cerrada con fondo blanco.
-export function placeCharms(rng, frame, { names, dist, level, stroke, dark = false }) {
+export function placeCharms(rng, frame, { names, dist, level, stroke }) {
   const L = level === null ? 0.5 : level, pad = 2.6, rMax = mix(17, 13, L), rMin = mix(7.5, 5, L), max = Math.round(mix(6, 16, L));
-  const ink = dark ? "#fff" : "#000", out = [], cells = [], step = 3;
+  const ink = "#000", out = [], cells = [], step = 3;
   for (let y = frame.y0 + step; y < frame.y1; y += step) for (let x = frame.x0 + step; x < frame.x1; x += step) { const d = dist(x, y); if (d > 2) cells.push({ x, y, d }); }
   const best = () => cells.reduce((b, q) => (!b || q.d > b.d ? q : b), null);
   const take = (c, r) => { for (const q of cells) q.d = Math.min(q.d, Math.hypot(q.x - c.x, q.y - c.y) - r); };
@@ -107,10 +120,10 @@ export function placeCharms(rng, frame, { names, dist, level, stroke, dark = fal
     const far = (j) => -1000 * used[j].length + Math.min(999, ...used[j].map((q) => Math.hypot(q.x - c.x, q.y - c.y)));
     const j = range(names.length, (n) => (start + n) % names.length).reduce((b, n) => (far(n) > far(b) ? n : b)), k = names[j];
     used[j].push({ x: c.x, y: c.y });
-    const faces = at(UNIT[k], c.x, c.y, r, (rng() - 0.5) * 0.5, false), facets = L >= 0.34 && R > 6.5;
+    const tilt = (rng() - 0.5) * 0.5, faces = at(UNIT[k].faces, c.x, c.y, r, tilt), facets = L >= 0.34 && R > 6.5;
     // Contorno común por debajo; las facetas, finas y encima.
-    if (double) out.push(...faces.map((f) => path(f, "#fff", ink, stroke * 2 + 3)), ...faces.map((f) => path(f, dark ? "#000" : "#fff", dark ? "#000" : "#fff", stroke + 2.6)));
-    out.push(`<g data-charm="${k}">`, ...faces.map((f) => path(f, "#fff", ink, stroke * (facets ? 2 : 2.4))), ...faces.map((f) => (facets ? path(f, "#fff", "#000", stroke * 0.55) : path(f, "#fff", "#fff", 0.5))), "</g>");
+    if (double) out.push(...faces.map((f) => path(f, "#fff", ink, stroke * 2 + 3)), ...faces.map((f) => path(f, "#fff", "#fff", stroke + 2.6)));
+    out.push(`<g data-charm="${k}">`, ...faces.map((f) => path(f, "#fff", ink, stroke * (facets ? 2 : 2.4))), ...faces.map((f) => (facets ? path(f, "#fff", "#000", stroke * 0.55) : path(f, "#fff", "#fff", 0.5))), ...at(UNIT[k].top, c.x, c.y, r, tilt).map((f) => path(f, "#fff", ink, stroke * 0.7)), "</g>");
     take(c, R);
   }
   // Bolitas de remate, solo en los niveles altos.

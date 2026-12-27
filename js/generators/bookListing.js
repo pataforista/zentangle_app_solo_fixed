@@ -147,8 +147,8 @@ export const BILINGUAL_TITLES = {
     en: ["Tarot Coloring Book: Geometric Cards with Patterns", "Patterned Tarot Deck to Color for Adults"],
   },
   tarot_dark: {
-    es: ["Tarot oscuro para colorear: símbolos sobre fondo negro", "Tarot de medianoche: libro para colorear"],
-    en: ["Dark Tarot Coloring Book: Symbols on Black Pages", "Midnight Tarot: Geometric Coloring Book"],
+    es: ["Tarot oscuro para colorear: símbolos góticos", "Tarot de medianoche: libro para colorear"],
+    en: ["Dark Tarot Coloring Book: Gothic Symbols", "Midnight Tarot: Geometric Coloring Book"],
   },
   arts: {
     es: ["Las siete bellas artes para colorear", "Bellas artes: láminas geométricas para colorear"],
@@ -268,7 +268,7 @@ export const KEYWORD_SUGGESTIONS = {
     "pájaros relajantes",
   ],
   tarot: ["tarot colorear adultos", "arcanos mayores dibujos", "libro esotérico colorear", "regalo amantes tarot", "sol luna estrellas patrones", "cartas místicas", "relajación espiritual"],
-  tarot_dark: ["tarot colorear adultos", "colorear fondo negro", "libro gótico colorear", "regalo amantes tarot", "símbolos esotéricos", "cartas místicas", "colorear medianoche"],
+  tarot_dark: ["tarot colorear adultos", "cráneos y cuervos", "libro gótico colorear", "regalo amantes tarot", "símbolos esotéricos", "cartas místicas", "colorear medianoche"],
   arts: ["arte colorear adultos", "música y danza dibujos", "regalo para artistas", "instrumentos musicales", "cine clásico", "láminas geométricas", "regalo profesor arte"],
   wonders: ["monumentos colorear", "libro colorear viajes", "regalo para viajeros", "arquitectura famosa", "pirámides y templos", "láminas geométricas", "historia antigua"],
   christmas: [
@@ -375,7 +375,7 @@ export const KEYWORD_SUGGESTIONS_EN = {
     "birds relaxing",
   ],
   tarot: ["tarot coloring adults", "major arcana drawings", "mystical coloring book", "gift tarot lovers", "sun moon stars patterns", "witchy coloring pages", "spiritual relaxation"],
-  tarot_dark: ["tarot coloring adults", "black background coloring", "gothic coloring book", "gift tarot lovers", "occult symbols", "witchy coloring pages", "midnight coloring"],
+  tarot_dark: ["tarot coloring adults", "skulls and ravens", "gothic coloring book", "gift tarot lovers", "occult symbols", "witchy coloring pages", "midnight coloring"],
   arts: ["art coloring adults", "music and dance art", "gift for artists", "musical instruments", "classic cinema", "geometric coloring", "art teacher gift"],
   wonders: ["landmarks coloring", "travel coloring book", "gift for travelers", "famous architecture", "pyramids and temples", "geometric coloring", "ancient history art"],
   christmas: [
@@ -601,7 +601,7 @@ function generateDescription(opts, lang = "es") {
       cats: `${designs} gatos con patrones para colorear: elegantes y tiernos, llenos de patrones relajantes.`,
       birds: `${designs} ilustraciones de aves para colorear: colibrí, pavo real, tucán, flamenco, loro, cisne, búho y más, llenas de patrones detallados.`,
       tarot: `${designs} cartas del tarot con dibujos originales de formas geométricas y personajes sin rostro, en orden desde El Loco, sin texto.`,
-      tarot_dark: `${designs} cartas del tarot como símbolos geométricos sobre fondo negro, en orden desde El Loco, sin texto.`,
+      tarot_dark: `${designs} cartas del tarot como símbolos geométricos góticos (cráneos, velas, cuervos y telarañas), en orden desde El Loco, sin texto.`,
       arts: `${designs} láminas geométricas de las siete bellas artes (arquitectura, escultura, pintura, música, literatura, danza y cine), sin texto y llenas de patrones.`,
       wonders: `${designs} láminas geométricas de monumentos: las maravillas antiguas, las modernas y sitios del patrimonio mundial, sin texto y llenas de patrones.`,
       christmas: `${designs} diseños navideños para colorear: pino, muñeco de nieve, reno, corona, campana, galleta de jengibre y más, con patrones relajantes.`,
@@ -618,7 +618,7 @@ function generateDescription(opts, lang = "es") {
       cats: `${designs} patterned cats to color: elegant and cute, filled with relaxing patterns.`,
       birds: `${designs} bird illustrations to color: hummingbird, peacock, toucan, flamingo, parrot, swan, owl and more, filled with detailed patterns.`,
       tarot: `${designs} tarot cards with original geometric art and faceless characters, in order from The Fool, with no text on the art.`,
-      tarot_dark: `${designs} tarot cards drawn as geometric symbols on black pages, in order from The Fool, with no text on the art.`,
+      tarot_dark: `${designs} tarot cards drawn as gothic geometric symbols (skulls, candles, ravens and cobwebs), in order from The Fool, with no text on the art.`,
       arts: `${designs} geometric pages on the seven fine arts (architecture, sculpture, painting, music, literature, dance and film), with no text on the art and filled with patterns.`,
       wonders: `${designs} geometric pages of world landmarks: the ancient wonders, the modern ones and World Heritage sites, with no text on the art and filled with patterns.`,
       christmas: `${designs} Christmas designs to color: tree, snowman, reindeer, wreath, bell, gingerbread cookie and more, with relaxing patterns.`,

@@ -27,7 +27,7 @@ export const BOOK_RECIPES = [
     style: "zen_figure_kids", designs: 28, progressive: true, guide: false, spreads: false, turn: false },
   { id: "tarot", label: "🔮 Tarot animado", hint: "La baraja de 78 cartas con personajes geométricos sin cara, en orden y sin texto. Con 22 diseños salen solo los arcanos mayores.",
     style: "zen_figure_tarot", designs: 78, progressive: false, guide: true, spreads: false, turn: false },
-  { id: "tarot_dark", label: "🌑 Tarot oscuro", hint: "Las 78 cartas como símbolos geométricos sobre fondo negro. Con 22 diseños salen solo los arcanos mayores. Gasta mucha tinta.",
+  { id: "tarot_dark", label: "🌑 Tarot oscuro", hint: "Las 78 cartas como símbolos góticos: cráneos, velas, cuervos y telarañas. Con 22 diseños salen solo los arcanos mayores.",
     style: "zen_figure_tarot_dark", designs: 78, progressive: false, guide: true, spreads: false, turn: false },
   { id: "arts", label: "🎭 Siete bellas artes", hint: "28 láminas sin texto, cuatro por arte: arquitectura, escultura, pintura, música, literatura, danza y cine.",
     style: "zen_figure_arts", designs: 28, progressive: true, guide: true, spreads: false, turn: false },

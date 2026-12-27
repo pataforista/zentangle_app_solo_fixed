@@ -76,9 +76,9 @@ export const THEME_LISTING = {
     keywords: ["tarot para colorear adultos", "arcanos mayores dibujos", "libro esotérico para colorear", "regalo amantes del tarot", "baraja de tarot dibujos", "colorear para relajarse antiestrés", "cartas místicas con patrones"],
   },
   tarot_dark: {
-    titles: ["Tarot oscuro para colorear: símbolos sobre fondo negro", "Tarot de medianoche: libro para colorear", "Tarot gótico para colorear para adultos"],
-    lead: (n) => `${n} cartas del tarot como símbolos geométricos sobre fondo negro, en orden desde El Loco, sin texto y llenas de patrones.`,
-    keywords: ["tarot para colorear adultos", "libro colorear fondo negro", "libro gótico para colorear", "regalo amantes del tarot", "símbolos esotéricos dibujos", "colorear medianoche adultos", "cartas místicas con patrones"],
+    titles: ["Tarot oscuro para colorear: símbolos góticos", "Tarot de medianoche: libro para colorear", "Tarot gótico para colorear para adultos"],
+    lead: (n) => `${n} cartas del tarot como símbolos geométricos góticos (cráneos, velas, cuervos y telarañas), en orden desde El Loco, sin texto y llenas de patrones.`,
+    keywords: ["tarot para colorear adultos", "cráneos y cuervos para colorear", "libro gótico para colorear", "regalo amantes del tarot", "símbolos esotéricos dibujos", "colorear medianoche adultos", "cartas místicas con patrones"],
   },
   arts: {
     titles: ["Las siete bellas artes para colorear", "Bellas artes: láminas geométricas para colorear", "Arte, música y cine para colorear para adultos"],

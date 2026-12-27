@@ -12,10 +12,6 @@
 // zonas en una página Letter con margen de 12.7 mm. En un libro típico marca
 // 1 o 2 de cada 10 páginas (las de más astillas).
 export const QUALITY_LIMITS = { badPerDm2: 13, inkPct: 25 };
-// Páginas de fondo negro a propósito (tarot oscuro): la tinta no es un defecto
-// hasta DARK_INK_PCT y la figura contrasta por ser más clara que el fondo.
-export const DARK_INK_PCT = 80;
-export const isDarkPage = (svg) => /data-dark="1"/.test(svg || "");
 
 // rgba: { data, width, height } (como ImageData). pxPerMm: resolución.
 // Con mark = true devuelve además una máscara (1 = región problemática).
@@ -82,7 +78,7 @@ export function qualityVerdict(q, artAreaMm2, limits = QUALITY_LIMITS) {
 }
 
 // Peor es mayor: sirve para quedarse con el mejor de varios intentos.
-export const qualityScore = (q, maxBad) => q.bad / Math.max(1, maxBad) + Math.max(0, q.ink - (q.dark ? DARK_INK_PCT : QUALITY_LIMITS.inkPct)) / 5;
+export const qualityScore = (q, maxBad) => q.bad / Math.max(1, maxBad) + Math.max(0, q.ink - QUALITY_LIMITS.inkPct) / 5;
 
 // ===================== Cobertura y contraste (M2, M10) =====================
 // Auditoría de composición: la figura debe ocupar un mínimo del marco y tener
@@ -149,7 +145,7 @@ export function extractFigureMetrics(svg) {
 // silD: path SVG de la silueta en coordenadas mm (data-sil-d).
 // wMm, hMm: dimensiones de la página en mm.
 // Devuelve { densityInside, densityOutside, contrast, ok, reason }.
-export function analyzeContrast(raster, silD, wMm, hMm, dark = false) {
+export function analyzeContrast(raster, silD, wMm, hMm) {
   if (!silD) return null;
   const { data, width: w, height: h } = raster;
   // Crear máscara de la silueta: 1 = dentro, 0 = fuera.
@@ -157,13 +153,13 @@ export function analyzeContrast(raster, silD, wMm, hMm, dark = false) {
   // transformación que la página (mm → px).
   const mask = _rasterizeSilhouetteMask(silD, w, h, wMm, hMm);
   if (!mask) return null;
-  const { densityInside, densityOutside, contrast: raw } = contrastStats(data, w, h, mask), contrast = dark ? -raw : raw;
+  const { densityInside, densityOutside, contrast } = contrastStats(data, w, h, mask);
   return {
     densityInside: Math.round(densityInside * 1000) / 1000,
     densityOutside: Math.round(densityOutside * 1000) / 1000,
     contrast: Math.round(contrast * 1000) / 1000,
     ok: contrast >= 0,
-    reason: contrast < 0 ? dark ? "La figura no destaca sobre el fondo negro" : `Contraste negativo: fondo más denso (${Math.round(densityOutside * 100)}%) que figura (${Math.round(densityInside * 100)}%)` : null,
+    reason: contrast < 0 ? `Contraste negativo: fondo más denso (${Math.round(densityOutside * 100)}%) que figura (${Math.round(densityInside * 100)}%)` : null,
   };
 }
 

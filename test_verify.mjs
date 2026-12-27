@@ -1608,7 +1608,7 @@ async function runTests() {
             for (const f of SETS[k].filter((x) => !x.startsWith("imported") && !x.endsWith("_test"))) assert.ok(FG[f] && NM[f], `ERROR: ${f} (${k}) sin figura o sin nombre.`);
           }
           // Fondo temático: todos sus motivos son formas cerradas (ni un tallo suelto).
-          for (const p of ["dino", "ocean", "bio", "cryptids", "cats", "birds", "christmas", "tarot_dark"].map((x) => `zen_figure_${x}`).concat("zen_scene", "zen_scene_dino", "zen_scene_ocean")) {
+          for (const p of ["dino", "ocean", "bio", "cryptids", "cats", "birds", "christmas"].map((x) => `zen_figure_${x}`).concat("zen_scene", "zen_scene_dino", "zen_scene_ocean")) {
             const d = { body: [], defs: [] };
             await generateZentangle(d, { seed: 404, presetName: p, overrides: { seed: 404 }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
             const g = (d.body.join("").match(/<g data-themed="[^"]+">(.*?)<\/g>/s) || [])[1] || "";
@@ -1632,8 +1632,8 @@ async function runTests() {
               assert.ok(total[0] < total[1] && total[1] < total[2], `ERROR: ${p}: objetos por nivel ${total}.`);
             }
           }
-          // Cartas claras: composición de formas grandes recortada al marco, sin motivos sueltos.
-          for (const p of ["zen_figure_tarot", "zen_figure_arts", "zen_figure_wonders"]) for (const seed of [1, 2, 3, 4, 5, 6]) {
+          // Cartas y láminas: composición de formas grandes recortada al marco, sin motivos sueltos.
+          for (const p of ["zen_figure_tarot", "zen_figure_tarot_dark", "zen_figure_arts", "zen_figure_wonders"]) for (const seed of [1, 2, 3, 4, 5, 6]) {
             const d = { body: [], defs: [] };
             await generateZentangle(d, { seed, presetName: p, overrides: { seed }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
             assert.match(d.body.join(""), /<g clip-path="url\(#[^)]+\)"><g data-backdrop="[0-3]"><path d="M [^"]{200,}"/, `ERROR: ${p}@${seed}: sin fondo de composición.`);
@@ -1647,21 +1647,20 @@ async function runTests() {
             assert.ok(!/scale\(-1 1\)/.test(svg.slice(0, 200)), `ERROR: la carta ${k} sale en espejo.`);
           }
           // Las 156 cartas y las 52 láminas, cada una en su estilo: deterministas, con patrones, sin
-          // huecos grandes; las claras sin negros y las oscuras sobre fondo negro.
+          // huecos grandes, y ninguna con rellenos ni fondo negros.
           {
-            const { analyzeColorability, qualityVerdict, isDarkPage, DARK_INK_PCT, QUALITY_LIMITS } = await import("./js/core/pageQuality.js");
+            const { analyzeColorability, qualityVerdict, QUALITY_LIMITS } = await import("./js/core/pageQuality.js");
             const { Resvg } = await import("@resvg/resvg-js");
             const page = { x: 12.7, y: 12.7, w: 190.5, h: 254 };
             for (const [style, set] of [["zen_figure_tarot", SETS.tarot], ["zen_figure_tarot_dark", SETS.tarotDark], ["zen_figure_arts", SETS.arts], ["zen_figure_wonders", SETS.wonders]]) for (const f of pick(set)) {
               const run = async () => { const d = { body: [], defs: [] }; await generateZentangle(d, { seed: 21, presetName: style, areaMm: page, overrides: { figureName: f } }); return d; };
-              const d = await run(), html = d.body.join(""), dark = style.endsWith("dark");
+              const d = await run(), html = d.body.join("");
               assert.strictEqual(html, (await run()).body.join(""), `ERROR: ${f} no es determinista.`);
               assert.ok(html.includes(`data-figure="${f}"`) && (html.match(/data-tangle="/g) || []).length >= 4, `ERROR: ${f} sin figura o con pocos patrones.`);
-              assert.strictEqual(isDarkPage(html), dark, `ERROR: ${f}: fondo equivocado.`);
-              if (!dark) assert.ok(!/fill="#000"/.test(html), `ERROR: ${f} tiene rellenos negros.`);
+              assert.ok(!/fill="#000"/.test(html), `ERROR: ${f} tiene rellenos negros.`);
               const img = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`, { fitTo: { mode: "width", value: 864 } }).render();
               const q = analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 4, { inner: { x0: 59, y0: 59, x1: 805, y1: 1058 } });
-              const v = qualityVerdict(q, page.w * page.h, dark ? { ...QUALITY_LIMITS, inkPct: DARK_INK_PCT } : QUALITY_LIMITS);
+              const v = qualityVerdict(q, page.w * page.h, QUALITY_LIMITS);
               assert.ok(v.ok, `ERROR: ${f}: ${v.reasons.join("; ")}.`);
               assert.ok(q.blankMm < 20, `ERROR: ${f} deja un hueco vacío de ${q.blankMm.toFixed(1)} mm de radio.`);
             }
