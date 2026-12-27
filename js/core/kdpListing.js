@@ -52,8 +52,8 @@ export const THEME_LISTING = {
     keywords: ["críptidos para colorear", "nessie mothman para colorear", "monstruos legendarios colorear", "misterio y folclore para colorear", "regalo fans de lo paranormal", "ovnis y aliens para colorear", "criaturas míticas colorear adultos"],
   },
   kids: {
-    titles: ["Animales tiernos para colorear: búhos, gatos, osos y más", "Mi libro de animales con patrones para colorear", "Animalitos para colorear de fácil a difícil"],
-    lead: (n) => `${n} animales tiernos para colorear: búho, gato, oso, conejo, pingüino, zorro, ballena, tortuga y más. Dibujos grandes, líneas gruesas y textos cortos, fáciles de leer.`,
+    titles: ["Animales y juguetes para colorear: búhos, gatos, robots y más", "Mi libro de animales y juguetes con patrones para colorear", "Animales y juguetes para colorear de fácil a difícil"],
+    lead: (n) => `${n} dibujos para colorear: animales tiernos (búho, gato, oso, pingüino, zorro, ballena) y juguetes de figuras básicas (cohete, robot, tren, velero). Dibujos grandes, líneas gruesas y textos cortos, fáciles de leer.`,
     keywords: ["libro para colorear niños animales", "animales kawaii para colorear", "colorear niños 6 a 10 años", "libro colorear fácil animales", "regalo niños colorear", "animales con patrones colorear", "actividades para niños colorear"],
   },
   ocean: {

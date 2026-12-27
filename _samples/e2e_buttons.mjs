@@ -251,6 +251,16 @@ const parts = {
     await page.evaluate(() => { const b = document.getElementById("btnCover"); b.click(); b.click(); });
     await idle(); await page.waitForTimeout(1500);
     if (log.downloads.length !== 1) fail(`doble clic en portada: ${log.downloads}.`);
+    // «Figuras por página» no aplica al tarot: se oculta y el resumen no lo anuncia.
+    const pickStyle = (style, groups) => page.evaluate(([k, g]) => {
+      const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); };
+      set("zPreset", k); if (g !== undefined) set("zGroups", g);
+      return [document.getElementById("zGroupsRow").hidden, /varias figuras/.test(document.getElementById("bookSummary").textContent)];
+    }, [style, groups]);
+    const before = await page.evaluate(() => document.getElementById("zPreset").value);
+    if (String(await pickStyle("zen_figure_cats", "all")) !== "false,true") fail("«Figuras por página» no responde en Gatos.");
+    if (String(await pickStyle("zen_figure_tarot")) !== "true,false") fail("el tarot anuncia varias figuras por página.");
+    await pickStyle(before, ""); await page.waitForTimeout(500); await idle();
     // Cancelar la preparación deja todo utilizable y conserva el libro anterior.
     await page.evaluate(() => { const e = document.getElementById("bookPages"); e.value = 12; e.dispatchEvent(new Event("change", { bubbles: true })); });
     await page.waitForTimeout(300); await idle();

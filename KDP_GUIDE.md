@@ -93,14 +93,14 @@
   - **Abstractas** (en el mismo estilo): cintas, gotas, orbes y cristales.
   - **Animales tiernos** («Animales tiernos (infantil)»): búho, gato, pez,
     tortuga, elefante, caracol, pájaro, ballena, hongo, árbol, oso, conejo,
-    pingüino y zorro.
+    pingüino y zorro; y juguetes de figuras básicas (cohete, robot, tren, velero…).
     Los huecos del fondo llevan motivos sueltos (nubes, lunas, mariposas, brillos)
     y las páginas de texto usan la versión infantil (`js/core/kidsTexts.js`).
-  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (17, todos con patrones: T. rex, triceratops, estegosaurio…),
-    «Biología» (18: neurona, ADN, células, virus, ameba, tardígrado, escarabajo, matraz, brote…) y «Críptidos del mundo»
+  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (25, todos con patrones: T. rex, triceratops, estegosaurio…),
+    «Biología» (24: neurona, ADN, células, virus, ameba, tardígrado, escarabajo, matraz, brote…) y «Críptidos del mundo»
     (27: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa, ningen, trol…),
-    «Tarot» (78 cartas en orden, sin texto, en estilo animado u oscuro), «Siete bellas artes» (28), «Maravillas del mundo» (24), «Gatos» (9), «Océano» (10),
-    «Aves» (10) y «Navidad» (11). Las figuritas escondidas son del mismo tema.
+    «Tarot» (78 cartas en orden, sin texto, en estilo animado u oscuro), «Siete bellas artes» (28), «Maravillas del mundo» (24), «Gatos» (24), «Océano» (24),
+    «Aves» (24) y «Navidad» (24). Las figuritas escondidas son del mismo tema.
   - Para adultos también: rosa, suculenta, caballito de mar, pavo real, gato sentado,
     tetera, sol, lobo y caballo.
 - **Encuadre variable:** la figura sale centrada, más pequeña en un lado o en

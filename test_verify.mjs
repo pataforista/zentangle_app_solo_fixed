@@ -16,6 +16,8 @@ import { extractFigureMetrics } from "./js/core/pageQuality.js";
 // FAST=1 (npm run test:fast): muestrea los bucles más largos (1 de cada 4 figuras,
 // 1 semilla de libro, 1 de cada 2 tangles). `npm test` sin FAST recorre todo.
 const FAST = process.env.FAST === "1";
+// Deja que el rasterizador suelte sus imágenes: sin una pausa la suite llegaba a 8 GB.
+const breathe = () => new Promise((r) => setTimeout(r, 0));
 const pick = (list) => (FAST ? list.filter((_, i) => i % (list.length > 8 ? 8 : 2) === 0) : list);
 
 async function runTests() {
@@ -1100,6 +1102,7 @@ async function runTests() {
           assert.strictEqual(html, d2.body.join(""), `ERROR: ${preset}/${fig} no es determinista.`);
           assert.ok(html.includes(`data-figure="${fig}"`) && !/fill="#000"/.test(html), `ERROR: ${preset}/${fig} sin figura o con negros.`);
           const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d1.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`;
+          await breathe();
           const img = new Resvg(svg, { fitTo: { mode: "width", value: 216 * 5 } }).render();
           tot += analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 5).bad;
         }
@@ -1117,6 +1120,7 @@ async function runTests() {
         hidden += (html.match(/data-hidden="/g) || []).length;
         if (html.includes(`data-hidden="${fig}"`)) nested++;
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`;
+        await breathe();
         const img = new Resvg(svg, { fitTo: { mode: "width", value: 216 * 5 } }).render();
         const qa = analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 5, { inner: { x0: 74, y0: 74, x1: 1006, y1: 1323 } });
         tot += qa.bad;
@@ -1377,6 +1381,7 @@ async function runTests() {
         const d = { body: [], defs: [] };
         await generateZentangle(d, { seed, presetName: "zen_figure", overrides: { seed, figureName: fig }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${d.body.join("")}</svg>`;
+        await breathe();
         const im = new Resvg(svg, { fitTo: { mode: "width", value: 216 * 2 } }).render();
         return pageFingerprint({ data: im.pixels, width: im.width, height: im.height }, 2, 12.7);
       };
@@ -1537,6 +1542,7 @@ async function runTests() {
           const d = layers.map((l) => l.d).join(" ");
           assert.ok(d.length > 200 && !/NaN|Infinity/.test(d), `ERROR: el patrón ${t.id} (semilla ${sd}) no dibuja o tiene coordenadas inválidas.`);
           const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#fff"/><clipPath id="c"><rect x="2" y="2" width="56" height="56"/></clipPath><g clip-path="url(#c)"><path d="${d}" fill="none" stroke="#000" stroke-width="0.4"/></g><rect x="2" y="2" width="56" height="56" fill="none" stroke="#000" stroke-width="0.8"/></svg>`;
+          await breathe();
           const im = new Resvg(svg, { fitTo: { mode: "width", value: 300 } }).render();
           const q = colorab({ data: im.pixels, width: im.width, height: im.height }, 5);
           // Umbral calibrado: con este método los 30 patrones existentes dan mediana 5 y percentil 90 de 22.
@@ -1603,6 +1609,7 @@ async function runTests() {
             const zones = async (presetName, difficulty, figureName) => {
               const d = { body: [], defs: [] };
               await generateZentangle(d, { seed: 11, presetName, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { difficulty, ...(figureName ? { figureName } : {}) } });
+              await breathe();
               const r = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${d.body.join("")}</svg>`, { fitTo: { mode: "width", value: 1080 } }).render();
               const q = analyzeColorability({ data: r.pixels, width: r.width, height: r.height }, 5);
               return q.regions - q.micro; // zonas que se pueden colorear
@@ -1695,6 +1702,7 @@ async function runTests() {
               assert.strictEqual(html, (await run()).body.join(""), `ERROR: ${f} no es determinista.`);
               assert.ok(html.includes(`data-figure="${f}"`) && (html.match(/data-(?:tangle|hatch)="/g) || []).length >= 4, `ERROR: ${f} sin figura o con pocos patrones.`);
               assert.ok(!/fill="#000"/.test(html), `ERROR: ${f} tiene rellenos negros.`);
+              await breathe();
               const img = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`, { fitTo: { mode: "width", value: 864 } }).render();
               const q = analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 4, { inner: { x0: 59, y0: 59, x1: 805, y1: 1058 } });
               const v = qualityVerdict(q, page.w * page.h, QUALITY_LIMITS);
@@ -1729,6 +1737,7 @@ async function runTests() {
                 const pts = sil[n].flat(), hit = pts.filter((q) => within(sil[m], q)).length / pts.length;
                 assert.ok(hit <= (c === "superpuesta" ? 0.35 : 0.02), `ERROR: ${preset}/${c}: la figura ${n} tapa ${Math.round(hit * 100)} % de la ${m}.`);
               }
+              await breathe();
               const img = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`, { fitTo: { mode: "width", value: 864 } }).render();
               const q = analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 4, { inner: { x0: 59, y0: 59, x1: 805, y1: 1058 } }), v = qualityVerdict(q, pg.w * pg.h, QUALITY_LIMITS);
               assert.ok(v.ok && q.blankMm < 20, `ERROR: ${preset}/${c}: ${v.reasons.join("; ")} (hueco ${q.blankMm.toFixed(1)} mm).`);
@@ -1777,6 +1786,10 @@ async function runTests() {
         assert.ok(first4.every((v) => v >= med), "ERROR: las primeras páginas del escaparate no están entre las mejores.");
         const rest = o.filter((_, slot) => !items[slot].pinned).slice(4).filter((i) => !o.slice(0, 5).includes(i));
         assert.deepStrictEqual(rest, [...rest].sort((a, b) => a - b), "ERROR: el escaparate mezcla el resto de las páginas.");
+        // Con varias figuras y de una sola se alternan: ninguna clase acapara la muestra.
+        const mixed = Array.from({ length: 12 }, (_, i) => ({ score: i % 3 === 2 ? 0.9 : 0.3 + i / 100, group: i % 3 === 2 }));
+        assert.deepStrictEqual(order(mixed).slice(0, 4).map((i) => mixed[i].group), [false, true, false, true], "ERROR: el escaparate junta las páginas de varias figuras.");
+        assert.deepStrictEqual(order(mixed.map((x) => ({ ...x, group: true }))).slice(0, 4), [2, 5, 8, 11], "ERROR: con todas de varias figuras mandan las mejores.");
         const w = order(items, { count: 4, windowFraction: 1 / 3 });
         for (const slot of [0, 1, 2, 4]) assert.ok(w[slot] < Math.ceil(20 / 3), "ERROR: con ventana se adelantó una página del final.");
         assert.ok(score({ coverage: 0.4, contrast: 0.3 }) > score({ coverage: 0.1, contrast: 0.0 }), "ERROR: la puntuación del escaparate no premia cobertura y contraste.");

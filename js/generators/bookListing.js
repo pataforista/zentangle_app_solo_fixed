@@ -97,12 +97,12 @@ export const BILINGUAL_TITLES = {
   },
   kids: {
     es: [
-      "Animales tiernos para colorear: búhos, gatos y más",
+      "Animales y juguetes para colorear: búhos, gatos y más",
       "Animalitos con patrones: libro para colorear",
       "Animales con patrones: de fácil a difícil",
     ],
     en: [
-      "Cute Animals Coloring Book: Owls, Cats and More",
+      "Cute Animals and Toys Coloring Book: Owls, Cats and More",
       "Patterned Animals: Coloring Book for Kids",
       "Animals with Patterns: Easy to Difficult",
     ],

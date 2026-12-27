@@ -36,6 +36,7 @@ import {
   BESTSELLER_KEY,
   syncListingTheme,
   readBookTexts,
+  groupsApply,
 } from "./state.js";
 import { openViewer, closeViewer } from "./viewer.js";
 import { openTab } from "./stepNav.js";
@@ -51,7 +52,7 @@ import { generateZentangle, singleFigureOf } from "../generators/zentangle.gener
 import { planSequence, designUnits, difficultyAt, pageDifficulty, kdpInsideMarginMm, printSafeOpts } from "../core/bookPlan.js";
 import { pageSeed, spreadFigureFor, singlesBefore } from "../core/bookSeeds.js";
 import { generateSpread, SPREAD_FIGURES } from "../generators/spread.js";
-import { figureForPage, FIGURES } from "../generators/figure.js";
+import { figureForPage } from "../generators/figure.js";
 import {
   analyzeColorability,
   qualityVerdict,
@@ -1251,7 +1252,7 @@ export function applyShowcaseOrder(review) {
   if (!$("showcaseMode")?.checked) return;
   const progressive = !!review.flags?.progressive;
   // Las dobles páginas no se mueven: la secuencia del PDF las espera en su sitio.
-  const order = showcaseOrder(review.pages.map((page) => ({ score: pageShowcaseScore(page), pinned: !!page.pinned || page.kind === "spread" })), { count: progressive ? Math.min(4, Math.ceil(review.pages.length / 3)) : 4, windowFraction: progressive ? 1 / 3 : 1 });
+  const order = showcaseOrder(review.pages.map((page) => ({ score: pageShowcaseScore(page), pinned: !!page.pinned || page.kind === "spread", group: page.quality?.layout === "scene" })), { count: progressive ? Math.min(4, Math.ceil(review.pages.length / 3)) : 4, windowFraction: progressive ? 1 / 3 : 1 });
   review.pages = order.map((i) => review.pages[i]);
 }
 
@@ -1396,9 +1397,8 @@ export function renderFigureSelector() {
   if (!container) return;
   const preset = ZENTANGLE_PRESETS[ui.zPreset.value];
   const allFigs = preset?.figures;
-  // «Figuras por página» no aplica a patrones sueltos ni a cartas y láminas, que van una por hoja.
   const groups = $("zGroupsRow");
-  if (groups) groups.hidden = !allFigs?.length || !!preset.flowPage || !!FIGURES[allFigs[0]]?.card;
+  if (groups) groups.hidden = !groupsApply(ui.zPreset.value);
   // Páginas de patrones (flujo, mandala): no dibujan figuras.
   if (!preset?.figures?.length || preset.flowPage) {
     if (box) box.hidden = true;

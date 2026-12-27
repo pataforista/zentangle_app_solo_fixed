@@ -8,6 +8,7 @@ import { renderSvgToString } from "../core/svgRender.js";
 import { randomSeed32 } from "../core/urlState.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { generateZentangle } from "../generators/zentangle.generator.js";
+import { FIGURES } from "../generators/figure.js";
 import { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
 export { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
 import { planBook, kdpInsideMarginMm, difficultyOfLevel } from "../core/bookPlan.js";
@@ -265,6 +266,13 @@ export const styleLabel = (key) => (ui.zPreset?.querySelector(`option[value="${k
 
 export const needsWideMargin = (key) => key === "commercial_print" || key === "bold_easy" || isRandomKey(key);
 
+// «Figuras por página» no aplica a patrones sueltos ni a cartas y láminas, que
+// van una por hoja: ahí el control se oculta y su valor guardado no cuenta.
+export function groupsApply(key = ui.zPreset?.value) {
+  const p = ZENTANGLE_PRESETS[key], figs = p?.figures;
+  return !!figs?.length && !p.flowPage && !FIGURES[figs[0]]?.card;
+}
+
 // Figuras del estilo sin las que el usuario desmarcó. null = el estilo no tiene
 // lista propia (mezclas y aleatorios) y las exclusiones no aplican: antes, haber
 // desmarcado una figura en Dinosaurios metía en «Mezcla» las 101 figuras,
@@ -343,7 +351,7 @@ export function buildOptsFromUI() {
 
   if (ui.zLevel?.value) opts.difficulty = difficultyOfLevel(ui.zLevel.value);
 
-  if (ui.zGroups?.value) opts.figureGroups = ui.zGroups.value;
+  if (ui.zGroups?.value && groupsApply(zPresetKey)) opts.figureGroups = ui.zGroups.value;
 
   const figs = allowedFigures(zPresetKey);
   if (figs) opts.figures = figs;
