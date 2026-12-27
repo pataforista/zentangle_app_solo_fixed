@@ -47,7 +47,7 @@ export const THEME_LISTING = {
   },
   cryptids: {
     titles: ["Críptidos para colorear: Nessie, Mothman y más", "Criaturas misteriosas del mundo: libro para colorear", "Monstruos legendarios para colorear con patrones"],
-    lead: (n) => `${n} ilustraciones de criaturas legendarias del folclore: Nessie, Mothman, kraken, alien gris, ovni, Wendigo, hombre rana y más.`,
+    lead: (n) => `${n} ilustraciones de criaturas legendarias del folclore: Nessie, Mothman, kraken, wendigo, hombre lobo, chupacabras y más, en formas geométricas para adultos.`,
     keywords: ["críptidos para colorear", "nessie mothman para colorear", "monstruos legendarios colorear", "misterio y folclore para colorear", "regalo fans de lo paranormal", "ovnis y aliens para colorear", "criaturas míticas colorear adultos"],
   },
   kids: {
@@ -71,9 +71,24 @@ export const THEME_LISTING = {
     keywords: ["gatos para colorear adultos", "gatitos tiernos para colorear", "regalo amantes de los gatos", "felinos con patrones", "gatos kawaii colorear", "colorear para relajarse antiestrés", "gatos antiestrés"],
   },
   tarot: {
-    titles: ["Tarot para colorear: los 22 arcanos mayores", "Arcanos mayores con patrones para colorear", "Tarot: libro para colorear para adultos"],
-    lead: (n) => `${n} ilustraciones originales de los arcanos mayores del tarot, de El Loco a El Mundo, cada una con su marco, número y nombre, llenas de patrones.`,
-    keywords: ["tarot para colorear adultos", "arcanos mayores dibujos", "libro esotérico para colorear", "regalo amantes del tarot", "sol luna y estrellas", "colorear para relajarse antiestrés", "cartas místicas con patrones"],
+    titles: ["Tarot para colorear: cartas geométricas con patrones", "Baraja de tarot para colorear para adultos", "Tarot: libro para colorear para adultos"],
+    lead: (n) => `${n} cartas del tarot con dibujos originales de formas geométricas y personajes sin rostro, en orden desde El Loco, sin texto y llenas de patrones.`,
+    keywords: ["tarot para colorear adultos", "arcanos mayores dibujos", "libro esotérico para colorear", "regalo amantes del tarot", "baraja de tarot dibujos", "colorear para relajarse antiestrés", "cartas místicas con patrones"],
+  },
+  tarot_dark: {
+    titles: ["Tarot oscuro para colorear: símbolos sobre fondo negro", "Tarot de medianoche: libro para colorear", "Tarot gótico para colorear para adultos"],
+    lead: (n) => `${n} cartas del tarot como símbolos geométricos sobre fondo negro, en orden desde El Loco, sin texto y llenas de patrones.`,
+    keywords: ["tarot para colorear adultos", "libro colorear fondo negro", "libro gótico para colorear", "regalo amantes del tarot", "símbolos esotéricos dibujos", "colorear medianoche adultos", "cartas místicas con patrones"],
+  },
+  arts: {
+    titles: ["Las siete bellas artes para colorear", "Bellas artes: láminas geométricas para colorear", "Arte, música y cine para colorear para adultos"],
+    lead: (n) => `${n} láminas geométricas de las siete bellas artes: arquitectura, escultura, pintura, música, literatura, danza y cine, sin texto y llenas de patrones.`,
+    keywords: ["libro para colorear de arte", "música y danza dibujos", "regalo para artistas", "instrumentos musicales dibujos", "cine clásico dibujos", "colorear geométrico adultos", "regalo profesor de arte"],
+  },
+  wonders: {
+    titles: ["Maravillas del mundo para colorear", "Monumentos del mundo: libro para colorear", "Maravillas antiguas y modernas para colorear"],
+    lead: (n) => `${n} láminas geométricas de monumentos: las maravillas antiguas, las modernas y sitios del patrimonio mundial, sin texto y llenas de patrones.`,
+    keywords: ["monumentos del mundo dibujos", "libro colorear viajes adultos", "regalo para viajeros", "arquitectura famosa dibujos", "pirámides y templos", "colorear geométrico adultos", "historia antigua dibujos"],
   },
   christmas: {
     titles: ["Navidad para colorear: patrones navideños relajantes", "Navidad con patrones: libro festivo para colorear", "Pinos, copos y velas para colorear"],
@@ -89,6 +104,8 @@ export function hiddenFiguresIn(presetKey, preset = {}) {
   if (!/^zen_figure/.test(presetKey || "") || ["facet", "glass"].includes(preset.figureStyle) || preset.hiddenFigures === false) return "none";
   return preset.origamiMix?.length ? "some" : "all";
 }
+// Libros sin una sola palabra en las ilustraciones: ni rótulos ni pie con el nivel.
+export const TEXTLESS_THEMES = new Set(["tarot", "tarot_dark", "arts", "wonders"]);
 export const HIDDEN_TEXT = {
   es: { all: "• Figuras escondidas: en cada ilustración de figura se esconden siluetas para buscar (el pie de página dice cuántas).", some: "• Figuras escondidas: en muchas ilustraciones se esconden siluetas para buscar (el pie de página dice cuántas)." },
   en: { all: "• Hidden figures: every figure page hides small silhouettes to find (the page footer tells you how many).", some: "• Hidden figures: many pages hide small silhouettes to find (the page footer tells you how many)." },
@@ -104,10 +121,10 @@ export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = 
     "Doodle Art para colorear: figuras llenas de patrones",
   ];
   const subtitle = flags.progressive
-    ? `${designs} diseños de fácil a difícil, ${flags.guide ? "con guía paso a paso de patrones" : theme === "kids" ? "con su nivel en cada página" : "con nivel y tiempo en cada página"}`
+    ? `${designs} diseños de fácil a difícil, ${flags.guide ? "con guía paso a paso de patrones" : theme === "kids" ? "con su nivel en cada página" : TEXTLESS_THEMES.has(theme) ? "sin texto en las ilustraciones" : "con nivel y tiempo en cada página"}`
     : `${designs} diseños originales para relajarse y concentrarse`;
   const extras = [];
-  if (flags.progressive) extras.push(theme === "kids" ? "• De fácil a difícil: cada página dice su nivel, del 1 al 5." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y un tiempo aproximado.");
+  if (flags.progressive) extras.push(theme === "kids" ? "• De fácil a difícil: cada página dice su nivel, del 1 al 5." : TEXTLESS_THEMES.has(theme) ? "• Dificultad progresiva: de los dibujos más sencillos a los más detallados." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y un tiempo aproximado.");
   if (flags.guide) extras.push("• Guía paso a paso al inicio, de patrones básicos a avanzados, con recuadros para practicar y un pasaporte para marcar los que ya coloreaste.");
   if (spreads) extras.push(spreads === 1 ? "• 1 ilustración a doble página que continúa de una página a la otra." : `• ${spreads} ilustraciones a doble página que continúan de una página a la otra.`);
   if (turnPages) extras.push(`• ${turnPages} página${turnPages > 1 ? "s" : ""} «Tu turno» para dibujar tus propios patrones.`);

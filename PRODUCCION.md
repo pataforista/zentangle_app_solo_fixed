@@ -17,10 +17,13 @@ estilo, el nº de diseños y las opciones que mejor le van:
 | 🦖 Dinosaurios | T. rex, triceratops, estegosaurio, braquiosaurio, pterosaurio… con patrones; de fácil a difícil | 22 |
 | 🦕 Solo origami | Dinosaurios como papel doblado (sin bípedos por ahora) | 20 |
 | 🧬 Biología | Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… | 26 |
-| 👣 Críptidos | Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 22 criaturas tiernas del folclore | 30 |
+| 👣 Críptidos | Pie Grande, Nessie, yeti, chupacabras, Mothman, wendigo, hombre lobo… 27 criaturas geométricas del folclore, para adultos | 30 |
 | 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido asimétrico, unos 20 patrones distintos por página. Variantes en «Elegir un estilo a mano»: bandas y estallido | 30 |
 | 🧸 Infantil | Animales tiernos con zonas amplias y detalles pequeños en los huecos; textos cortos para niños | 28 |
-| 🔮 Tarot | Los 22 arcanos mayores en orden, con marco de carta, número y nombre | 22 |
+| 🔮 Tarot animado | 78 cartas con personajes geométricos sin cara, en orden, sin texto (22 diseños = solo arcanos mayores) | 78 |
+| 🌑 Tarot oscuro | Las mismas 78 cartas como símbolos sobre fondo negro; pide mucha tinta, revisa la prueba impresa | 78 |
+| 🎭 Siete bellas artes | Arquitectura, escultura, pintura, música, literatura, danza y cine: cuatro láminas por arte, sin texto, de fácil a difícil | 28 |
+| 🏛️ Maravillas del mundo | Siete antiguas, siete modernas y diez sitios del patrimonio mundial, sin texto, de fácil a difícil. Antes de vender, confirma los derechos de imagen del Cristo Redentor | 24 |
 | 🐱 Gatos | Dormido, con ovillo, en su caja, en una taza, en la luna… | 18 |
 | 🐢 Océano | Ballena, tortuga, medusa, koi, pulpo, cangrejo, caballito de mar… | 20 |
 | 🦜 Aves | Colibrí, pavo real, tucán, flamenco, loro, cisne, búho… | 20 |

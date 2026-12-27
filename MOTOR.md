@@ -15,7 +15,7 @@ app.js ──► zentangle.generator.js ──► figure.js (generateZenFigure) 
 1. **Elección** (`zentangle.generator.js`): el estilo trae un repertorio
    (`figures`: adultas, dinos, biología, críptidos, infantil, gatos, océano, aves,
    Navidad, tarot; `origamiMix` y `origamiEvery` pueden mezclar páginas origami, hoy sin uso).
-   El tarot va en orden 0–XXI, sin espejo, y su `card` pinta las cartelas de número y nombre. En un libro,
+   El tarot (78 cartas, dos estilos) va en orden, sin espejo, y sin texto (`card` solo guarda su número y nombre); las oscuras (`dark`) llevan fondo negro. Bellas artes y maravillas (`figureSeries.js`) siguen la misma regla. A las cuatro series las rodean objetos de su tema (`figureCharms.js`): pocos y lisos en los niveles fáciles, más y con facetas en los difíciles. En un libro,
    `figureForPage` recorre todo el repertorio antes de repetir; la repetida
    va en espejo, con otra **paleta de 8 tangles** (`figurePalette`, rebarajada
    cada 3 páginas), **otro encuadre y otro fondo** (`figureCycle`). Entre

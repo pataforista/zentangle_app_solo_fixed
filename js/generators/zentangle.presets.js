@@ -1161,12 +1161,52 @@ export const ZENTANGLE_PRESETS = {
     fillDeadSpace: false,
   },
 
-  // Tarot: 22 arcanos mayores con cartela (número y nombre).
+  // Tarot: 78 cartas sin texto, en dos estilos.
   zen_figure_tarot: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.tarot,
-    hidePool: ["moon", "heart", "tarot19", "tarot17"],
     themedBackground: "tarot", // estrellas
+    cellCount: 1,
+    cellBorderWidthMm: 1.2,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.75,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
+  zen_figure_tarot_dark: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.tarotDark,
+    darkPage: true, // fondo negro: no cuenta como apto para colorear sin tinta
+    ownBook: true, // solo en su propio libro: fuera de los modos aleatorios
+    themedBackground: "tarot", // estrellas
+    cellCount: 1,
+    cellBorderWidthMm: 1.2,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.75,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
+  // Láminas sin texto: las siete bellas artes y las maravillas del mundo.
+  zen_figure_arts: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.arts,
+    ownBook: true,
+    themedBackground: "arts",
+    cellCount: 1,
+    cellBorderWidthMm: 1.2,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.75,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
+  zen_figure_wonders: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.wonders,
+    ownBook: true,
+    themedBackground: "wonders",
     cellCount: 1,
     cellBorderWidthMm: 1.2,
     patternStrokeMm: 0.35,

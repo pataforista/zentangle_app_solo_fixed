@@ -147,12 +147,12 @@ const SETS = Object.keys(POOLS);
 // Apto para colorear = sin rellenos negros. Solo los muestrarios los producen
 // (con samplerSolids); en ellos "sin definir" cuenta como tinta, porque
 // sampler.js usa solids salvo que samplerSolids sea false.
-export const isColoringSafe = (p) => p.cellLayout !== "sampler" || p.samplerSolids === false;
+export const isColoringSafe = (p) => !p.darkPage && (p.cellLayout !== "sampler" || p.samplerSolids === false);
 
 export function randomStyleGroups({ cellsOnly = false, coloringOnly = false } = {}) {
   const groups = {};
   for (const [name, p] of Object.entries(ZENTANGLE_PRESETS)) {
-    if (RETIRED_STYLES.has(name)) continue;
+    if (RETIRED_STYLES.has(name) || ZENTANGLE_PRESETS[name].ownBook) continue;
     if (cellsOnly && NON_CELL.has(p.cellLayout)) continue;
     if (coloringOnly && !isColoringSafe(p)) continue;
     (groups[groupOf(name, p)] ||= []).push(name);

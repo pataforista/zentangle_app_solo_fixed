@@ -55,6 +55,8 @@ import { figureForPage } from "../generators/figure.js";
 import {
   analyzeColorability,
   qualityVerdict,
+  isDarkPage,
+  DARK_INK_PCT,
   qualityScore,
   extractFigureMetrics,
   analyzeContrast,
@@ -76,6 +78,7 @@ import { generateFrontMatter, wrapText } from "../generators/frontMatter.js";
 import { TEXT_FIELDS } from "../core/bookTexts.js";
 import { kidsFooter } from "../core/kidsTexts.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
+import { TEXTLESS_THEMES } from "../core/kdpListing.js";
 import {
   saveCurrentBook,
   loadCurrentBook,
@@ -187,15 +190,15 @@ export async function measurePage(svg, wMm, hMm, artAreaMm2, thicknessProfile = 
   // Huella para el control de parecido entre páginas (solo páginas sueltas).
   const fp = marginMm == null ? null : pageFingerprint(r, QPX, marginMm);
   const profileLimits = getQualityLimitsForProfile(thicknessProfile);
-  const v = qualityVerdict(q, artAreaMm2, { ...profileLimits, badPerDm2: Number(globalThis.ZT_QUALITY_BAD_DM2) || profileLimits.badPerDm2 });
-  const result = { bad: q.bad, ink: Math.round(q.ink * 10) / 10, ok: v.ok, reasons: [...v.reasons], maxBad: v.maxBad, ...(fp ? { fp } : {}) };
+  const dark = isDarkPage(svg), v = qualityVerdict(q, artAreaMm2, { ...profileLimits, ...(dark ? { inkPct: DARK_INK_PCT } : {}), badPerDm2: Number(globalThis.ZT_QUALITY_BAD_DM2) || profileLimits.badPerDm2 });
+  const result = { bad: q.bad, ink: Math.round(q.ink * 10) / 10, ok: v.ok, reasons: [...v.reasons], maxBad: v.maxBad, ...(dark ? { dark } : {}), ...(fp ? { fp } : {}) };
   const figMetrics = extractFigureMetrics(svg);
   if (figMetrics) {
     result.coverage = figMetrics.coverage;
     result.layout = figMetrics.layout;
     const covV = coverageVerdict(figMetrics.coverage, figMetrics.layout);
     if (!covV.ok) result.reasons.push(covV.reason);
-    const contrast = analyzeContrast(r, figMetrics.silD, wMm, hMm);
+    const contrast = analyzeContrast(r, figMetrics.silD, wMm, hMm, dark);
     if (contrast) {
       result.contrast = contrast.contrast;
       result.densityInside = contrast.densityInside;
@@ -227,6 +230,8 @@ const difficultyOf = (review, page, i) => (review.flags?.progressive ? page.leve
 // Libro infantil: sus páginas de texto y sus pies usan frases más sencillas.
 const isKidsBook = (g) => STYLE_THEME[g.zPresetKey] === "kids";
 const textsFor = (g) => ({ ...readBookTexts(), kids: isKidsBook(g) });
+// Tarot, artes y maravillas: ilustraciones sin texto, tampoco el pie con el nivel.
+const isTextless = (g) => TEXTLESS_THEMES.has(STYLE_THEME[g.zPresetKey]);
 const pageUnits = (review) => review.pages.map((p) => ({ kind: p.kind }));
 
 export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb = true, quality = true, pick, level } = {}) {
@@ -262,7 +267,7 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
     : lv
     ? footerSvg(geo, { text: `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min${seek ? ` · ${seek}` : ""}`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile })
     : seek ? footerSvg(geo, { text: `${seek[0].toUpperCase()}${seek.slice(1)}`, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
-  const svg = appendToSvg(bare, pageFooter);
+  const svg = appendToSvg(bare, isTextless(g) ? "" : pageFooter);
   const url = thumb ? await thumbUrl(svg, g.paper.w, g.paper.h) : null;
   const q = quality ? await measurePage(bare, g.paper.w, g.paper.h, artArea(g), g.opts.lineThicknessProfile, g.marginMm) : null;
   return mark({ kind, seed, slot: pageIndex, svg, url, quality: q, presetName: used.presetName, tangles: tanglesInSvgs([svg]), figure: (svg.match(/data-figure="([^"]+)"/) || [])[1] || null, hidden: hiddenIn(bare) });

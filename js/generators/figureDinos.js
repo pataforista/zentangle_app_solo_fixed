@@ -13,7 +13,7 @@ import { ell, polyCmds } from "./figureGeometry.js";
 const G = 0.9;
 
 // Malla: puntos con nombre y caras como "abcd efg" (una letra por punto).
-const mesh = (P, faces) => faces.trim().split(/\s+/).map((f) => [...f].map((c) => P[c]));
+export const mesh = (P, faces) => faces.trim().split(/\s+/).map((f) => [...f].map((c) => P[c]));
 // Pata de bípedo desde la cadera (x, y): muslo en rombo, pierna y pie.
 const biped = (x, y, k = 1, end = G) => {
   const h = (end - y) / 0.6, p = (u, v) => [x + u * k, y + v * (v > 0 ? h : k)];
@@ -31,7 +31,7 @@ const arm = (x, y, k = 1) => {
   return [[p(-0.1, -0.02), p(0.08, -0.1), p(0.19, 0.12), p(0.07, 0.25)], [p(0.07, 0.25), p(0.19, 0.12), p(0.38, 0.06), p(0.4, 0.17)]];
 };
 
-const make = (faces, eye, rest = {}) => {
+export const make = (faces, eye, rest = {}) => {
   const parts = faces.map((f) => ({ cmds: polyCmds(f), facets: [f], strings: { angle: 0, a: [0, 0], b: [0, 0] } }));
   return { parts, folded: true, fit: "box", deco: () => [{ cmds: ell(...eye, 0.036), fill: "#fff" }], silhouette: parts.map((q) => q.cmds), science: "dino", hide: true, branch: 0.94, ...rest };
 };

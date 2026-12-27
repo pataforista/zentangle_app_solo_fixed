@@ -18,7 +18,7 @@ En 4 pasos (el detalle y la lista de control están en
 **[PRODUCCION.md](PRODUCCION.md)**):
 
 1. **Tema**: elige un tipo de libro (adultos, mezcla más vendida, vitral, dinosaurios,
-   solo origami, biología, críptidos, flujo de patrones, infantil, tarot, gatos, océano,
+   solo origami, biología, críptidos, flujo de patrones, infantil, tarot (dos estilos), siete bellas artes, maravillas del mundo, gatos, océano,
    aves, Navidad): una tarjeta con miniatura fija estilo, nº de diseños y opciones. Debajo
    se puede elegir cualquier estilo a mano o usar una silueta o foto propia.
 2. **Página**: tamaño de papel, margen, semilla y ajustes finos del estilo.
@@ -74,7 +74,7 @@ miniaturas. Una receta de otra versión se abre, pero sus páginas pueden salir 
 | `js/core/export.js` | PNG a 300 ppp y PDF por secuencia de páginas |
 | `js/generators/zentangle.generator.js` | Punto de entrada: elige el estilo y lo dibuja |
 | `js/generators/figure.js` | Figuras grandes subdivididas con strings y tangles |
-| `js/generators/figureShapes.js`, `figureThemes.js`, `figureTarot.js` | Dibujos por puntos: redibujados, temas (críptidos, gatos, Navidad, aves, océano) y los 22 arcanos |
+| `js/generators/figureShapes.js`, `figureThemes.js`, `figureTarot.js`, `tarotKit.js`, `figureSeries.js`, `figureCryptids.js` | Dibujos por puntos: redibujados, temas (críptidos, gatos, Navidad, aves, océano) y los 22 arcanos |
 | `js/ui/stepNav.js` | Pestañas de ajustes: Tema, Libro, Página, Vender |
 | `js/generators/spread.js` | Dobles páginas |
 | `js/generators/bookExtras.js` | Guía, pasaporte, pie de página |

@@ -18,7 +18,7 @@ const { designUnits, difficultyAt } = await import(ROOT + "/js/core/bookPlan.js"
 const { analyzeColorability, qualityVerdict, qualityScore } = await import(ROOT + "/js/core/pageQuality.js");
 const { pageSeed, spreadFigureFor, singlesBefore } = await import(ROOT + "/js/core/bookSeeds.js");
 const { isRandomKey } = await import(ROOT + "/js/generators/randomStyle.js");
-const { contrastStats, extractFigureMetrics } = await import(ROOT + "/js/core/pageQuality.js");
+const { contrastStats, extractFigureMetrics, isDarkPage, DARK_INK_PCT, QUALITY_LIMITS } = await import(ROOT + "/js/core/pageQuality.js");
 // Contraste figura/fondo (R0): máscara de la silueta rasterizada con resvg a la
 // misma resolución que la página. Vale para figuras y escenas; sin silueta, null.
 const RATIO_LOW = 1.25, COVER_LOW = 0.15;
@@ -29,7 +29,8 @@ function figureContrast(p) {
   const mk = new Uint8Array(p.r.width * p.r.height);
   for (let i = 0; i < mk.length; i++) mk[i] = mask.data[i * 4] > 128 ? 1 : 0;
   const s = contrastStats(p.r.data, p.r.width, p.r.height, mk);
-  return { ratio: s.ratio, coverage: s.coverage, layout: m.layout };
+  return { ratio: isDarkPage(p.svg) ? 1 / s.ratio : s.ratio, // fondo negro: cuántas veces más clara es la figura
+    coverage: s.coverage, layout: m.layout };
 }
 console.warn = () => {};
 
@@ -79,13 +80,13 @@ async function makePage(recipe, baseSeed, i, units, tries) {
 function measure(p) {
   const pxInner = { x0: Math.round(M * QPX), y0: Math.round(M * QPX), x1: p.r.width - Math.round(M * QPX), y1: p.r.height - Math.round(M * QPX) };
   const q = analyzeColorability(p.r, QPX, { inner: pxInner });
-  const v = qualityVerdict(q, p.area);
+  const dark = isDarkPage(p.svg), v = qualityVerdict(q, p.area, dark ? { ...QUALITY_LIMITS, inkPct: DARK_INK_PCT } : QUALITY_LIMITS);
   const tangles = new Set([...p.svg.matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1]));
   return {
     preset: p.preset, figure: p.figure || (p.svg.match(/data-figure="([^"]+)"/) || [])[1] || null,
     layout: (p.svg.match(/data-layout="([^"]+)"/) || [])[1] || null, bg: (p.svg.match(/data-bg="([^"]+)"/) || [])[1] || null,
     hidden: (p.svg.match(/data-hidden="/g) || []).length, tangles: [...tangles],
-    bad: q.bad, maxBad: v.maxBad, ink: q.ink, blankMm: q.blankMm, ok: v.ok, score: qualityScore(q, v.maxBad), fp: fingerprint(p.r, p.wMm),
+    bad: q.bad, maxBad: v.maxBad, ink: q.ink, blankMm: q.blankMm, ok: v.ok, score: qualityScore({ ...q, dark }, v.maxBad), fp: fingerprint(p.r, p.wMm),
     contrast: figureContrast(p),
   };
 }

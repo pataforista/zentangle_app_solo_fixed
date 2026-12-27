@@ -98,8 +98,8 @@
     y las páginas de texto usan la versión infantil (`js/core/kidsTexts.js`).
   - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (17, todos con patrones: T. rex, triceratops, estegosaurio…),
     «Biología» (18: neurona, ADN, células, virus, ameba, tardígrado, escarabajo, matraz, brote…) y «Críptidos del mundo»
-    (20: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa, ningen, trol…),
-    «Tarot» (los 22 arcanos mayores en orden, con número y nombre), «Gatos» (9), «Océano» (10),
+    (27: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa, ningen, trol…),
+    «Tarot» (78 cartas en orden, sin texto, en estilo animado u oscuro), «Siete bellas artes» (28), «Maravillas del mundo» (24), «Gatos» (9), «Océano» (10),
     «Aves» (10) y «Navidad» (11). Las figuritas escondidas son del mismo tema.
   - Para adultos también: rosa, suculenta, caballito de mar, pavo real, gato sentado,
     tetera, sol, lobo y caballo.
@@ -234,7 +234,7 @@ En **③ Tu libro**:
 
 | Opción | Qué hace |
 |---|---|
-| 📈 **Dificultad progresiva** | El primer diseño es el más fácil (huecos amplios, pocas secciones, tangles sencillos) y el último el más difícil. Cada página lleva en el margen inferior su nivel (1–5) y un tiempo aproximado de coloreado. |
+| 📈 **Dificultad progresiva** | El primer diseño es el más fácil (huecos amplios, pocas secciones, tangles sencillos) y el último el más difícil. Cada página lleva en el margen inferior su nivel (1–5) y un tiempo aproximado de coloreado (tarot, artes y maravillas no: sus ilustraciones van sin texto). |
 | 📘 **Guía y pasaporte** | Abre el libro con una guía paso a paso de los tangles que salen en él (3 pasos, el tangle terminado y un recuadro para practicar). Al final, un pasaporte para marcar cada tangle coloreado y dibujado. |
 | ↔️ **Dobles páginas** | 1 de cada 8 diseños es una figura que cruza el lomo: izquierda + derecha, con los strings empalmados. En libros de una cara sus dos reversos quedan en blanco. Junto al lomo queda una franja libre del ancho de los márgenes interiores. |
 | ✏️ **«Tu turno»** | Al final, figuras con las secciones vacías para que quien colorea dibuje sus propios tangles. |
