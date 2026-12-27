@@ -88,7 +88,7 @@ export const ZENTANGLE_PRESETS = {
     patternStrokeMm: 0.32,
     minStrokeMm: 0.26,
 
-    minGapMm: 1.2,
+    minGapMm: 1.7,
 
     layersPerCell: "auto",
     maxPatternPassesPerCell: 3,
@@ -495,7 +495,7 @@ export const ZENTANGLE_PRESETS = {
     cellBorderWidthMm: 0.80,
     patternStrokeMm: 0.36,
     minStrokeMm: 0.30,
-    minGapMm: 1.5,
+    minGapMm: 1.8,
     layersPerCell: "auto",
     maxPatternPassesPerCell: 2,
     patternSkipProb: 0.20,
@@ -738,14 +738,14 @@ export const ZENTANGLE_PRESETS = {
 
   sampler_mini: {
     cellLayout: "sampler",
-    cellCount: 48,
+    cellCount: 30,
     samplerShape: "circle",
     samplerSet: "all",
     samplerSolids: false,
     samplerGapMm: 3,
     cellBorderWidthMm: 0.6,
     patternStrokeMm: 0.38,
-    minGapMm: 1.3,
+    minGapMm: 2.0,
     sketchy: 0.2,
   },
   // Imágenes reconocibles (estrellas, luna, sol, mariposa, peces, hongos, paraguas,
@@ -813,13 +813,13 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "sampler",
     samplerLayout: "dodecagons",
     samplerIconMode: "mixed",
-    cellCount: 8,
+    cellCount: 6,
     samplerSet: "iconic",
     samplerSolids: false,
     samplerGapMm: 2.5,
     cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.5,
-    minGapMm: 1.9,
+    minGapMm: 2.5,
     sketchy: 0.2,
   },
 
@@ -894,15 +894,15 @@ export const ZENTANGLE_PRESETS = {
     // Figuras para adultos y composiciones abstractas (las tiernas van en zen_figure_kids).
     figures: ADULT_FIGURES,
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
   },
   // Animales tiernos (búho, gato, oso, conejo…): para libros infantiles.
-  // Páginas completas de patrones sin figura (R-flujo): bandas curvas o estallido radial,
+  // Páginas completas de patrones sin figura (R-flujo): bandas curvas o estallido asimétrico,
   // 25–45 regiones por página, cada una con un patrón distinto.
   zen_flow_mix: {
     cellLayout: "zen_figure",
@@ -922,6 +922,7 @@ export const ZENTANGLE_PRESETS = {
   zen_flow_radial: { cellLayout: "zen_figure", flowPage: true, figureBackground: "rays", figures: ["koi"], cellCount: 1, cellBorderWidthMm: 1.0, patternStrokeMm: 0.4, stringStrokeMm: 0.9, minGapMm: 1.9, sketchy: 0.3, fillDeadSpace: false },
   zen_figure_kids: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.kids,
     themedBackground: "kids", // nubes, corazones, estrellitas
     themedBackgroundMode: "only", // infantil: fondo ligero, sin tangles detrás
@@ -934,59 +935,63 @@ export const ZENTANGLE_PRESETS = {
     maxStrings: 2,
     fitGapMm: 1.9,
     cellCount: 1,
-    cellBorderWidthMm: 1.6,
+    cellBorderWidthMm: 1.15,
     patternStrokeMm: 0.6,
-    stringStrokeMm: 0.9,
+    stringStrokeMm: 0.7,
     minGapMm: 3.5,
     sketchy: 0.3,
     fillDeadSpace: false,
   },  // Temas de ciencia: prehistoria (dinosaurios, reptiles marinos, amonites) y biología.
   zen_figure_dino: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.dino,
     themedBackground: "dino", // helechos, huevos, huellas
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
   },  // Dinosaurios origami: contorno de pocos vértices y caras rectas, como papel doblado.
   zen_figure_dino_origami: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figureStyle: "facet",
     figureAngular: true,
     figures: FIGURE_SETS.dinoOrigami,
     themedBackground: "dino", // helechos, huevos, huellas
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
   },  zen_figure_bio: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.bio,
     themedBackground: "bio", // moléculas, células
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
   },  // Críptidos del mundo (Pie Grande, Nessie, Mothman, chupacabras, kraken…).
   zen_figure_cryptids: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.cryptids,
     // Sin origami (R5): ver FIGURE_SETS.cryptidsOrigami.
     themedBackground: "cryptids", // estrellas, luna, cielo nocturno
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -998,9 +1003,9 @@ export const ZENTANGLE_PRESETS = {
     figureAuras: [2, 4], // fondo ligero: la figura destaca (más fácil)
     figures: ADULT_FIGURES,
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.38,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 2.2,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -1012,9 +1017,9 @@ export const ZENTANGLE_PRESETS = {
     figureStyle: "facet",
     figures: ADULT_FIGURES,
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.36,
-    stringStrokeMm: 0.7,
+    stringStrokeMm: 0.5,
     minGapMm: 2.1,
     sketchy: 0.2,
     fillDeadSpace: false,
@@ -1025,9 +1030,9 @@ export const ZENTANGLE_PRESETS = {
     figureStyle: "glass",
     figures: ADULT_FIGURES,
     cellCount: 1,
-    cellBorderWidthMm: 1.3,
+    cellBorderWidthMm: 0.95,
     patternStrokeMm: 0.4,
-    stringStrokeMm: 0.65,
+    stringStrokeMm: 0.55,
     minGapMm: 2.2,
     sketchy: 0,
     fillDeadSpace: false,
@@ -1039,7 +1044,7 @@ export const ZENTANGLE_PRESETS = {
     samplerSolids: false,
     cellBorderWidthMm: 1.0,
     patternStrokeMm: 0.55,
-    minGapMm: 2.0,
+    minGapMm: 2.4,
     sketchy: 0.15,
   },
   // Estrella subdividida como string: sus triángulos (más finos hacia las
@@ -1072,7 +1077,7 @@ export const ZENTANGLE_PRESETS = {
     samplerSolids: false,
     cellBorderWidthMm: 1.0,
     patternStrokeMm: 0.5,
-    minGapMm: 1.8,
+    minGapMm: 3.2,
     sketchy: 0,
   },
 
@@ -1082,13 +1087,14 @@ export const ZENTANGLE_PRESETS = {
   // Océano: tortugas, medusas, ballenas, rayos, pulpos, caballitos de mar.
   zen_figure_ocean: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.ocean,
     hidePool: ["fish", "koi", "whale", "turtle", "seahorse", "crab", "octopus"], // sin esto, la amonite escondía triceratops
     themedBackground: "ocean", // conchas, burbujas, estrellas
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -1097,13 +1103,14 @@ export const ZENTANGLE_PRESETS = {
   // Gatos: diferentes poses y razas de gatos con patrones.
   zen_figure_cats: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.cats,
     hidePool: ["sittingcat", "catface", "mooncat", "heart", "fish", "moon"],
     themedBackground: "cats", // corazones, flores
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -1112,13 +1119,14 @@ export const ZENTANGLE_PRESETS = {
   // Aves: colibríes, loros, águilas, búhos, pavos reales, flamencos.
   zen_figure_birds: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.birds,
     hidePool: ["hummingbird", "swan", "flamingo", "bird", "feather", "leaf"],
     themedBackground: "birds", // flores, mariposas, helechos
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -1129,9 +1137,9 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "zen_scene",
     sceneTheme: "nature",
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.70,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -1141,9 +1149,9 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "zen_scene",
     sceneTheme: "dino",
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.70,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -1153,24 +1161,63 @@ export const ZENTANGLE_PRESETS = {
     cellLayout: "zen_scene",
     sceneTheme: "ocean",
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.70,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
   },
 
-  // Tarot: 22 arcanos mayores con cartela (número y nombre).
+  // Tarot: 78 cartas sin texto, en dos estilos.
   zen_figure_tarot: {
     cellLayout: "zen_figure",
     figures: FIGURE_SETS.tarot,
-    hidePool: ["moon", "heart", "tarot19", "tarot17"],
     themedBackground: "tarot", // estrellas
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
+  zen_figure_tarot_dark: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.tarotDark,
+    ownBook: true, // solo en su propio libro: fuera de los modos aleatorios
+    themedBackground: "tarot", // estrellas
+    cellCount: 1,
+    cellBorderWidthMm: 0.8,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.5,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
+  // Láminas sin texto: las siete bellas artes y las maravillas del mundo.
+  zen_figure_arts: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.arts,
+    ownBook: true,
+    themedBackground: "arts",
+    cellCount: 1,
+    cellBorderWidthMm: 0.8,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.5,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
+  zen_figure_wonders: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.wonders,
+    ownBook: true,
+    themedBackground: "wonders",
+    cellCount: 1,
+    cellBorderWidthMm: 0.8,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
@@ -1179,15 +1226,20 @@ export const ZENTANGLE_PRESETS = {
   // Navidad: pino, muñeco de nieve, reno, corona, regalos…
   zen_figure_christmas: {
     cellLayout: "zen_figure",
+    figureGroups: "some", // una de cada tres páginas lleva varias figuras
     figures: FIGURE_SETS.christmas,
     hidePool: ["snowflake", "candle", "pine", "bell", "gingerbread", "bauble", "stocking"],
     themedBackground: "christmas", // estrellas, destellos
     cellCount: 1,
-    cellBorderWidthMm: 1.2,
+    cellBorderWidthMm: 0.8,
     patternStrokeMm: 0.35,
-    stringStrokeMm: 0.75,
+    stringStrokeMm: 0.5,
     minGapMm: 1.9,
     sketchy: 0.3,
     fillDeadSpace: false,
   },
 };
+
+// Estilos retirados: páginas que son solo un mandala, no zentangle. No salen en el menú
+// ni en ningún sorteo, pero siguen existiendo: un libro guardado con ellos se abre igual.
+export const RETIRED_STYLES = new Set(["icon_mandala", "zen_flow_mandala"]);

@@ -54,7 +54,7 @@
 
 ### 5. **KDP Geométrico Art**
 - **Uso:** Arte abstracto, geometría
-- **Característica:** Patrón mandala-like, simétrico
+- **Característica:** Panal de hexágonos, regular
 - **Áreas coloreables:** ~40-45% de la página
 - **Complejidad:** Moderada
 - **Mercado:** Adultos que aman geometría
@@ -93,14 +93,14 @@
   - **Abstractas** (en el mismo estilo): cintas, gotas, orbes y cristales.
   - **Animales tiernos** («Animales tiernos (infantil)»): búho, gato, pez,
     tortuga, elefante, caracol, pájaro, ballena, hongo, árbol, oso, conejo,
-    pingüino y zorro.
+    pingüino y zorro; y juguetes de figuras básicas (cohete, robot, tren, velero…).
     Los huecos del fondo llevan motivos sueltos (nubes, lunas, mariposas, brillos)
     y las páginas de texto usan la versión infantil (`js/core/kidsTexts.js`).
-  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (17, todos con patrones: T. rex, triceratops, estegosaurio…),
-    «Biología» (18: neurona, ADN, células, virus, ameba, tardígrado, escarabajo, matraz, brote…) y «Críptidos del mundo»
-    (20: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa, ningen, trol…),
-    «Tarot» (los 22 arcanos mayores en orden, con número y nombre), «Gatos» (9), «Océano» (10),
-    «Aves» (10) y «Navidad» (11). Las figuritas escondidas son del mismo tema.
+  - **Temas** (un libro por tema): «Dinosaurios y prehistoria» (25, todos con patrones: T. rex, triceratops, estegosaurio…),
+    «Biología» (24: neurona, ADN, células, virus, ameba, tardígrado, escarabajo, matraz, brote…) y «Críptidos del mundo»
+    (27: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa, ningen, trol…),
+    «Tarot» (78 cartas en orden, sin texto, en estilo animado u oscuro), «Siete bellas artes» (28), «Maravillas del mundo» (24), «Gatos» (24), «Océano» (24),
+    «Aves» (24) y «Navidad» (24). Las figuritas escondidas son del mismo tema.
   - Para adultos también: rosa, suculenta, caballito de mar, pavo real, gato sentado,
     tetera, sol, lobo y caballo.
 - **Encuadre variable:** la figura sale centrada, más pequeña en un lado o en
@@ -125,11 +125,15 @@
   sola aura (1–2) para que la figura se funda con el fondo; «fondo ligero»
   mantiene 2–4 auras y es la versión fácil.
 - **Sin negros:** todo es contorno, apto para marcadores y lápices.
-- **En un libro:** recorre las 20 figuras antes de repetir ninguna; si vuelve
+- **En un libro:** recorre todas las figuras del tema (24 o más en los temáticos) antes de repetir ninguna; si vuelve
   a salir una, va en espejo y con otra paleta de tangles.
 - **Variantes:** «Figura facetada» (cortes rectos, estilo cubista u origami,
   con piezas lisas grandes) y «Vitral» (piezas pequeñas y lisas con plomo
   grueso, la página más fácil de colorear: casi sin zonas difíciles).
+- **Figuras por página:** en los libros temáticos, una de cada tres páginas lleva
+  de dos a cinco figuras (una manda, las demás acompañan) en siete composiciones:
+  protagonista, dúo, trío, escalera, constelación, superpuesta y reunión. El
+  control «Figuras por página» permite una sola, la mezcla o varias en todas.
 - **Más vendidos** dedica 8 de cada 20 páginas a figuras: 6 zentangle,
   1 facetada y 1 vitral.
 
@@ -217,7 +221,7 @@ Elige el estilo en **Muestrarios** y usa **Celdas** para el número de unidades.
 | Iconos (tinta) (`sampler_icons_ink`) | Mismos iconos con detalles en negro (ojos, manchas, puntos). Los corazones nunca van rellenos: llevan tangles. |
 | Círculos (tinta) / cuadros (tinta) | Texturas y motivos variados con masas negras repartidas. ~34 y ~35 regiones no coloreables por página (media de 20 semillas). |
 | Círculos (para colorear) | Texturas sin rellenos negros. ~29 regiones no coloreables por página. |
-| Mini (48 unidades) | Hoja de muestras densa (unidades de ~28 mm); **no** pensada para colorear. |
+| Mini (30 unidades) | Hoja de muestras con unidades chicas (~35 mm), que ya se puede colorear. |
 
 Notas:
 - En modo para colorear los motivos repetidos que el borde cortaría se omiten
@@ -234,7 +238,8 @@ En **③ Tu libro**:
 
 | Opción | Qué hace |
 |---|---|
-| 📈 **Dificultad progresiva** | El primer diseño es el más fácil (huecos amplios, pocas secciones, tangles sencillos) y el último el más difícil. Cada página lleva en el margen inferior su nivel (1–5) y un tiempo aproximado de coloreado. |
+| 📈 **Dificultad progresiva** | El primer diseño es el más fácil (huecos amplios, pocas secciones, tangles sencillos) y el último el más difícil. Cada página lleva en el margen inferior su nivel (1–5) y un tiempo aproximado de coloreado (tarot, artes y maravillas no: sus ilustraciones van sin texto). |
+| 🎚 **Dificultad del zentangle** | En «Tema»: nivel fijo del 1 (muy fácil) al 5 (muy difícil) para toda la página o el libro; «Automática» deja el del estilo. Con dificultad progresiva se elige en qué nivel empieza y termina. Al cambiar una página suelta también se puede pedir su nivel. |
 | 📘 **Guía y pasaporte** | Abre el libro con una guía paso a paso de los tangles que salen en él (3 pasos, el tangle terminado y un recuadro para practicar). Al final, un pasaporte para marcar cada tangle coloreado y dibujado. |
 | ↔️ **Dobles páginas** | 1 de cada 8 diseños es una figura que cruza el lomo: izquierda + derecha, con los strings empalmados. En libros de una cara sus dos reversos quedan en blanco. Junto al lomo queda una franja libre del ancho de los márgenes interiores. |
 | ✏️ **«Tu turno»** | Al final, figuras con las secciones vacías para que quien colorea dibuje sus propios tangles. |

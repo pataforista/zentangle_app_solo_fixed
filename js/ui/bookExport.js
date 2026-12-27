@@ -12,7 +12,7 @@ import { downloadOpenBookPdf } from "../generators/openBookView.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { RANDOM_COLOR_KEY, BESTSELLER_KEY, isColoringSafe } from "../generators/randomStyle.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
-import { THEME_LISTING } from "../core/kdpListing.js";
+import { THEME_LISTING, TEXTLESS_THEMES } from "../core/kdpListing.js";
 import { generateFullListingText, trimClass } from "../generators/bookListing.js";
 import { generateBookRecipe, batchBookPlan, downloadBatchZip, validateBatchConfig, calculateBatchStats } from "../core/batchGenerator.js";
 import { exportPageAsImage, getBestPagesForMockup, downloadImage, getCanvaInstructions, EXPORT_PRESETS, exportAplusPackageZip } from "../core/mockupExport.js";
@@ -463,6 +463,7 @@ export async function exportMockupsZip() {
     ui.status.textContent = "Empaquetando mockups 3D y módulos A+...";
     const review = appState.bookReview;
     await exportAplusPackageZip(review, "mockups_y_aplus.zip", {
+      textless: TEXTLESS_THEMES.has(STYLE_THEME[review.g.zPresetKey]),
       title: ui.bookTitle?.value?.trim() || "Libro para colorear",
       // Libros grandes: el SVG no se guarda, se vuelve a dibujar con su semilla.
       getSvg: async (p, i) => p.svg || (await regenBookPage(review, i, p, { thumb: false, quality: false })).svg,

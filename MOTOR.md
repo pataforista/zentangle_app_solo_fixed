@@ -1,7 +1,7 @@
 # Cómo funciona el motor de figuras
 
 Mapa corto para revisar y decidir mejoras. El motor vive casi entero en
-`js/generators/figure.js` (~2600 líneas, 95 figuras); el resto lo orquesta.
+`js/generators/figure.js` (~2600 líneas, 210 figuras con figurePlay.js y figureNature.js, por planos geométricos); el resto lo orquesta.
 
 ## Recorrido de una página
 
@@ -15,7 +15,7 @@ app.js ──► zentangle.generator.js ──► figure.js (generateZenFigure) 
 1. **Elección** (`zentangle.generator.js`): el estilo trae un repertorio
    (`figures`: adultas, dinos, biología, críptidos, infantil, gatos, océano, aves,
    Navidad, tarot; `origamiMix` y `origamiEvery` pueden mezclar páginas origami, hoy sin uso).
-   El tarot va en orden 0–XXI, sin espejo, y su `card` pinta las cartelas de número y nombre. En un libro,
+   El tarot (78 cartas, dos estilos) va en orden, sin espejo, y sin texto (`card` solo guarda su número y nombre); las oscuras (`gothic`) llevan telarañas, ojivas y ojos de fondo. Bellas artes y maravillas (`figureSeries.js`) siguen la misma regla. A las cuatro series las rodean objetos de su tema (`figureCharms.js`): pocos y lisos en los niveles fáciles, más y con facetas en los difíciles. En un libro,
    `figureForPage` recorre todo el repertorio antes de repetir; la repetida
    va en espejo, con otra **paleta de 8 tangles** (`figurePalette`, rebarajada
    cada 3 páginas), **otro encuadre y otro fondo** (`figureCycle`). Entre
@@ -100,6 +100,26 @@ girar, escalar), comandos `M/L/Q/C/Z`.
 - **Origami** (`figureAngular`, `angularize`): cualquier silueta se simplifica
   a pocos vértices (Douglas-Peucker) y se divide en facetas rectas. Salvó a
   los dinosaurios y críptidos que no se leían con contorno suave.
+
+## Páginas con varias figuras
+
+`figureGroup.js` decide qué figuras van, en qué orden, dónde y de qué tamaño;
+`generateZenScene` las dibuja sobre un solo fondo.
+
+- **Siete composiciones:** protagonista (4 figuras), dúo, trío, escalera (4),
+  constelación (5), superpuesta (3) y reunión (3). El libro
+  las recorre todas antes de repetir, con espejo horizontal y vertical al azar.
+- **Sin repetidas:** ninguna página lleva dos veces la misma figura; con pocas
+  figuras marcadas solo se usan las composiciones que alcancen a llenarse.
+- **La primera manda:** es la figura que le toca a la página. Las demás llevan
+  contorno más fino y patrones más sencillos según su tamaño.
+- **Acomodo:** la zona es la intención. Si la silueta real pisa a otra, se corre
+  lo menos posible y, si no cabe, se achica (nunca por debajo de 42 mm salvo que
+  su zona ya fuera menor). Solo «superpuesta» admite tapar un poco.
+- **Compañía:** geométricas con geométricas y tiernas con tiernas; en infantil
+  acompañan siempre los juguetes de formas básicas.
+- **`figureGroups`:** `"some"` (una de cada tres páginas; valor de los libros
+  temáticos), `"all"` u `"off"`. Tarot, artes y maravillas van una por hoja.
 
 ## Auditoría de libros
 

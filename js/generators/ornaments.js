@@ -434,7 +434,7 @@ export async function generateFacetSpiral(doc, opts) {
     for (let i = 0; i < nP; i++) {
       const ang = fl.rot + (i / nP) * TAU;
       const w = (Math.PI / nP) * rFloat(rng, 0.75, 0.95);
-      const nF = Math.max(2, Math.min(5, Math.floor((fl.L * 1.6) / minFacet)));
+      const nF = Math.max(2, Math.min(3, Math.floor((fl.L * 1.2) / minFacet)));
       const { outline, wedges } = petalFacets({ x: fl.x, y: fl.y }, ang, fl.L, w, dir * w * 0.45, nF);
       // Pétalos y facetas fuera de la página: no se dibujan (un recorte vacío
       // dentro del recorte de la página además rompe a resvg).
@@ -470,7 +470,7 @@ export async function generateFacetSpiral(doc, opts) {
     }
     // Centro: tapa la convergencia de las facetas (allí no habría espacio para colorear).
     const dot = new PathBuilder({ sketchy: 0, rng });
-    dot.circle(fl.x, fl.y, Math.max(3, fl.L * 0.16));
+    dot.circle(fl.x, fl.y, Math.max(4, fl.L * 0.24));
     g += pathEl(dot.d, o.strokeMm, o.solids ? "#000" : "#fff");
     body.push(`<g data-motif="facetFlower">${g}</g>`);
   }

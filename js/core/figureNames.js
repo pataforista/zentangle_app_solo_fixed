@@ -34,6 +34,20 @@ export const FIGURE_NAMES_ES = {
   bauble: "esfera de Navidad", snowman: "muñeco de nieve", gingerbread: "galleta de jengibre", gift: "regalo", stocking: "bota de Navidad", wreath: "corona de Navidad",
   swan: "cisne", toucan: "tucán", flamingo: "flamenco", parrot: "loro", crab: "cangrejo",
   nightcrawler: "caminante nocturno", ningen: "ningen", kappa: "kappa", troll: "trol",
+  dogman: "hombre lobo", bunyip: "bunyip", mapinguari: "mapinguarí", thylacine: "tilacino", ahool: "murciélago Ahool",
+  // Figuras geométricas del motor 3.6 (figurePlay.js y figureNature.js).
+  catsit: "gato sentado de perfil", catlow: "gato de planos", catdiamond: "retrato de gato en rombo", catscarf: "gato con bufanda", catbow: "gato con pajarita",
+  cathalf: "gato de círculos", catblock: "gato de bloques", catpear: "gato de cola redonda", catstretch: "gato estirándose", catwalk: "gato caminando", catarch: "gato arqueado",
+  catyarn: "gato con ovillo", catwindow: "gato en la ventana", catbowl: "gato con pecera", catpair: "pareja de gatos",
+  kidrocket: "cohete", kidbus: "autobús", kidhouse: "casita", kidkite: "cometa", kidboat: "velero", kidduck: "patito", kidbunny: "conejo de bloques", kidmonster: "monstruo de tres ojos", kidrobot: "robot", kidtrain: "tren",
+  ginghouse: "casa de jengibre", sleigh: "trineo", candycane: "bastones de caramelo", xstar: "estrella de Belén", xlantern: "farol", cocoa: "taza de chocolate", xtrees: "bosque de pinos", xdove: "paloma de la paz",
+  poinsettia: "flor de Nochebuena", santa: "Papá Noel", elf: "elfo", angel: "ángel", nutcracker: "cascanueces",
+  dolphin: "delfín", shark: "tiburón", orca: "orca", manta: "mantarraya", pufferfish: "pez globo", angelfish: "pez ángel", anglerfish: "pez linterna", swordfish: "pez espada", moray: "morena",
+  lobster: "langosta", starfish: "estrella de mar", urchin: "erizo de mar", scallop: "concha", coralreef: "arrecife de coral",
+  eagle: "águila", raven: "cuervo", heron: "garza", crane: "grulla", pelican: "pelícano", swallow: "golondrina", rooster: "gallo", duckpond: "pato en el estanque", ostrich: "avestruz", kiwibird: "kiwi",
+  quetzal: "quetzal", cardinal: "cardenal", woodpecker: "pájaro carpintero", cockatoo: "cacatúa",
+  lungs: "pulmones", kidney: "riñón", leafvein: "hoja y nervaduras", fungi: "hongos", metamorph: "metamorfosis", microscope: "microscopio", phage: "bacteriófago",
+  carnotaurus: "carnotauro", therizino: "terizinosaurio", compy: "compsognathus", archaeopteryx: "arqueópterix", ichthyosaur: "ictiosaurio", hatchling: "cría en su huevo", trilobite: "trilobite", fossilskull: "cráneo fósil",
   tarot00: "el Loco",
   tarot01: "el Mago",
   tarot02: "la Sacerdotisa",
@@ -57,5 +71,17 @@ export const FIGURE_NAMES_ES = {
   tarot20: "el Juicio",
   tarot21: "el Mundo",
 };
+
+// Baraja: «as de bastos»… y las mismas cartas en el estilo oscuro (tarotx…).
+["bastos", "copas", "espadas", "oros"].forEach((suit) => ["as", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "sota", "caballero", "reina", "rey"]
+  .forEach((rank, i) => { FIGURE_NAMES_ES[`tarot${suit[0]}${String(i + 1).padStart(2, "0")}`] = `${rank} de ${suit}`; }));
+for (const id of Object.keys(FIGURE_NAMES_ES).filter((k) => k.startsWith("tarot"))) FIGURE_NAMES_ES[id.replace("tarot", "tarotx")] = FIGURE_NAMES_ES[id];
+// Láminas con cartela (figureSeries.js), en el mismo orden.
+["templo clásico", "catedral", "puente", "rascacielos", "figura", "busto", "el pensador", "martillo y cincel", "caballete", "paleta", "retrato", "bodegón", "guitarra", "piano", "trompeta", "disco",
+  "libro y pluma", "máquina de escribir", "torre de libros", "la lectora", "bailarina", "tango", "zapatillas de ballet", "flamenco", "cámara de cine", "claqueta", "rollo de película", "palomitas"]
+  .forEach((n, i) => { FIGURE_NAMES_ES[`art${String(i + 1).padStart(2, "0")}`] = n; });
+["pirámide de Guiza", "jardines de Babilonia", "templo de Artemisa", "estatua de Zeus", "mausoleo de Halicarnaso", "coloso de Rodas", "faro de Alejandría", "Gran Muralla China", "Petra", "Coliseo", "Chichén Itzá", "Machu Picchu", "Taj Mahal", "Cristo Redentor",
+  "Acrópolis de Atenas", "Alhambra", "Angkor Wat", "torre Eiffel", "Santa Sofía", "pagoda de Kiyomizu", "moáis de Rapa Nui", "Neuschwanstein", "estatua de la Libertad", "Stonehenge"]
+  .forEach((n, i) => { FIGURE_NAMES_ES[`wonder${String(i + 1).padStart(2, "0")}`] = n; });
 
 export const figureNameEs = (id) => FIGURE_NAMES_ES[id] || String(id || "").replace(/[_-]+/g, " ").trim();

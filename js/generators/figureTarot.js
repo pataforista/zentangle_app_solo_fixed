@@ -1,96 +1,232 @@
 /**
- * figureTarot.js — los 22 arcanos mayores. Cada figura es el símbolo central de
- * su carta, simplificado; `card` lleva el número y el nombre, que el motor
- * escribe en las cartelas del marco. Dibujos propios sobre motivos tradicionales.
+ * figureTarot.js — la baraja de 78 cartas en dos estilos geométricos (motor 3.5):
+ *   TAROT      «animado»: escenas con personajes facetados, sin cara.
+ *   TAROT_DARK «oscuro»: solo símbolos, de ánimo gótico (cráneos, velas, murciélagos).
+ * Orden de las dos: arcanos 0–XXI, bastos, copas, espadas y oros (as a rey).
+ *
+ * Una carta es una lista de grupos (de atrás a delante) y cada grupo, una lista
+ * de caras convexas; figure.js da a cada grupo su contorno. `card` lleva el
+ * número y el nombre. Dibujos propios sobre motivos tradicionales.
  */
-import { ell, xform } from "./figureGeometry.js";
-import { S, L, lines, dot, both, symS, limb, U, lumpy, line, det, st, face, kEar } from "./figureShapes.js";
-import { star, heart, any, round, at, smile, cheeks, bigEyes } from "./figureThemes.js";
+import { polyCmds } from "./figureGeometry.js";
+import * as K from "./tarotKit.js";
 
-const W = "#fff", PI = Math.PI, TAU = PI * 2;
-const fill = (c) => ({ cmds: c, fill: W });
-const rect = (x0, y0, x1, y1) => S([[x0, y0, 1], [x1, y0, 1], [x1, y1, 1], [x0, y1, 1]]);
-const poly = (...p) => S(p.map(([x, y]) => [x, y, 1]));
-const infinity = (y, k = 1) => { const p = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * TAU, d = 1 + Math.sin(a) ** 2; return [(0.42 * k * Math.cos(a)) / d, y + (0.42 * k * Math.sin(a) * Math.cos(a)) / d]; }); return [limb([...p.slice(0, 15)], Array(15).fill(0.05 * k)), limb([...p.slice(14), p[0]], Array(15).fill(0.05 * k))]; };
-const asleep = (x, y, k = 1) => [lines(...[1, -1].map((m) => L([x + (m * 0.24 - 0.09) * k, y], [x + m * 0.24 * k, y + 0.06 * k], [x + (m * 0.24 + 0.09) * k, y])), L([x - 0.08 * k, y + 0.2 * k], [x, y + 0.25 * k], [x + 0.08 * k, y + 0.2 * k])), dot(x - 0.36 * k, y + 0.13 * k, 0.07 * k, 0.045 * k), dot(x + 0.36 * k, y + 0.13 * k, 0.07 * k, 0.045 * k)];
-const wheatL = (m) => [limb([[0.5 * m, 0.96], [0.84 * m, 0.5], [0.94 * m, -0.2]], [0.025, 0.025, 0.02]), ...Array.from({ length: 5 }, (_, i) => { const y = -0.3 + i * 0.2, x = (0.95 - i * 0.02) * m; return [at(S([[0, 0, 1], [0.12, -0.08], [0.16, -0.24, 1], [0.02, -0.16]]), x, y + 0.1), at(S([[0, 0, 1], [-0.12, -0.08], [-0.16, -0.24, 1], [-0.02, -0.16]]), x, y + 0.1)]; }).flat()];
-const crown = (y, k = 1, x = 0) => at(S([[-0.5, 0.2, 1], [-0.62, -0.26, 1], [-0.3, -0.04, 1], [0, -0.42, 1], [0.3, -0.04, 1], [0.62, -0.26, 1], [0.5, 0.2, 1]]), x, y, k);
-const crownBalls = (y, k = 1) => [[-0.62, -0.3], [0, -0.46], [0.62, -0.3]].map(([a, b]) => ell(a * k, y + b * k, 0.07 * k));
+const { at, box, coin, person, range, both, strip, eye, D } = K;
+const shape = (p) => ({ cmds: polyCmds(p), fill: "#fff" });
+const cup = (x, y, k, r, m) => at(K.CUP, x, y, k, r, m), sword = (x, y, k, r) => at(K.SWORD, x, y, k, r), blade = (x, y, k, r) => at(K.BLADE, x, y, k, r), wand = (x, y, k, r, m) => at(K.WAND, x, y, k, r, m), stick = (x, y, k, r) => at(K.STICK, x, y, k, r);
+const crown = (x, y, k, r) => at(K.CROWN, x, y, k, r), cloud = (x, y, k, m) => at(K.CLOUD, x, y, k, 0, m);
+const star8 = (x, y, k) => at(K.star(8, 0.4), x, y, k), star4 = (x, y, k) => at(K.star(4, 0.34), x, y, k);
+const wings = (x, y, k, w = K.WING) => at(both(w.map((f) => f.map(([a, b]) => [a + 0.12, b]))), x, y, k);
+const throne = (y = 0, k = 1) => at(K.THRONE, 0, y, k);
+const hills = (y = 0.62, k = 1.02) => at(K.HILLS, 0, y, k);
+const ground = (y = 0.86, h = 0.2, w = 1.02) => [[[-w, y + h], [-w, y + 0.05], [0, y], [0, y + h]], [[0, y + h], [0, y], [w, y + 0.04], [w, y + h]]];
+const waves = (y = 0.84, h = 0.24, w = 1.02) => K.sea(-w, w, y, h, 4);
 
-// 0 Loco: gorro de bufón con cascabeles.
-const FO_HEAD = symS([[0, -0.36], [0.38, -0.34], [0.54, 0.0], [0.42, 0.36], [0, 0.54]]);
-const FO_HAT = [S([[-0.5, -0.12, 1], [-0.54, -0.5], [-0.82, -0.62], [-1.0, -0.36], [-1.0, -0.14, 1], [-1.1, -0.5], [-0.98, -0.86], [-0.6, -0.96], [-0.24, -0.72], [-0.08, -0.3, 1]]), S([[0.5, -0.12, 1], [0.54, -0.5], [0.82, -0.62], [1.0, -0.36], [1.0, -0.14, 1], [1.1, -0.5], [0.98, -0.86], [0.6, -0.96], [0.24, -0.72], [0.08, -0.3, 1]]), S([[-0.3, -0.3, 1], [-0.32, -0.7], [0, -1.12, 1], [0.32, -0.7], [0.3, -0.3, 1]])];
-const FO_BAND = S([[-0.56, -0.16], [0, -0.28], [0.56, -0.16], [0.54, -0.02], [0, -0.12], [-0.54, -0.02]]), FO_COLLAR = S(Array.from({ length: 15 }, (_, k) => { const t = k / 14, x = -0.86 + 1.72 * t, o = k % 2; return [x, o ? 0.96 - Math.abs(x) * 0.1 : 0.62 - Math.abs(x) * 0.12, 1]; }).concat([[0.42, 0.32], [0, 0.48], [-0.42, 0.32]]));
-const BELLS = [[-1.0, -0.06], [1.0, -0.06], [0, -1.16]];
-// 1 Mago: sombrero, varita e infinito.
-const MG_HAT = S([[-0.5, 0.32, 1], [-0.34, -0.12], [-0.12, -0.5], [0.2, -0.78], [0.56, -0.7, 1], [0.36, -0.5], [0.4, -0.1], [0.52, 0.32, 1], [0, 0.42]]), MG_BRIM = S([[-0.98, 0.42], [-0.6, 0.26], [0, 0.36], [0.6, 0.26], [0.98, 0.42], [0.6, 0.62], [0, 0.68], [-0.6, 0.62]]), MG_BAND = S([[-0.5, 0.14, 1], [0, 0.24], [0.47, 0.14, 1], [0.52, 0.34, 1], [0, 0.44], [-0.55, 0.32, 1]]);
-// 2 Sacerdotisa.
-const PILLAR = (x) => [rect(x - 0.14, -0.62, x + 0.14, 0.76), rect(x - 0.22, -0.82, x + 0.22, -0.6), rect(x - 0.22, 0.74, x + 0.22, 0.96)];
-const CRES = (x, y, k, r = 0) => at(S([[0.1, -0.5, 1], [-0.34, -0.36], [-0.5, 0], [-0.34, 0.36], [0.1, 0.5, 1], [-0.14, 0.24], [-0.2, 0], [-0.14, -0.24]]), x, y, k, r);
-const BOOK = both(S([[0, 0.5, 1], [0.18, 0.4], [0.44, 0.42, 1], [0.44, 0.84, 1], [0.18, 0.82], [0, 0.92, 1]]));
-// 4 Emperador: carnero coronado.
-const RAM = symS([[0, -0.4], [0.3, -0.38], [0.42, -0.1], [0.34, 0.3], [0.2, 0.68], [0, 0.78]]), RAMH = (m) => limb([[0.26, -0.24], [0.62, -0.42], [0.94, -0.14], [0.86, 0.26], [0.6, 0.3], [0.52, 0.08]].map(([x, y]) => [x * m, y]), [0.15, 0.16, 0.14, 0.12, 0.09, 0.06]);
-// 5 Hierofante.
-const TIARA = symS([[0, -0.86], [0.24, -0.7], [0.42, -0.34], [0.46, 0.1, 1], [0, 0.16]]), TIAR_B = [[-0.42, 0.38], [-0.14, 0.44], [0.08, 0.48]].map(([y, w]) => S([[-w, y - 0.07, 1], [0, y - 0.02], [w, y - 0.07, 1], [w * 1.02, y + 0.07, 1], [0, y + 0.12], [-w * 1.02, y + 0.07, 1]])), CROSS = U(rect(-0.045, -1.16, 0.045, -0.82), rect(-0.13, -1.08, 0.13, -0.99));
-const KEY = U(limb([[-0.6, 0.98], [0.5, 0.34]], [0.055, 0.055]), xform(rect(-0.05, -0.02, 0.05, 0.2), -0.42, 0.9, -0.53), xform(rect(-0.05, -0.02, 0.05, 0.16), -0.22, 0.78, -0.53)), KEY_R = [ell(0.6, 0.28, 0.2), ell(0.6, 0.28, 0.1)];
-// 6 Enamorados.
-const LV_WING = both(S([[0.42, -0.28, 1], [0.66, -0.62], [1.0, -0.82], [1.24, -0.76, 1], [1.16, -0.5, 1], [1.2, -0.42, 1], [1.06, -0.2, 1], [1.08, -0.12, 1], [0.88, 0.08, 1], [0.84, 0.14, 1], [0.56, 0.16, 1]]));
-const ARROW = [limb([[-0.78, 0.66], [0.78, -0.86]], [0.028, 0.028]), xform(poly([0, -0.2], [0.13, 0.08], [0, 0.02], [-0.13, 0.08]), 0.84, -0.92, 0.8), xform(poly([-0.02, 0], [-0.12, 0.12], [-0.12, 0.36], [0, 0.24], [0.12, 0.36], [0.12, 0.12], [0.02, 0]), -0.7, 0.58, 0.8)];
-// 7 Carro.
-const CAR = S([[-0.5, 0.06, 1], [0.5, 0.06, 1], [0.56, 0.5], [0.34, 0.76], [0, 0.82], [-0.34, 0.76], [-0.56, 0.5]]), CANOPY = S([[-0.72, -0.5, 1], [-0.5, -0.84], [0, -0.98], [0.5, -0.84], [0.72, -0.5, 1], [0.54, -0.4], [0.36, -0.5, 1], [0.18, -0.4], [0, -0.5, 1], [-0.18, -0.4], [-0.36, -0.5, 1], [-0.54, -0.4]]), POSTS = both(rect(0.46, -0.52, 0.54, 0.08));
-const wheel = (x, y, r, n = 8) => [ell(x, y, r), ell(x, y, r * 0.78), ell(x, y, r * 0.24)], spokes = (x, y, r, n = 8, r0 = 0.24, r1 = 0.78) => lines(...Array.from({ length: n }, (_, k) => { const a = (k / n) * TAU + 0.2; return L([x + Math.cos(a) * r * r0, y + Math.sin(a) * r * r0], [x + Math.cos(a) * r * r1, y + Math.sin(a) * r * r1]); }));
-// 8 Fuerza.
-const MANE = S(Array.from({ length: 32 }, (_, k) => { const a = (k / 32) * TAU - PI / 2, q = k % 2 ? 0.74 : 0.96; return [Math.cos(a) * q, 0.18 + Math.sin(a) * q * 0.88, k % 2 ? 0 : 1]; })), LION = symS([[0, -0.36], [0.36, -0.32], [0.54, 0.0], [0.5, 0.34], [0.3, 0.62], [0, 0.7]]), LION_E = both(ell(0.42, -0.28, 0.15));
-const FLOWER = (x, y, k) => [lumpy(ell(x, y, k * 0.72), 5, k * 0.5), ell(x, y, k * 0.42)];
-// 9 Ermitaño.
-const LAN = S([[-0.4, -0.22, 1], [0.4, -0.22, 1], [0.5, 0.6, 1], [-0.5, 0.6, 1]]), LAN_TOP = S([[-0.52, -0.2, 1], [-0.3, -0.46], [-0.14, -0.6, 1], [0.14, -0.6, 1], [0.3, -0.46], [0.52, -0.2, 1]]), LAN_BASE = S([[-0.58, 0.58, 1], [0.58, 0.58, 1], [0.5, 0.78, 1], [-0.5, 0.78, 1]]), LAN_RING = [ell(0, -0.76, 0.18), ell(0, -0.76, 0.1)], STAFF = limb([[0.9, 1.0], [0.86, 0.2], [0.84, -0.7], [0.62, -1.02], [0.3, -1.0], [0.06, -0.9]], [0.06, 0.055, 0.055, 0.055, 0.05, 0.05]);
-// 11 Justicia.
-const SWORD = U(poly([0, 1.04], [0.075, 0.84], [0.075, -0.56], [-0.075, -0.56], [-0.075, 0.84]), rect(-0.05, -0.92, 0.05, -0.5)), BEAM = S([[-0.8, -0.5], [-0.4, -0.62], [0, -0.66], [0.4, -0.62], [0.8, -0.5], [0.8, -0.42], [0.4, -0.5], [0, -0.52], [-0.4, -0.5], [-0.8, -0.42]]), PAN = both(S([[0.4, 0.22, 1], [1.04, 0.22, 1], [0.94, 0.44], [0.72, 0.52], [0.5, 0.44]])), CHAINS = lines(...[1, -1].flatMap((m) => [L([0.72 * m, -0.44], [0.44 * m, 0.22]), L([0.72 * m, -0.44], [1.0 * m, 0.22])]));
-// 12 Colgado (cabeza abajo).
-const GAL = [rect(-0.94, -1.0, 0.94, -0.84), rect(-0.94, -0.84, -0.78, 0.98), rect(0.78, -0.84, 0.94, 0.98)], HANG = limb([[0, -0.86], [0, -0.7]], [0.03, 0.03]), HG_LEG = limb([[0.03, -0.66], [0.06, -0.3], [0.1, 0.04]], [0.09, 0.1, 0.12]), HG_LEG2 = U(limb([[-0.12, 0.04], [-0.28, -0.1], [-0.44, -0.24]], [0.12, 0.11, 0.1]), limb([[-0.44, -0.24], [-0.2, -0.3], [0.1, -0.36]], [0.1, 0.085, 0.075])), HG_BODY = S([[-0.24, -0.02], [0.24, -0.02], [0.28, 0.3], [0.2, 0.46], [-0.2, 0.46], [-0.28, 0.3]]), HG_ARM = both(U(limb([[0.2, 0.38], [0.52, 0.22]], [0.08, 0.075]), limb([[0.52, 0.22], [0.2, 0.06]], [0.075, 0.07]))), HG_HEAD = ell(0, 0.68, 0.27, 0.25), HG_HAIR = S([[-0.28, 0.7], [-0.24, 0.92], [-0.12, 1.04, 1], [-0.06, 0.94, 1], [0.02, 1.08, 1], [0.08, 0.94, 1], [0.18, 1.02, 1], [0.26, 0.88], [0.28, 0.7], [0.14, 0.84], [-0.14, 0.84]]);
-// 13 Muerte.
-const SKULL = symS([[0, -0.86], [0.42, -0.76], [0.66, -0.4], [0.62, 0.02], [0.42, 0.24], [0.36, 0.54], [0.2, 0.62], [0, 0.64]]), SK_EYE = both(S([[0.12, -0.16], [0.2, -0.34], [0.38, -0.34], [0.46, -0.16], [0.36, 0.0], [0.2, 0.0]])), SK_NOSE = S([[0, -0.02, 1], [0.09, 0.14], [0, 0.12, 1], [-0.09, 0.14]]), BONE = both(U(limb([[-0.84, 0.98], [0.84, 0.56]], [0.07, 0.07]), ell(0.86, 0.48, 0.1), ell(0.92, 0.62, 0.1), ell(-0.86, 1.06, 0.1), ell(-0.92, 0.92, 0.1)));
-const ROSE = (x, y, k) => [lumpy(ell(x, y, k), 7, k * 0.18), ell(x, y, k * 0.62), ell(x + k * 0.05, y, k * 0.3)];
-// 14 Templanza.
-const JUG = (x, y, r, m) => [xform(S([[-0.24, -0.34, 1], [0.24, -0.34, 1], [0.18, -0.2], [0.34, 0.06], [0.26, 0.36], [-0.26, 0.36], [-0.34, 0.06], [-0.18, -0.2]]), x, y, r, 1.05), xform(S([[0.2 * m, -0.24, 1], [0.44 * m, -0.24], [0.5 * m, 0.02], [0.32 * m, 0.14, 1], [0.32 * m, 0.04, 1], [0.4 * m, -0.04], [0.36 * m, -0.14], [0.2 * m, -0.14, 1]]), x, y, r, 1.05)];
-const STREAM = limb([[0.24, -0.58], [-0.04, -0.4], [-0.02, 0.0], [-0.26, 0.2], [-0.42, 0.42]], [0.07, 0.11, 0.1, 0.11, 0.08]);
-// 15 Diablo.
-const GOAT = symS([[0, -0.44], [0.26, -0.44], [0.42, -0.2], [0.36, 0.16], [0.22, 0.48], [0, 0.56]]), GOAT_H = both(limb([[0.2, -0.38], [0.36, -0.76], [0.72, -0.96], [1.0, -0.76], [0.92, -0.52]], [0.11, 0.11, 0.09, 0.065, 0.035])), GOAT_E = kEar([[0.38, -0.3, 1], [0.7, -0.3], [0.98, -0.08, 1], [0.7, 0.0], [0.4, -0.08, 1]]), BEARD = S([[-0.2, 0.46, 1], [0.2, 0.46, 1], [0.16, 0.72], [0.02, 1.02, 1], [-0.12, 0.76]]);
-const FLAME = S([[0, -1.1, 1], [0.16, -0.88], [0.12, -0.6], [0, -0.52], [-0.12, -0.6], [-0.1, -0.82]]);
-// 16 Torre.
-const TOWER = S([[-0.36, -0.4, 1], [0.36, -0.4, 1], [0.42, 0.3], [0.52, 0.98, 1], [-0.52, 0.98, 1], [-0.42, 0.3]]), TW_TOP = poly([-0.5, -0.38], [-0.5, -0.7], [-0.3, -0.7], [-0.3, -0.58], [-0.1, -0.58], [-0.1, -0.7], [0.1, -0.7], [0.1, -0.58], [0.3, -0.58], [0.3, -0.7], [0.5, -0.7], [0.5, -0.38]), BOLT = poly([0.98, -1.1], [0.52, -0.72], [0.7, -0.66], [0.4, -0.3], [0.94, -0.7], [0.76, -0.78], [1.14, -1.06]), arch = (x, y, k) => at(S([[-0.13, 0.2, 1], [-0.13, -0.06], [0, -0.22], [0.13, -0.06], [0.13, 0.2, 1]]), x, y, k), CLOUD = (x, y, k) => at(lumpy(ell(0, 0, 0.32, 0.13), 7, 0.09), x, y, k);
-// 18-19 Luna y Sol.
-const LUNA = S([[0.42, -0.98, 1], [-0.2, -0.92], [-0.76, -0.44], [-0.84, 0.16], [-0.5, 0.72], [0.02, 0.96], [0.5, 0.86, 1], [0.12, 0.58], [0.02, 0.36], [0.12, 0.24, 1], [0.0, 0.18], [0.06, 0.1, 1], [0.22, 0.02, 1], [0.04, -0.2], [0.04, -0.5]]);
-const SUN_R = Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * TAU - PI / 2; return k % 2 ? xform(S([[-0.1, 0.02, 1], [-0.12, -0.16], [0.03, -0.26], [-0.02, -0.46, 1], [0.13, -0.28], [0.06, -0.14], [0.1, 0.02, 1]]), Math.cos(a) * 0.56, Math.sin(a) * 0.56, a + PI / 2) : xform(poly([-0.12, 0.02], [0, -0.52], [0.12, 0.02]), Math.cos(a) * 0.56, Math.sin(a) * 0.56, a + PI / 2); });
-// 20 Juicio.
-const HORN = S([[-0.62, 0.74], [-0.52, 0.64], [0.0, 0.02], [0.2, -0.36], [0.24, -0.78, 1], [0.9, -0.3, 1], [0.5, -0.12], [0.16, 0.14], [-0.44, 0.74], [-0.54, 0.82]]), HORN_M = xform(ell(0, 0, 0.42, 0.13), 0.57, -0.55, 0.63), HORN_T = xform(ell(0, 0, 0.13, 0.08), -0.62, 0.82, 0.75), FLAG = poly([-0.18, 0.24], [0.16, -0.08], [0.78, 0.5], [0.44, 0.82]), FLAG_X = [limb([[0.1, 0.18], [0.5, 0.55]], [0.05, 0.05]), limb([[0.18, 0.52], [0.42, 0.22]], [0.05, 0.05])];
-const J_WING = both(S([[0.2, 0.0, 1], [0.5, -0.3], [0.9, -0.4], [1.16, -0.3, 1], [1.06, -0.1, 1], [1.1, 0.0, 1], [0.92, 0.18, 1], [0.94, 0.28, 1], [0.7, 0.36, 1], [0.4, 0.36]]));
-// 21 Mundo.
-const laurel = Array.from({ length: 22 }, (_, k) => { const a = -PI / 2 + ((k + 0.5) / 22) * TAU, m = Math.cos(a) > 0 ? 1 : -1; return xform(S([[0, 0.16, 1], [0.11, 0.0], [0, -0.22, 1], [-0.11, 0.0]]), Math.cos(a) * 0.76, Math.sin(a) * 0.92, a + (m > 0 ? 0 : PI) + 0.45 * m * (k % 2 ? 1 : -0.4)); });
-const GLOBE = ell(0, 0, 0.52), LAND = [S([[-0.42, -0.2], [-0.24, -0.42], [0.0, -0.4], [-0.04, -0.2], [-0.18, -0.12], [-0.12, 0.06], [-0.24, 0.24], [-0.36, 0.04]]), S([[0.14, -0.3], [0.36, -0.32], [0.46, -0.06], [0.34, 0.12], [0.24, 0.36], [0.12, 0.14], [0.16, -0.04], [0.06, -0.14]])];
+export const build = (prefix, extra) => (n, roman, name, groups, deco = []) => {
+  const parts = groups.flatMap((g, i) => g.map((f) => ({ cmds: polyCmds(f), facets: [f], group: i, plain: f.plain, strings: { angle: 0, a: [0, 0], b: [0, 0] } })));
+  return { [`${prefix}${n}`]: { parts, folded: true, fit: "box", deco: () => deco, silhouette: parts.map((q) => q.cmds), adult: true, nested: false, card: { roman, name }, ...extra } };
+};
+const NUM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "SOTA", "CABALLERO", "REINA", "REY"];
+const WORD = ["AS", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE", "DIEZ", "SOTA", "CABALLERO", "REINA", "REY"];
+const MAJORS = ["EL LOCO", "EL MAGO", "LA SACERDOTISA", "LA EMPERATRIZ", "EL EMPERADOR", "EL HIEROFANTE", "LOS ENAMORADOS", "EL CARRO", "LA FUERZA", "EL ERMITAÑO", "LA RUEDA DE LA FORTUNA", "LA JUSTICIA", "EL COLGADO", "LA MUERTE", "LA TEMPLANZA", "EL DIABLO", "LA TORRE", "LA ESTRELLA", "LA LUNA", "EL SOL", "EL JUICIO", "EL MUNDO"];
+const ROMAN = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
+const deck = (prefix, extra, majors, suits) => {
+  const T = build(prefix, extra), two = (n) => String(n).padStart(2, "0");
+  return Object.assign({}, ...majors.map(([g, d], i) => T(two(i), ROMAN[i], MAJORS[i], g, d)),
+    ...Object.entries(suits).flatMap(([suit, list]) => list.map(([g, d], i) => T(suit[0].toLowerCase() + two(i + 1), NUM[i], `${WORD[i]} DE ${suit}`, g, d))));
+};
 
-const T = (n, roman, name, o) => ({ [`tarot${String(n).padStart(2, "0")}`]: { ...o, adult: true, card: { roman, name } } });
-export const TAROT = Object.assign({},
-  T(0, "0", "EL LOCO", { parts: [{ cmds: FO_HEAD, strings: st(0, [0, 0], [0, 0]) }], back: [any(FO_COLLAR), ...FO_HAT.map(any)], front: [line(FO_HEAD), det(FO_BAND), ...BELLS.map(([x, y]) => line(ell(x, y, 0.095)))], deco: () => [...face(0, 0.1, 1.05), ...BELLS.map(([x, y]) => lines(L([x, y + 0.02], [x, y + 0.08]))), { ...lines(L([-0.27, -0.06], [-0.28, 0.0])) }], silhouette: [FO_HEAD, ...FO_HAT, FO_COLLAR, ...BELLS.map(([x, y]) => ell(x, y, 0.095))] }),
-  T(1, "I", "EL MAGO", { parts: [{ cmds: MG_HAT, strings: st(0.4, [2, 2], [3, 3]) }], back: infinity(-0.94, 0.9).map(line), front: [any(MG_BRIM), line(MG_BAND), line(star(0.02, 0.3, 0.17)), line(limb([[-0.66, 0.98], [0.5, 0.84]], [0.045, 0.045])), line(star(0.72, 0.82, 0.2)), line(star(-0.74, -0.24, 0.14)), line(star(0.8, -0.2, 0.12))], silhouette: [star(-0.74, -0.24, 0.16), star(0.8, -0.2, 0.14), MG_HAT, MG_BRIM, ...infinity(-0.94, 0.9), star(0.72, 0.82, 0.2)] }),
-  T(2, "II", "LA SACERDOTISA", { parts: [{ cmds: PILLAR(-0.8)[0], strings: st(0, [0, 0], [4, 5]) }, { cmds: PILLAR(0.8)[0], strings: st(0, [0, 0], [4, 5]) }], front: [...[-0.8, 0.8].flatMap((x) => PILLAR(x).slice(1)).map(line), line(ell(0, -0.42, 0.3)), any(CRES(-0.32, -0.42, 0.62)), any(at(CRES(0, 0, 0.62, PI), 0.32, -0.42)), ...BOOK.map(line), line(star(0, 0.16, 0.13))], deco: () => [...asleep(0, -0.44, 0.62), lines(...[1, -1].flatMap((m) => [0.54, 0.63, 0.72].map((y) => L([0.08 * m, y + 0.03], [0.22 * m, y - 0.03], [0.36 * m, y - 0.02]))))], silhouette: [...[-0.8, 0.8].flatMap(PILLAR), ell(0, -0.42, 0.3), ...BOOK, rect(-0.6, -0.6, 0.6, 0.8)] }),
-  T(3, "III", "LA EMPERATRIZ", { parts: [{ cmds: heart(0, 0.36, 0.86), strings: st(0.3, [2, 3], [2, 3]) }], back: [1, -1].flatMap(wheatL).map(line), front: [any(crown(-0.68, 0.86)), ...crownBalls(-0.68, 0.86).map(line), line(ell(0, 0.18, 0.21)), line(ell(0, 0.18, 0.12)), line(U(rect(-0.045, 0.38, 0.045, 0.72), rect(-0.14, 0.5, 0.14, 0.59)))], silhouette: [heart(0, 0.36, 0.86), crown(-0.68, 0.86), ...[1, -1].flatMap(wheatL)] }),
-  T(4, "IV", "EL EMPERADOR", { parts: [{ cmds: RAM, strings: st(0, [1, 2], [2, 3]) }], back: [], front: [any(RAMH(1)), any(RAMH(-1)), any(crown(-0.62, 0.8)), ...crownBalls(-0.62, 0.8).map(line), line(S([[-0.2, 0.42], [0, 0.36], [0.2, 0.42], [0.18, 0.64], [0, 0.76], [-0.18, 0.64]]))], deco: () => [...bigEyes(0.2, 0.0, 0.1), dot(0.08, 0.52, 0.035), dot(-0.08, 0.52, 0.035), smile(0, 0.62, 0.07)], silhouette: [RAM, RAMH(1), RAMH(-1), crown(-0.62, 0.8)] }),
-  T(5, "V", "EL HIEROFANTE", { parts: [{ cmds: TIARA, strings: st(PI / 2, [2, 2], [2, 3]) }], back: [line(CROSS), ...both(KEY).map(line), ...KEY_R.flatMap(both).map(line)], front: TIAR_B.map(line), deco: () => [-0.28, 0, 0.28].map((x) => dot(x, 0.1 + (0.28 - Math.abs(x)) * 0.05, 0.045)), silhouette: [TIARA, CROSS, ...both(KEY), ...both(KEY_R[0])] }),
-  T(6, "VI", "LOS ENAMORADOS", { parts: [{ cmds: heart(0, 0.2, 0.92), strings: st(0.4, [2, 3], [3, 3]) }], back: [...LV_WING.map(any), ...ARROW.map(line)], front: [line(ell(0, 0.08, 0.42, 0.24))], deco: () => [...asleep(0, 0.0, 0.9), ...[[-0.5, -0.9, 0.13], [0.24, 1.02, 0.11], [-0.86, -0.02, 0.0]].filter((q) => q[2]).map(([x, y, k]) => fill(heart(x, y, k)))], silhouette: [heart(-0.5, -0.9, 0.14), heart(0.24, 1.02, 0.12), heart(0, 0.2, 0.92), ...LV_WING, ...ARROW] }),
-  T(7, "VII", "EL CARRO", { parts: [{ cmds: CAR, strings: st(0.3, [2, 3], [1, 2]) }, { cmds: CANOPY, strings: st(PI / 2, [3, 4], [0, 1]) }], back: [...POSTS.map(line), line(rect(-0.46, -0.44, 0.46, 0.07))], front: [...[-0.78, 0.78].flatMap((x) => wheel(x, 0.6, 0.36)).map(line), line(star(0, 0.38, 0.22, 0.1, 8)), line(crown(-0.1, 0.42)), line(star(0, -1.06, 0.14))], deco: () => [spokes(-0.78, 0.6, 0.36), spokes(0.78, 0.6, 0.36), ...[-0.32, 0.32].map((x) => fill(star(x, -0.24, 0.08)))], silhouette: [CAR, CANOPY, ...POSTS, ell(-0.78, 0.6, 0.36), ell(0.78, 0.6, 0.36), rect(-0.46, -0.44, 0.46, 0.07)] }),
-  T(8, "VIII", "LA FUERZA", { parts: [{ cmds: MANE, strings: st(0.2, [3, 4], [3, 4]) }], back: infinity(-0.94, 0.86).map(line), front: [...LION_E.map(line), any(LION), line(ell(0, 0.24, 0.47, 0.36)), ...[[-0.36, -0.48, 0.13], [0, -0.56, 0.16], [0.36, -0.48, 0.13]].flatMap(([x, y, k]) => FLOWER(x, y, k)).map(line)], deco: () => [...face(0, 0.08, 1, { mouth: null }), fill(S([[-0.11, 0.2], [0, 0.17], [0.11, 0.2], [0, 0.32]])), lines(L([0, 0.32], [0, 0.4]), L([-0.16, 0.42], [-0.08, 0.48], [0, 0.4, 1], [0.08, 0.48], [0.16, 0.42]))], silhouette: [MANE, ...infinity(-0.94, 0.86)] }),
-  T(9, "IX", "EL ERMITAÑO", { parts: [{ cmds: LAN, strings: st(0.2, [1, 2], [2, 2]) }], back: [any(STAFF), ...LAN_RING.map(line)], front: [any(LAN_TOP), any(LAN_BASE), line(star(0, 0.2, 0.36, 0.2, 6))], deco: () => [...asleep(0, 0.14, 0.42)], silhouette: [LAN, LAN_TOP, LAN_BASE, LAN_RING[0], STAFF] }),
-  T(10, "X", "LA RUEDA DE LA FORTUNA", { parts: [{ cmds: ell(0, 0, 0.94), strings: st(0.3, [3, 4], [3, 4]) }], front: [line(ell(0, 0, 0.72)), ...Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * TAU, b = a + TAU / 8, m = (a + b) / 2; return any(S([[Math.cos(a + 0.12) * 0.32, Math.sin(a + 0.12) * 0.32, 1], [Math.cos(a + 0.07) * 0.65, Math.sin(a + 0.07) * 0.65, 1], [Math.cos(m) * 0.67, Math.sin(m) * 0.67], [Math.cos(b - 0.07) * 0.65, Math.sin(b - 0.07) * 0.65, 1], [Math.cos(b - 0.12) * 0.32, Math.sin(b - 0.12) * 0.32, 1]])); }).map((q) => ({ ...q, halo: false })), line(ell(0, 0, 0.26)), line(star(0, 0, 0.19, 0.08, 4)), ...Array.from({ length: 8 }, (_, k) => line(ell(Math.cos((k / 8) * TAU) * 0.94, Math.sin((k / 8) * TAU) * 0.94, 0.1)))], silhouette: [ell(0, 0, 1.02)] }),
-  T(11, "XI", "LA JUSTICIA", { parts: PAN.map((cmds) => ({ cmds, strings: st(PI / 2, [2, 3], [0, 0]) })), back: [line(ell(0, -0.96, 0.09))], front: [any(SWORD), line(BEAM), line(ell(0, -0.58, 0.13)), line(ell(-0.72, -0.46, 0.055)), line(ell(0.72, -0.46, 0.055)), line(heart(-0.72, 0.08, 0.16)), line(S([[0.72, -0.24, 1], [0.83, -0.04], [0.76, 0.2, 1], [0.68, 0.2, 1], [0.61, -0.04]]))], deco: () => [CHAINS], silhouette: [SWORD, BEAM, ...PAN, ...both(poly([0.72, -0.44], [1.0, 0.22], [0.44, 0.22]))] }),
-  T(12, "XII", "EL COLGADO", { parts: GAL.map((cmds, k) => ({ cmds, strings: st(k ? 0 : PI / 2, [0, 0], [4, 5]) })), back: [line(ell(0, 0.72, 0.44)), line(HANG), line(HG_HAIR)], front: [det(HG_LEG2), ...HG_ARM.map(det), any(HG_BODY), det(HG_LEG), line(HG_HEAD)], deco: () => [lines(L([-0.13, 0.72], [-0.09, 0.69], [-0.05, 0.72]), L([0.05, 0.72], [0.09, 0.69], [0.13, 0.72]), L([-0.05, 0.6], [0, 0.565], [0.05, 0.6]))], silhouette: [...GAL, ell(0, 0.72, 0.44), HG_BODY, HG_LEG, rect(-0.5, -0.3, 0.5, 0.5)] }),
-  T(13, "XIII", "LA MUERTE", { parts: [{ cmds: SKULL, strings: st(0.2, [2, 3], [1, 2]) }], back: BONE.map(line), front: [...SK_EYE.map(line), line(SK_NOSE), ...[[-0.44, -0.72, 0.19], [0.42, -0.74, 0.19], [0, -0.86, 0.23]].flatMap((q) => ROSE(...q)).map(line), line(S([[-0.3, 0.26], [0, 0.34], [0.3, 0.26], [0.28, 0.5], [0, 0.57], [-0.28, 0.5]]))], deco: () => [...[1, -1].map((m) => fill(star(0.29 * m, -0.17, 0.09))), lines(L([-0.29, 0.38], [0, 0.45], [0.29, 0.38]), ...[-0.18, -0.06, 0.06, 0.18].map((x) => L([x, 0.32], [x, 0.54])))], silhouette: [SKULL, ...BONE, ell(0, -0.86, 0.23), ell(-0.44, -0.72, 0.19), ell(0.42, -0.74, 0.19)] }),
-  T(14, "XIV", "LA TEMPLANZA", { parts: [{ cmds: JUG(0.52, -0.62, -1.05, 1)[0], strings: st(0.5, [2, 2], [2, 2]) }, { cmds: JUG(-0.46, 0.58, 0.12, -1)[0], strings: st(0.5, [2, 2], [2, 2]) }], back: [line(JUG(0.52, -0.62, -1.05, 1)[1]), line(JUG(-0.46, 0.58, 0.12, -1)[1]), line(STREAM)], front: [any(CRES(-0.72, -0.62, 0.62)), line(star(0.62, 0.5, 0.34, 0.17, 8)), line(ell(0.62, 0.5, 0.12))], silhouette: [JUG(0.52, -0.62, -1.05, 1)[0], JUG(-0.46, 0.58, 0.12, -1)[0], STREAM, CRES(-0.72, -0.62, 0.62), star(0.62, 0.5, 0.34, 0.17, 8)] }),
-  T(15, "XV", "EL DIABLO", { parts: [{ cmds: GOAT, strings: st(0, [1, 2], [2, 3]) }], back: [line(FLAME), ...GOAT_E.map(det), any(BEARD), ...GOAT_H.map(any)], front: [line(S([[-0.19, 0.26], [0, 0.2], [0.19, 0.26], [0.16, 0.44], [0, 0.52], [-0.16, 0.44]])), line(star(0, -0.24, 0.13))], deco: () => [...bigEyes(0.2, 0.02, 0.1), dot(0.07, 0.32, 0.03), dot(-0.07, 0.32, 0.03), smile(0, 0.4, 0.06), fill(S([[0, -0.86, 1], [0.06, -0.7], [0, -0.6], [-0.06, -0.7]]))], silhouette: [GOAT, ...GOAT_H, ...GOAT_E, BEARD, FLAME] }),
-  T(16, "XVI", "LA TORRE", { parts: [{ cmds: TOWER, strings: st(0.2, [1, 2], [4, 5]) }], back: [line(BOLT)], front: [any(TW_TOP), line(at(crown(0, 0.42), -0.3, -0.96, 1, -0.45)), line(arch(0, -0.12, 0.8)), line(arch(-0.16, 0.3, 0.8)), line(arch(0.17, 0.34, 0.8)), line(arch(0, 0.82, 1.1)), line(CLOUD(-0.78, -0.42, 1)), line(CLOUD(0.8, 0.12, 1)), line(CLOUD(-0.8, 0.5, 0.9))], silhouette: [at(crown(0, 0.42), -0.3, -0.96, 1, -0.45), TOWER, TW_TOP, BOLT, CLOUD(-0.78, -0.42, 1), CLOUD(0.8, 0.12, 1), CLOUD(-0.8, 0.5, 0.9)] }),
-  T(17, "XVII", "LA ESTRELLA", { parts: [{ cmds: star(0, 0, 0.98, 0.42, 8), strings: st(0.3, [3, 4], [3, 4]) }], front: [line(ell(0, 0, 0.35)), ...Array.from({ length: 7 }, (_, k) => { const a = -PI / 2 + PI / 8 + (k * PI) / 4; return line(star(Math.cos(a) * 0.84, Math.sin(a) * 0.84, 0.11)); })], deco: () => asleep(0, -0.04, 0.8), silhouette: [star(0, 0, 0.98, 0.42, 8), ...Array.from({ length: 7 }, (_, k) => { const a = -PI / 2 + PI / 8 + (k * PI) / 4; return star(Math.cos(a) * 0.84, Math.sin(a) * 0.84, 0.12); })] }),
-  T(18, "XVIII", "LA LUNA", { parts: [{ cmds: LUNA, strings: st(0.3, [2, 3], [3, 4]) }], front: [line(S([[0.04, -0.52, 1], [-0.24, -0.36], [-0.37, 0.08], [-0.24, 0.48], [0.06, 0.52, 1], [0.02, 0.36], [0.12, 0.24, 1], [0.0, 0.18], [0.06, 0.1, 1], [0.22, 0.02, 1], [0.04, -0.2]])), line(star(0.6, -0.46, 0.17)), line(star(0.86, 0.02, 0.11)), line(star(0.56, 0.46, 0.13)), ...[[0.32, -0.12], [0.62, -0.1], [0.8, 0.62]].slice(1).map(([x, y]) => line(at(S([[0, -0.12, 1], [0.07, 0.02], [0, 0.1], [-0.07, 0.02]]), x, y)))], deco: () => [lines(L([-0.24, -0.1], [-0.13, 0.0], [0.0, -0.08]), L([-0.1, 0.36], [-0.04, 0.4], [0.04, 0.36])), dot(-0.19, 0.18, 0.08, 0.05)], silhouette: [LUNA, star(0.6, -0.46, 0.17), star(0.86, 0.02, 0.11), star(0.56, 0.46, 0.13), ell(0.62, -0.1, 0.08, 0.13), ell(0.8, 0.62, 0.08, 0.13)] }),
-  T(19, "XIX", "EL SOL", { parts: [{ cmds: ell(0, 0, 0.6), strings: st(0.2, [2, 3], [2, 3]) }], back: SUN_R.map((c, k) => (k % 2 ? det(c) : line(c))), front: [line(ell(0, 0.02, 0.4))], deco: () => face(0, -0.02, 1.0, { gap: 0.2 }), silhouette: [ell(0, 0, 0.6), ...SUN_R] }),
-  T(20, "XX", "EL JUICIO", { parts: [{ cmds: HORN, strings: st(-0.9, [0, 1], [4, 5]) }], back: J_WING.map((c, k) => any(at(c, k ? 0.22 : -0.2, k ? 0.1 : 0))), front: [any(HORN_M), line(HORN_T), line(FLAG), ...FLAG_X.map(line), line(star(-0.4, -0.76, 0.15)), line(star(-0.04, -0.98, 0.11)), line(star(-0.62, -1.02, 0.09))], silhouette: [HORN, HORN_M, FLAG, ...J_WING, star(-0.4, -0.76, 0.17), star(-0.04, -0.98, 0.13), star(-0.62, -1.02, 0.11)] }),
-  T(21, "XXI", "EL MUNDO", { parts: [{ cmds: GLOBE, strings: st(0.4, [2, 3], [2, 3]) }], back: laurel.map(line), front: [...LAND.map(line), ...both(S([[0.02, 0.96, 1], [0.2, 0.84], [0.32, 0.94], [0.2, 1.08], [0.02, 1.0, 1]])).map(line), line(ell(0, 0.98, 0.07)), line(star(0, -0.96, 0.16))], silhouette: [GLOBE, ...laurel, star(0, -0.96, 0.16)] }),
-);
+/* ====================== Oscuro: símbolos ====================== */
+const EYES = (x, y, w, h) => [eye(-x, y, w, h), eye(x, y, w, h)];
+const lion = (y, k) => [at(K.LION, 0, y, k)], lionEyes = (y, k) => EYES(0.25 * k, y - 0.12 * k, 0.11 * k, 0.06 * k);
+const horseEye = (x, y, k) => eye(x + 0.24 * k, y - 0.22 * k, 0.08 * k, 0.05 * k);
+const skull = (x, y, k) => at(K.SKULL, x, y, k), skullEyes = (x, y, k) => at(K.SKULL_EYES, x, y, k).map(shape), crossOn = (x, y, k) => at(K.COFFIN_CROSS, x, y, k).map(shape);
+const bigEye = (x, y, k) => at([...K.pie(8, 0.42), ...both([[[0.0, -0.62], [0.5, -0.46], [1, 0], [0.4, -0.16], [0, -0.42]].slice(0, 4), [[0, 0.62], [0.5, 0.46], [1, 0], [0.4, 0.16]]])], x, y, k);
+const DARK_MAJORS = [
+  [[at(K.MOON, -0.6, -0.7, 0.36), [[[-1, 1], [-1, 0.2], [-0.3, 0.16], [-0.44, 1]], [[-0.44, 1], [-0.3, 0.16], [0.5, 0.2], [0.06, 1]]], at(K.WOLF, 0.12, -0.24, 0.46), at(K.ROSE, -0.62, -0.12, 0.3, -20 * D)], [eye(0.357, -0.64, 0.03, 0.02)]],
+  [[at(K.INFINITY, 0, -0.92, 0.44), stick(0, 0.14, 0.86), coin(-0.62, -0.26, 0.26), cup(0.62, -0.26, 0.56), sword(-0.6, 0.56, 0.46, -40 * D), wand(0.62, 0.56, 0.46, 40 * D)]],
+  [[K.column(-0.72, -1, 1, 0.16), K.column(0.72, -1, 1, 0.16), at(K.MOON, 0.08, -0.12, 0.62)]],
+  [[at(K.ROSE, 0.34, -0.46, 0.8, 22 * D), crown(-0.06, 0.22, 1.2)]],
+  [[at(K.THRONE, 0, 0.06, 1), at(K.GOAT, 0, -0.44, 0.42)], EYES(0.07, -0.48, 0.035, 0.022)],
+  [[at(K.KEY, 0, 0.36, 0.86, 45 * D), at(K.KEY, 0, 0.36, 0.86, -45 * D, true), at(K.MITRE, 0, -0.56, 0.62)]],
+  [[at(K.HEART, -0.36, 0.44, 0.62, -12 * D), at(K.HEART, 0.36, 0.44, 0.62, 12 * D), skull(0, -0.54, 0.52)], skullEyes(0, -0.54, 0.52)],
+  [[at(K.spoked(8), 0, -0.34, 0.74), at(K.HORSEHEAD, 0.52, 0.52, 0.56), at(K.HORSEHEAD, -0.52, 0.52, 0.56, 0, true)], [horseEye(0.52, 0.52, 0.56), eye(-0.654, 0.397, 0.045, 0.028)]],
+  [[at(K.INFINITY, 0, -0.96, 0.42), ...lion(0.2, 0.92)], lionEyes(0.2, 0.92)],
+  [[at(K.LANTERN, 0, 0.1, 1), at(K.star(6, 0.56), 0, 0.14, 0.36)]],
+  [[at(K.rays(8, 0.86, 1.08, 0.1), 0, 0), at(K.hoop(16, 0.62, 0.84), 0, 0), at(K.star(8, 0.36), 0, 0, 0.6)]],
+  [[at(K.scales(0.74, -0.36), 0, 0), sword(0, 0.06, 1.02, Math.PI)]],
+  [[[...box(-1, -1.06, 0.9, -0.86), ...box(-1, -0.86, -0.8, 1.06), [[-0.8, -0.4], [-0.8, -0.62], [-0.52, -0.86], [-0.3, -0.86]]], strip([[0.24, -0.86, 0.05], [0.24, -0.4, 0.05]]), at(K.star(4, 0.5), 0.24, -0.36, 0.16), at(both([[[0, -0.9], [0.5, 0.1], [0.34, 0.6], [0, 0.4]], [[0, 0.4], [0.34, 0.6], [0, 0.96]]]), 0.24, 0.3, 0.72), at(K.hoop(8, 0.34, 0.46).map((f) => f.map(([a, b]) => [a, b * 0.4])), 0.24, 1.02)], [eye(0.24, 0.48, 0.16, 0.1)]],
+  [[at(K.ROSE, 0.62, 0.36, 0.56, 24 * D), at(K.SKULL, -0.14, -0.12, 0.94)], K.SKULL_EYES.map((p) => shape(at([p], -0.14, -0.12, 0.94)[0]))],
+  [[cup(-0.5, -0.5, 0.86, 58 * D), cup(0.5, -0.5, 0.86, -58 * D), strip([[0.0, -0.5, 0.1], [0.07, -0.1, 0.12], [-0.07, 0.3, 0.13], [0.04, 0.72, 0.18]]), waves(0.66, 0.36, 0.86)]],
+  [[at(K.FLAME, 0, -0.62, 0.5), at(K.GOAT, 0, 0.12, 0.98), ...[-1, 1].map((m) => range(3, (i) => K.hoop(6, 0.055, 0.12).map((f) => f.map(([a, b]) => [m * (0.42 + i * 0.17) + a, 0.86 - i * 0.12 + b]))).flat())], EYES(0.17, 0.02, 0.09, 0.05)],
+  [[at(K.BOLT, 0.5, -0.5, 0.6), at(K.TOWER, -0.18, 0.1, 1), crown(0.66, 0.36, 0.42, 34 * D), at([[[-0.2, 0.1], [0, -0.16], [0.2, 0.08], [0.02, 0.2]]], 0.52, 0.84, 0.8)]],
+  [[star8(0, -0.36, 0.78), star4(-0.8, -0.86, 0.22), star4(0.8, -0.86, 0.22), star4(-0.84, 0.2, 0.2), star4(0.84, 0.2, 0.2), waves(0.62, 0.4, 0.94)]],
+  [[at(K.TOWER, -0.76, 0.32, 0.6), at(K.TOWER, 0.76, 0.32, 0.6), at(K.MOON, 0.1, -0.62, 0.52), at(K.WOLF, 0.04, 0.34, 0.62)], [eye(0.36, -0.2, 0.035, 0.025)]],
+  [[[...K.rays(12, 0.58, 0.96, 0.15), ...K.hoop(12, 0.5, 0.62)].map((f) => f.map(([a, b]) => [a, b - 0.3])), at(K.ROSE, -0.62, 0.62, 0.34, -14 * D), at(K.ROSE, 0.62, 0.62, 0.34, 14 * D), skull(0, -0.28, 0.46)], skullEyes(0, -0.28, 0.46)],
+  [[wings(0, -0.36, 0.9, K.BATWING), at(K.COFFIN, 0, 0.46, 0.66), at(K.HORN, 0, -0.42, 0.62, -58 * D)], crossOn(0, 0.46, 0.66)],
+  [[K.laurel(0.86, 1.0, 9, 0.5), bigEye(0, 0, 0.56), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => star4(a * 0.88, b * 1.0, 0.18))], [shape(K.pie(8, 0.12).map((f) => f[1]))]],
+];
+const xs = (n, w) => range(n, (i) => (n === 1 ? 0 : -w + (2 * w * i) / (n - 1)));
+const cups = (list, k) => list.map(([x, y, r = 0, q = k]) => cup(x, y, q, r));
+const coins = (list, r) => list.map(([x, y]) => coin(x, y, r));
+const circle = (n, rx, ry, a0 = 0) => range(n, (i) => { const a = a0 + (i / n) * Math.PI * 2; return [Math.sin(a) * rx, -Math.cos(a) * ry]; });
+const DARK_SUITS = {
+  BASTOS: [
+    [[at(K.WAND, 0, 0, 1.1), at(K.BAT, -0.62, -0.62, 0.36), at(K.BAT, 0.62, -0.2, 0.36), at(K.BAT, -0.6, 0.46, 0.32)]],
+    [[wand(-0.72, 0, 1, 0), wand(0.72, 0, 1, 0, true), at([...K.hoop(8, 0.26, 0.42), ...K.pie(8, 0.26)], 0, 0, 1)]],
+    [[wand(-0.56, -0.1, 0.92, -16 * D), wand(0, -0.16, 0.92), wand(0.56, -0.1, 0.92, 16 * D, true), hills(0.72, 0.84)]],
+    [[stick(-0.8, 0, 1), stick(0.8, 0, 1), stick(-0.44, 0.08, 0.9), stick(0.44, 0.08, 0.9), strip([[-0.84, -0.5, 0.08], [-0.36, -0.24, 0.1], [0.36, -0.24, 0.1], [0.84, -0.5, 0.08]]), skull(0, -0.16, 0.36)], skullEyes(0, -0.16, 0.36)],
+    [[stick(0, 0, 1), wand(0, 0, 1.04, -34 * D), wand(0, 0, 1.04, 34 * D, true), stick(0, 0.1, 0.94, -68 * D), stick(0, 0.1, 0.94, 68 * D)]],
+    [[K.laurel(0.46, 0.5, 6, 0.4).map((f) => f.map(([a, b]) => [a, b - 0.52])), ...[[-0.8, 0.3], [0.8, 0.3], [-0.5, 0.2], [0.5, 0.2], [-0.24, 0.36]].map(([x, y]) => stick(x, y, 0.72)), wand(0.08, 0.1, 0.96)]],
+    [[...[[-0.78, 0.56, -26], [-0.48, 0.66, -14], [-0.16, 0.7, -4], [0.16, 0.7, 4], [0.48, 0.66, 14], [0.78, 0.56, 26]].map(([x, y, r]) => stick(x, y, 0.42, r * D)), wand(0.02, -0.36, 1.02, 52 * D)]],
+    [range(8, (i) => stick((i % 2 ? 0.14 : -0.14), -0.92 + i * 0.26, 0.92, 106 * D))],
+    [[...xs(8, 0.86).map((x, i) => stick(x, i % 2 ? 0.06 : -0.06, 0.94)), wand(0.02, 0.14, 1.0, 22 * D)]],
+    [[...range(10, (i) => stick(0, 0, 1.02 - Math.abs(i - 4.5) * 0.012, (-63 + i * 14) * D)), [[[-0.4, -0.16], [0.4, -0.16], [0.4, 0.16], [-0.4, 0.16]]]]],
+    [[wand(0, 0.36, 0.78), at(K.HAT, -0.06, -0.62, 0.86)]],
+    [[wand(0.62, 0.2, 0.86, 18 * D), at(K.FLAME, 0.9, -0.76, 0.32), at(K.HORSEHEAD, -0.3, 0.06, 0.9)], [horseEye(-0.3, 0.06, 0.9)]],
+    [[crown(0, -0.76, 0.62), at(K.ROSE, -0.62, 0.1, 0.52), wand(0.76, 0.2, 0.82), at(K.CAT, 0.1, 0.42, 0.62)], EYES(0.1, 0.08, 0.05, 0.03).map((e) => ({ ...e, cmds: e.cmds.map((c) => (c.length > 2 ? [c[0], c[1] + 0.1, c[2]] : c)) }))],
+    [[crown(-0.14, -0.76, 0.66), stick(0.78, 0.1, 0.96), at(K.LIZARD, -0.16, 0.36, 0.72)]],
+  ],
+  COPAS: [
+    [[at(K.BAT, 0, -0.8, 0.5), cup(0, 0.2, 1.3), ...[-1, 1].map((m) => strip([[0.44 * m, -0.38, 0.08], [0.68 * m, -0.1, 0.1], [0.68 * m, 0.5, 0.1], [0.6 * m, 0.9, 0.12]])), waves(0.78, 0.26, 0.92)]],
+    [[wings(0, -0.6, 0.7, K.BATWING), at(K.HEART, 0, -0.68, 0.3), cup(-0.42, 0.36, 1.12, 18 * D), cup(0.42, 0.36, 1.12, -18 * D)]],
+    [[cup(0, -0.46, 1.0), cup(-0.5, 0.44, 0.98, 16 * D), cup(0.5, 0.44, 0.98, -16 * D), at(K.ROSE, -0.72, -0.6, 0.26, -16 * D), at(K.ROSE, 0.72, -0.6, 0.26, 16 * D)]],
+    [[cloud(0, -0.36, 0.92), cup(0, -0.66, 0.8), ...cups([[-0.66, 0.56], [0, 0.56], [0.66, 0.56]], 0.9)]],
+    [[...cups([[-0.36, -0.56], [0.36, -0.56]], 0.9), ...cups([[-0.68, 0.36], [0, 0.36], [0.68, 0.36]].map(([x, y]) => [x, y, 104 * D]), 0.66), waves(0.7, 0.3, 0.94)]],
+    [[-0.56, 0.56].flatMap((y) => [-0.64, 0, 0.64].flatMap((x) => [skull(x, y - 0.28, 0.26), cup(x, y + 0.16, 0.72)])), [-0.56, 0.56].flatMap((y) => [-0.64, 0, 0.64].flatMap((x) => skullEyes(x, y - 0.28, 0.26).slice(0, 2)))],
+    [[skull(0, 0.0, 0.4), ...cups(circle(7, 0.72, 0.78), 0.56)], skullEyes(0, 0, 0.4)],
+    [[at(K.MOON, 0, -0.78, 0.36), ...cups([[-0.3, -0.12], [0.3, -0.12]], 0.56), ...cups(xs(3, 0.56).map((x) => [x, 0.4]), 0.56), ...cups(xs(3, 0.76).map((x) => [x, 0.92]), 0.56)]],
+    [cups([...xs(3, 0.6).map((x) => [x, -0.74 + Math.abs(x) * 0.2]), ...xs(3, 0.72).map((x) => [x, 0.02 + Math.abs(x) * 0.2]), ...xs(3, 0.6).map((x) => [x, 0.76 + Math.abs(x) * 0.2])], 0.66)],
+    [[...[0.98, 0.76, 0.54].map((r) => strip(range(7, (i) => { const a = (-90 + i * 30) * D; return [Math.sin(a) * r, 0.36 - Math.cos(a) * r, 0.11]; }))), ...cups(range(7, (i) => { const a = (-78 + i * 26) * D; return [Math.sin(a) * 0.9, 0.3 - Math.cos(a) * 0.98, a * 0.6]; }), 0.4), ...cups([[-0.3, 0.6], [0, 0.6], [0.3, 0.6]], 0.42)]],
+    [[at(K.FISH, 0.02, -0.62, 0.72, -58 * D), cup(0, 0.36, 1.3)], [{ cmds: polyCmds(at(K.pie(6, 0.05).map((f) => f), 0.24, -0.96).map((f) => f[1])), fill: "#fff" }]],
+    [[cup(0.62, -0.1, 0.92), at(K.HORSEHEAD, -0.3, 0.1, 0.92)], [horseEye(-0.3, 0.1, 0.92)]],
+    [[crown(0, -0.84, 0.56), at(K.SHELL, -0.68, 0.7, 0.56), at(K.SHELL, 0.68, 0.7, 0.56), ...[-1, 1].map((m) => strip([[0.36 * m, -0.18, 0.06], [0.66 * m, -0.2, 0.06], [0.56 * m, 0.16, 0.06], [0.28 * m, 0.24, 0.06]])), cup(0, 0.26, 1.36)]],
+    [[crown(0, -0.82, 0.7), cup(0, 0.2, 1.4), waves(0.66, 0.4, 0.94)]],
+  ],
+  ESPADAS: [
+    [[at(K.rays(10, 0.56, 0.86, 0.09), 0, -0.36), sword(0, 0, 1.08), crown(0, -0.44, 0.76)]],
+    [[at(K.MOON, 0.1, -0.7, 0.36), sword(0, 0.16, 1.1, -38 * D), sword(0, 0.16, 1.1, 38 * D)]],
+    [[sword(0, -0.02, 1.08, Math.PI), sword(0, 0, 1.06, 146 * D), sword(0, 0, 1.06, -146 * D), at(K.HEART, 0, 0.04, 0.66)]],
+    [[...[-0.84, -0.5, -0.16].map((y, i) => sword(0, y, 0.9, (i % 2 ? -90 : 90) * D)), sword(0, 0.6, 0.52, Math.PI), at(K.CANDLE, -0.56, 0.58, 0.42), at(K.CANDLE, 0.56, 0.58, 0.42)]],
+    [[...[-0.42, 0, 0.42].map((x) => sword(x, -0.4 + Math.abs(x) * 0.2, 0.72)), sword(-0.44, 0.7, 0.62, 132 * D), sword(0.44, 0.7, 0.62, -132 * D)]],
+    [[...xs(6, 0.66).map((x, i) => blade(x, -0.2 - (i % 2) * 0.12, 0.74, Math.PI)), at(K.BOAT, 0, 0.5, 0.98), waves(0.7, 0.34, 0.98)]],
+    [[...range(4, (i) => sword(-0.56 + i * 0.26, -0.3 + i * 0.12, 0.84, 24 * D)), ...[0.42, 0.66, 0.9].map((x) => sword(x, 0.54, 0.5)), hills(0.86, 0.94)]],
+    [[...circle(8, 0.72, 0.74).map(([x, y], i) => sword(x, y, 0.42, (i * 45 + 90) * D)), skull(0, 0, 0.42)], skullEyes(0, 0, 0.42)],
+    [[at(K.MOON, 0.04, -0.86, 0.26), ...range(9, (i) => blade(0, -0.5 + i * 0.19, 0.86, (i % 2 ? -90 : 90) * D))]],
+    [[at(K.rays(12, 0.4, 0.78, 0.07), 0, 0.92).filter((f) => f.every(([, y]) => y < 0.95)), range(6, (i) => { const a = (-90 + i * 30) * D, b = a + 30 * D; return [[0, 0.94], [Math.sin(a) * 0.36, 0.94 - Math.cos(a) * 0.36], [Math.sin(b) * 0.36, 0.94 - Math.cos(b) * 0.36]]; }), ...xs(10, 0.94).map((x, i) => blade(x, -0.44 + x * x * 0.2 - (i % 2) * 0.14, 0.66, Math.PI))]],
+    [[at(K.FALCON, -0.62, 0.0, 0.5), at(K.FALCON, 0.62, -0.3, 0.5, 0, true), sword(0, 0, 1.06)]],
+    [[sword(0.6, 0.24, 0.86, 28 * D), at(K.HORSEHEAD, -0.3, 0, 0.92)], [horseEye(-0.3, 0, 0.92)]],
+    [[crown(0, -0.88, 0.46), sword(0, 0.14, 1.0, Math.PI), at(K.MOTH, 0, -0.1, 0.86)]],
+    [[cloud(-0.6, 0.0, 0.46), cloud(0.6, 0.0, 0.46, true), sword(0, 0.2, 0.98), crown(0, -0.84, 0.62)]],
+  ],
+  OROS: [
+    [[K.laurel(0.88, 1.0, 8, 0.5), coin(0, 0, 0.6)]],
+    [[at(K.INFINITY, 0, 0, 1.06), at(K.BAT, 0, -0.66, 0.44), coin(-0.6, 0, 0.36), coin(0.6, 0, 0.36), skull(0, 0.66, 0.34)], skullEyes(0, 0.66, 0.34)],
+    [[K.archway(0.82, -0.96, 1), ...coins([[0, -0.3], [-0.34, 0.36], [0.34, 0.36]], 0.32)]],
+    [[skull(0, 0.0, 0.3), ...coins([[0, -0.68], [-0.66, 0], [0.66, 0], [0, 0.68]], 0.36)], skullEyes(0, 0, 0.3)],
+    [[both([[[0, -1.1], [0.5, -0.74], [0.8, -0.2], [0, -0.2]], [[0, -0.2], [0.8, -0.2], [0.8, 0.4], [0, 0.4]], [[0, 0.4], [0.8, 0.4], [0.8, 1.04], [0, 1.04]]]), ...coins([[0, -0.68], [-0.4, -0.08], [0.4, -0.08], [-0.4, 0.62], [0.4, 0.62]], 0.28)]],
+    [[[...strip([[0, -0.6, 0.07], [0, 0.7, 0.08]]), [[-0.34, 0.86], [-0.2, 0.68], [0.2, 0.68], [0.34, 0.86]]], at(K.scales(0.6, -0.4), 0, 0), ...coins([[-0.7, -0.84], [0, -0.84], [0.7, -0.84], [-0.7, 0.7], [0.7, 0.7], [0, 0.18]], 0.24)]],
+    [[[...strip([[0, 1.04, 0.1], [0, 0.2, 0.07], [0, -0.5, 0.05]]), ...both(strip([[0.02, 0.66, 0.05], [0.6, 0.42, 0.045]])), ...both(strip([[0.02, 0.22, 0.05], [0.56, -0.2, 0.045]]))], ...[-1, 1].flatMap((m) => [K.leaf(0.12 * m, 0.86, 0.8, 70 * m * D), K.leaf(0.1 * m, 0.0, 0.7, 64 * m * D)]), ...coins([[0, -0.76], [-0.6, -0.36], [0.6, -0.36], [0, -0.14], [-0.68, 0.36], [0.68, 0.36], [0, 0.46]], 0.26)]],
+    [[...[-0.72, -0.24, 0.24, 0.72].flatMap((y) => coins([[-0.62, y], [-0.1, y]], 0.22)), at(K.HAMMER, 0.62, 0, 0.8)]],
+    [[...coins(circle(9, 0.8, 0.86).map((p) => p), 0.23), at(K.FALCON, 0, 0.02, 0.56)], [eye(0.14, -0.4, 0.04, 0.03)]],
+    [[[...strip([[0, -0.86, 0.035], [0, 0.86, 0.035]]), ...both([...strip([[0, -0.86, 0.03], [0.6, -0.44, 0.03], [0.6, 0.4, 0.03], [0, 0.86, 0.03]]), ...strip([[0.6, -0.44, 0.03], [0, -0.0, 0.03], [0.6, 0.4, 0.03]])])], ...coins([[0, -0.86], [-0.6, -0.5], [0.6, -0.5], [0, -0.36], [-0.6, 0.0], [0.6, 0.0], [0, 0.1], [-0.6, 0.5], [0.6, 0.5], [0, 0.72]], 0.2)]],
+    [[...[-1, 1].flatMap((m) => [K.leaf(0.12 * m, 0.98, 1.5, 34 * m * D), K.leaf(0.2 * m, 0.98, 1.3, 62 * m * D)]), coin(0, -0.3, 0.6)]],
+    [[at(K.HORSEHEAD, -0.26, -0.06, 0.94), coin(0.56, 0.56, 0.4)], [horseEye(-0.26, -0.06, 0.94)]],
+    [[crown(0, -0.82, 0.68), coin(0, 0.02, 0.6), at(K.FALCON, 0.58, 0.64, 0.42)], [eye(0.68, 0.33, 0.03, 0.022)]],
+    [[crown(0, -0.9, 0.56), coin(0, -0.26, 0.44), at(K.BULL, 0, 0.62, 0.86)], EYES(0.2, 0.56, 0.07, 0.04)],
+  ],
+};
+
+/* ====================== Animado: personajes ====================== */
+const P = person, rider = (o) => [at(K.HORSE, 0, 0.34, 0.8), P({ x: -0.06, y: -0.22, k: 0.62, body: "ride", ...o })];
+const sitting = (o) => P({ y: 0.08, k: 0.92, body: "seat", ...o });
+const UP = [0.44, -0.62, 0.5, -1.0], DOWN = [0.4, -0.2, 0.42, 0.14], FRONT = [0.36, -0.16, 0.12, -0.12];
+const L = ([a, b, c, d]) => [-a, b, -c, d];
+const LIGHT_MAJORS = [
+  [[at(K.SUN, 0.7, -0.76, 0.28), ground(), P({ hat: "feather", legs: [[0.34, 0.42], [-0.16, -0.42]], arms: [DOWN, [-0.5, -0.3, -0.3, -0.5]] }), stick(-0.36, -0.52, 0.5, -62 * D), at(K.pie(6, 0.22), -0.8, -0.72), at(K.DOG, 0.72, 0.58, 0.36)]],
+  [[at(K.INFINITY, 0.62, -0.72, 0.3), P({ y: 0.06, k: 0.94, hat: "witch", hair: "long", body: "robe", cape: 0.8, arms: [DOWN, L(UP)] }), stick(-0.54, -1.02, 0.3, -12 * D), [...box(-0.92, 0.46, 0.92, 0.64), ...box(-0.84, 0.64, -0.68, 1.04), ...box(0.68, 0.64, 0.84, 1.04)], cup(-0.56, 0.24, 0.42), coin(-0.12, 0.3, 0.15), sword(0.5, 0.36, 0.34, 90 * D)]],
+  [[K.column(-0.8, -1.04, 1.04, 0.13), K.column(0.8, -1.04, 1.04, 0.13), at(K.MOON, -0.46, -0.76, 0.26), sitting({ hair: "hood", hat: "crown", cape: 0.9, arms: [FRONT, L(FRONT)] }), box(-0.24, -0.02, 0.24, 0.14)]],
+  [[throne(), sitting({ hair: "long", hat: "crown", arms: [[0.42, -0.24, 0.56, -0.5], L(DOWN)] }), stick(0.54, -0.44, 0.5), at(K.HEART, 0, 0.5, 0.2), at(K.SHEAF, -0.86, 0.5, 0.52), at(K.SHEAF, 0.86, 0.5, 0.52)]],
+  [[throne(-0.04, 1.08), sitting({ beard: true, hat: "crown", cape: 0.86, arms: [[0.44, -0.18, 0.62, -0.04], [-0.44, -0.18, -0.62, -0.04]] }), stick(-0.66, -0.1, 0.6), at(K.pie(6, 0.15), 0.62, -0.14)]],
+  [[K.column(-0.82, -1.0, 1.04, 0.12), K.column(0.82, -1.0, 1.04, 0.12), sitting({ y: 0.12, beard: true, hat: "mitre", cape: 0.9, arms: [[0.42, -0.24, 0.52, -0.5], [-0.4, -0.5, -0.36, -0.9]] }), at(K.KEY, 0, 0.72, 0.36, 48 * D), at(K.KEY, 0, 0.72, 0.36, -48 * D, true)]],
+  [[at(K.SUN, 0, -0.78, 0.32), wings(0, -0.38, 0.6), at(K.HEART, 0, -0.26, 0.2), ground(), P({ x: -0.48, y: 0.26, k: 0.76, arms: [[0.4, -0.16, 0.6, -0.06], L(DOWN)] }), P({ x: 0.48, y: 0.26, k: 0.76, hair: "long", body: "robe", arms: [DOWN, [-0.4, -0.16, -0.6, -0.06]] })]],
+  [[[...box(-0.72, -0.86, -0.6, 0.2), ...box(0.6, -0.86, 0.72, 0.2), [[-0.84, -0.84], [-0.5, -1.12], [0, -1.12], [0, -0.84]], [[0, -0.84], [0, -1.12], [0.5, -1.12], [0.84, -0.84]]], P({ y: 0.0, k: 0.86, hat: "crown", body: "bust", arms: [DOWN, [-0.42, -0.3, -0.5, -0.6]] }), stick(-0.44, -0.5, 0.36), both([[[0, -0.1], [0.6, -0.1], [0.52, 0.5], [0, 0.6]]]), at(K.star(6, 0.56), 0, 0.2, 0.2), at(K.wheel(6), -0.76, 0.42, 0.28), at(K.wheel(6), 0.76, 0.42, 0.28), at(K.HORSEHEAD, 0.4, 0.74, 0.4), at(K.HORSEHEAD, -0.4, 0.74, 0.4, 0, true)]],
+  [[at(K.INFINITY, 0.3, -1.2, 0.28), ground(), P({ x: 0.3, y: 0.1, k: 0.92, hair: "long", hat: "crown", body: "robe", arms: [[0.3, -0.1, -0.08, 0.02], [-0.42, -0.24, -0.6, -0.1]] }), at(K.LION, -0.34, 0.42, 0.62)], EYES(0.15, 0.35, 0.065, 0.035).map((e) => ({ ...e, cmds: e.cmds.map((c) => (c.length > 2 ? [c[0], c[1] - 0.34, c[2]] : c)) }))],
+  [[star4(-0.76, -0.86, 0.18), ground(), stick(-0.42, 0.14, 0.88), P({ x: 0.12, hair: "hood", beard: true, body: "robe", cape: 0.96, arms: [[0.46, -0.44, 0.62, -0.7], [-0.36, -0.2, -0.54, -0.14]] }), at(K.LANTERN, 0.74, -0.36, 0.34)]],
+  [[...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => at(K.CLOUD, a * 0.72, b * 0.9, 0.3)), at(K.wheel(8), 0, 0.04, 0.72), P({ y: -0.84, k: 0.3, hat: "crown", body: "robe" }), P({ x: -0.8, y: 0.06, k: 0.36, r: -10 * D, arms: [UP, L(UP)] }), P({ x: 0.8, y: 0.06, k: 0.36, r: 170 * D, arms: [UP, L(UP)] })]],
+  [[K.column(-0.86, -1.04, 1.04, 0.11), K.column(0.86, -1.04, 1.04, 0.11), throne(0, 0.86), sitting({ hair: "long", hat: "crown", arms: [[0.42, -0.24, 0.52, -0.4], [-0.42, -0.3, -0.52, -0.5]] }), sword(0.48, -0.64, 0.46), at(K.scales(0.6, -0.4), -0.5, -0.24, 0.4)]],
+  [[[...box(-0.92, -1.08, 0.92, -0.9), ...box(-0.92, -0.9, -0.76, 1.06), ...box(0.76, -0.9, 0.92, 1.06)], strip([[0.12, -0.9, 0.04], [0.12, -0.7, 0.04]]), at(K.hoop(8, 0.2, 0.3), 0, 0.72), P({ y: 0.02, k: 0.92, r: Math.PI, legs: [[-0.14, -0.14], [-0.42, 0.06]], arms: [[0.42, -0.24, 0.16, 0.0], [-0.42, -0.24, -0.16, 0.0]] })]],
+  [[at(K.SUN, -0.76, -0.76, 0.24), [...strip([[0.46, 0.0, 0.035], [0.46, -1.1, 0.035]])], [[[0.5, -1.06], [1.02, -1.06], [0.94, -0.84], [0.5, -0.84]], [[0.5, -0.84], [0.94, -0.84], [1.02, -0.62], [0.5, -0.62]]], at(K.FLOWER, 0.7, -0.84, 0.13), ...rider({ hair: "hood", cape: 0.5, arms: [[0.42, -0.2, 0.84, -0.3], [-0.3, -0.1, 0.1, 0.02]] }), at(K.SKULL, -0.06, -0.7, 0.12)], K.SKULL_EYES.slice(0, 2).map((p) => shape(at([p], -0.06, -0.7, 0.12)[0]))],
+  [[wings(0, -0.34, 0.86), waves(0.8, 0.26), P({ hair: "long", body: "robe", arms: [[0.42, -0.24, 0.36, -0.36], [-0.44, -0.14, -0.42, 0.12]] }), strip([[0.26, -0.26, 0.04], [0.0, 0.0, 0.05], [-0.3, 0.18, 0.05]]), cup(0.4, -0.34, 0.36, -56 * D), cup(-0.44, 0.26, 0.36)]],
+  [[wings(0, -0.42, 0.82, K.BATWING), box(-0.42, 0.56, 0.42, 1.04), P({ y: -0.02, k: 0.72, hair: "none", legs: [[0.44, 0.26], [-0.44, -0.26]], arms: [[0.46, -0.6, 0.5, -0.96], L(DOWN)] }), at(K.GOAT, 0, -0.62, 0.4), P({ x: -0.72, y: 0.66, k: 0.4 }), P({ x: 0.72, y: 0.66, k: 0.4, hair: "long" })], EYES(0.07, -0.65, 0.035, 0.022)],
+  [[cloud(-0.6, -0.86, 0.38), hills(0.76), at(K.TOWER, 0, 0.12, 0.92), at(K.BOLT, 0.42, -0.66, 0.44), crown(-0.7, -0.4, 0.34, -30 * D), P({ x: -0.72, y: 0.12, k: 0.38, r: 150 * D, arms: [UP, L(UP)] }), P({ x: 0.74, y: 0.2, k: 0.38, r: -140 * D, arms: [UP, L(UP)] })]],
+  [[star8(0.2, -0.72, 0.4), star4(-0.76, -0.9, 0.16), star4(0.84, -0.4, 0.16), star4(-0.8, -0.3, 0.16), ground(), waves(0.76, 0.3), P({ x: -0.04, y: 0.12, k: 0.84, hair: "long", legs: [[0.4, 0.42], [-0.2, -0.3]], arms: [[0.46, -0.24, 0.62, 0.0], [-0.46, -0.24, -0.62, 0.0]] }), cup(0.62, 0.1, 0.4, 118 * D), cup(-0.62, 0.1, 0.4, -118 * D), strip([[0.76, 0.2, 0.04], [0.84, 0.82, 0.06]]), strip([[-0.76, 0.2, 0.04], [-0.84, 0.82, 0.06]])]],
+  [[at(K.MOON, 0.08, -0.64, 0.5), at(K.TOWER, -0.8, 0.14, 0.5), at(K.TOWER, 0.8, 0.14, 0.5), hills(0.66, 0.6), at(K.WOLF, -0.34, 0.46, 0.4), at(K.WOLF, 0.34, 0.46, 0.4, 0, true), waves(0.84, 0.24)], []],
+  [[at(K.SUN, 0, -0.84, 0.46), at(K.SUNFLOWER, -0.82, 0.1, 0.36), at(K.SUNFLOWER, 0.82, 0.1, 0.36), ground(0.9, 0.16), at(K.HORSE, 0, 0.5, 0.6), P({ x: -0.04, y: 0.08, k: 0.48, body: "ride", arms: [UP, L(UP)] })]],
+  [[wings(0, -0.58, 0.74), P({ y: -0.4, k: 0.62, hair: "long", body: "robe", arms: [[0.4, -0.5, 0.16, -0.66], [-0.36, -0.3, 0.0, -0.6]] }), at(K.HORN, 0.32, -0.7, 0.36, -20 * D), ...[[-0.62, 0.62, "long"], [0, 0.7, "short"], [0.62, 0.62, "short"]].flatMap(([x, y, hair]) => [P({ x, y, k: 0.44, hair, body: "bust", arms: [UP, L(UP)] }), box(x - 0.26, y + 0.0, x + 0.26, y + 0.4)])]],
+  [[K.laurel(0.8, 0.98, 9, 0.5), P({ y: 0.0, k: 0.72, hair: "long", body: "robe", arms: [[0.44, -0.34, 0.58, -0.6], [-0.44, -0.3, -0.58, -0.1]] }), stick(0.42, -0.46, 0.24), stick(-0.42, -0.08, 0.24), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => star4(a * 0.86, b * 1.0, 0.2))]],
+];
+const court = (item, gear) => [
+  [[ground(), item(0.62, -0.34, 1), P({ hat: "feather", cape: 0.3, arms: [[0.42, -0.2, 0.56, -0.24], [-0.44, -0.16, -0.22, 0.04]] }), ...gear.page]],
+  [[hills(0.7), ground(0.96, 0.12), ...rider({ hair: "helm", cape: 0.4, arms: [[0.44, -0.36, 0.66, -0.62], [-0.3, -0.1, 0.1, 0.02]] }), item(0.38, -0.7, 0.62)]],
+  [[throne(), sitting({ hair: "long", hat: "crown", cape: 0.86, arms: [[0.42, -0.24, 0.5, -0.3], L(DOWN)] }), item(0.54, -0.42, 0.72), ...gear.queen]],
+  [[throne(-0.04, 1.1), sitting({ beard: true, hat: "crown", cape: 0.9, arms: [DOWN, [-0.42, -0.24, -0.5, -0.3]] }), item(-0.56, -0.42, 0.76), ...gear.king]],
+];
+const small = (x, y, k, o = {}) => P({ x, y, k, ...o });
+const LIGHT_SUITS = {
+  BASTOS: [
+    [[at(K.rays(10, 0.62, 0.86, 0.08), 0, -0.2), cloud(0.52, 0.5, 0.52), wand(-0.06, -0.06, 1.1), [...strip([[0.62, 0.3, 0.14], [0.22, 0.16, 0.13]]), [[-0.24, 0.0], [0.22, -0.02], [0.24, 0.3], [-0.22, 0.32]]]]],
+    [[hills(0.62), box(-1, 0.62, 1, 1.02), wand(-0.76, 0.02, 0.98), wand(0.8, 0.02, 0.98, 0, true), P({ hat: "feather", cape: 0.7, arms: [[0.4, -0.3, 0.44, -0.56], [-0.42, -0.26, -0.66, -0.2]] }), at([...K.hoop(6, 0.1, 0.19), ...K.pie(6, 0.1)], 0.46, -0.72)]],
+    [[waves(0.5, 0.3), ground(0.76, 0.3), wand(-0.8, -0.06, 0.96), wand(0.46, -0.06, 0.96), wand(0.84, 0.06, 0.92, 0, true), P({ x: -0.12, y: -0.06, k: 0.94, hair: "hood", body: "robe", cape: 0.8, arms: [[0.4, -0.2, 0.52, -0.2], L(DOWN)] })]],
+    [[wand(-0.86, 0, 1.06), wand(0.86, 0, 1.06, 0, true), strip([[-0.9, -0.62, 0.07], [-0.4, -0.38, 0.1], [0, -0.34, 0.1], [0.4, -0.38, 0.1], [0.9, -0.62, 0.07]]), stick(-0.56, 0.06, 0.92), stick(0.56, 0.06, 0.92), at(K.FLOWER, 0, -0.34, 0.2), at(K.FLOWER, -0.46, -0.42, 0.16), at(K.FLOWER, 0.46, -0.42, 0.16), small(-0.24, 0.44, 0.54, { hair: "long", body: "robe", arms: [UP, L(DOWN)] }), small(0.26, 0.44, 0.54, { arms: [DOWN, L(UP)] })]],
+    [[ground(), stick(-0.7, -0.3, 0.74, 24 * D), stick(0.7, -0.3, 0.74, -24 * D), stick(0, -0.5, 0.74, 74 * D), small(-0.62, 0.22, 0.74, { arms: [UP, L(UP)], legs: [[0.3, 0.36], [-0.2, -0.36]] }), small(0.62, 0.22, 0.74, { arms: [UP, L(UP)], mir: true, legs: [[0.3, 0.36], [-0.2, -0.36]] }), small(0, 0.32, 0.7, { arms: [UP, L(UP)] }), stick(-0.26, -0.5, 0.62, -40 * D), stick(0.26, -0.5, 0.62, 40 * D)]],
+    [[...[-0.84, -0.5, 0.86].map((x, i) => stick(x, -0.2 + i * 0.05, 0.8)), stick(0.6, -0.16, 0.74), stick(-0.66, 0.1, 0.8), ground(0.94, 0.14), wand(0.36, -0.7, 0.44), K.laurel(0.24, 0.24, 5, 0.26).map((f) => f.map(([a, b]) => [a + 0.36, b - 0.86])), ...rider({ hair: "helm", arms: [[0.44, -0.36, 0.66, -0.62], [-0.3, -0.1, 0.1, 0.02]] })]],
+    [[hills(0.76), P({ y: -0.12, k: 0.94, legs: [[0.36, 0.46], [-0.36, -0.46]], arms: [[0.46, -0.24, 0.5, -0.02], [-0.44, -0.6, -0.36, -0.84]] }), wand(0.04, -0.46, 0.94, -44 * D), ...[-0.86, -0.54, -0.2, 0.16, 0.5, 0.86].map((x, i) => stick(x, 0.78 - (i % 2) * 0.06, 0.36, x * 14 * D))]],
+    [[hills(0.84), cloud(-0.6, 0.36, 0.34), ...range(8, (i) => (i % 3 ? stick : wand)((i % 2 ? 0.12 : -0.12), -0.96 + i * 0.2, 0.84, 112 * D))]],
+    [[...[-0.92, -0.72, -0.5, 0.46, 0.68, 0.9].map((x, i) => stick(x, i % 2 ? -0.06 : 0.02, 0.94)), stick(-0.28, -0.12, 0.92), stick(0.26, -0.12, 0.92), ground(), P({ x: 0.02, y: 0.02, arms: [[0.4, -0.12, 0.06, -0.06], [-0.42, -0.2, -0.3, -0.02]] }), wand(-0.32, 0.02, 1.0)]],
+    [[hills(0.74), ground(0.92, 0.14), at(K.TOWER, 0.8, 0.42, 0.4), P({ x: 0.02, y: 0.12, k: 0.86, r: 14 * D, legs: [[0.36, 0.2], [-0.1, -0.34]], arms: [[0.4, -0.4, 0.16, -0.66], [-0.34, -0.4, -0.1, -0.7]] }), ...range(10, (i) => { const o = ((i % 5) - 2) * 0.15 + (i < 5 ? -0.04 : 0.04), q = i < 5 ? 0.2 : -0.04, a = 40 * D; return stick(-0.16 + o * Math.cos(a) + q * Math.sin(a), -0.5 + o * Math.sin(a) - q * Math.cos(a), 0.66, a); }), at(box(-0.42, -0.08, 0.42, 0.08), -0.16, -0.5, 1, 40 * D)]],
+    ...court((x, y, k) => wand(x, y + 0.34 * k, k), { page: [at(K.FLOWER, -0.8, 0.72, 0.2)], queen: [at(K.SUNFLOWER, -0.7, -0.24, 0.32), at(K.CAT, 0.6, 0.72, 0.36)], king: [at(K.LIZARD, 0.66, 0.74, 0.36)] }),
+  ],
+  COPAS: [
+    [[at(K.rays(12, 0.5, 0.92, 0.09), 0, -0.3), at(K.DOVE, 0, -0.84, 0.36), cup(0, 0.16, 1.24), ...[-1, 1].flatMap((m) => [strip([[0.42 * m, -0.36, 0.07], [0.62 * m, -0.1, 0.08], [0.6 * m, 0.7, 0.1]]), cloud(m * 0.76, 0.36, 0.28)]), waves(0.72, 0.34)]],
+    [[wings(0, -0.78, 0.56), at(K.LION, 0, -0.76, 0.26), ground(), P({ x: -0.48, y: 0.2, k: 0.82, cape: 0.8, arms: [[0.42, -0.16, 0.46, -0.3], L(DOWN)] }), P({ x: 0.48, y: 0.2, k: 0.82, hair: "long", body: "robe", arms: [DOWN, [-0.42, -0.16, -0.46, -0.3]] }), cup(-0.1, -0.12, 0.32), cup(0.16, -0.12, 0.32)]],
+    [[...[-0.86, -0.5, 0.5, 0.86].map((x) => at(K.FLOWER, x, 0.9, 0.17)), small(-0.56, 0.16, 0.8, { hair: "long", body: "robe", r: -6 * D, arms: [UP, L(DOWN)] }), small(0.56, 0.16, 0.8, { hair: "long", body: "robe", r: 6 * D, arms: [DOWN, L(UP)] }), small(0, 0.26, 0.8, { hair: "long", body: "robe", arms: [[0.4, -0.2, 0.44, 0.1], [-0.3, -0.7, -0.02, -1.04]] }), ...cups([[-0.24, -0.82], [0, -0.98], [0.24, -0.82]], 0.36)]],
+    [[at(K.TREE, 0.58, -0.02, 1.06), hills(0.76), ground(0.8, 0.26), P({ x: 0.16, y: 0.42, k: 0.84, body: "cross", arms: [[0.42, -0.2, 0.14, -0.04], [-0.42, -0.16, -0.12, -0.46]] }), cloud(-0.62, -0.3, 0.36), cup(-0.62, -0.52, 0.4), ...cups([[-0.76, 0.86], [-0.42, 0.92], [-0.08, 0.96]], 0.34)]],
+    [[hills(0.4), strip([[0.9, 0.36, 0.08], [0.5, 0.6, 0.12], [0.76, 0.96, 0.16]]), ground(0.88, 0.18), P({ x: -0.1, hair: "hood", body: "robe", cape: 0.98, arms: [FRONT, L(FRONT)] }), cup(-0.76, 0.84, 0.38, 100 * D), cup(-0.6, 0.56, 0.36, -96 * D), cup(0.34, 0.9, 0.36, 96 * D), ...cups([[0.72, 0.66], [0.94, 0.72]], 0.36)]],
+    [[at(K.TOWER, -0.76, -0.2, 0.72), at(K.TOWER, 0.76, -0.2, 0.72), ground(0.84, 0.22), ...[[-0.8, 0.52], [0.8, 0.52], [-0.5, 0.9], [0, 0.94], [0.5, 0.9]].flatMap(([x, y]) => [at(K.star(5, 0.62), x, y - 0.26, 0.15), cup(x, y, 0.36)]), small(-0.3, 0.2, 0.68, { arms: [[0.42, -0.1, 0.44, -0.3], L(DOWN)] }), small(0.36, 0.32, 0.54, { hair: "long", body: "robe", arms: [DOWN, [-0.44, -0.2, -0.56, -0.4]] }), at(K.star(5, 0.62), 0.02, -0.2, 0.15), cup(0.02, 0.04, 0.34)]],
+    [[cloud(-0.5, -0.4, 0.5), cloud(0.5, -0.4, 0.5, true), cloud(-0.5, 0.2, 0.5), cloud(0.5, 0.2, 0.5, true), star4(-0.66, -0.98, 0.16), at(K.HEART, 0, -1.02, 0.14), at(K.FLAME, 0.66, -0.98, 0.18), ...cups([[-0.66, -0.64], [0, -0.7], [0.66, -0.64], [-0.8, -0.04], [-0.3, -0.12], [0.3, -0.12], [0.8, -0.04]], 0.38), P({ y: 0.72, k: 0.72, body: "bust", arms: [[0.44, -0.1, 0.4, 0.3], [-0.44, -0.1, -0.4, 0.3]] })]],
+    [[at(K.MOON, -0.6, -0.76, 0.32), hills(0.36), ground(0.6, 0.46), stick(0.62, 0.04, 0.72), P({ x: 0.24, y: -0.04, k: 0.8, hair: "hood", body: "robe", cape: 0.86, arms: [[0.4, -0.2, 0.44, -0.1], L(DOWN)] }), ...cups([[-0.8, 0.48], [-0.5, 0.48], [-0.2, 0.5]], 0.34), ...cups(xs(5, 0.76).map((x) => [x, 0.92]), 0.34)]],
+    [[K.archway(0.92, -1.1, 1.0, 0.08), box(-0.8, -0.32, 0.8, -0.22), ...cups(xs(5, 0.6).map((x) => [x, -0.52]), 0.34), ...cups([[-0.66, 0.0], [-0.38, 0.0], [0.38, 0.0], [0.66, 0.0]], 0.34), P({ y: 0.52, k: 1.06, hair: "none", beard: true, body: "cross", arms: [[0.42, -0.14, -0.06, -0.06], [-0.42, -0.14, 0.06, 0.04]] })]],
+    [[...[1.0, 0.8].map((r) => strip(range(7, (i) => { const a = (-90 + i * 30) * D; return [Math.sin(a) * r, 0.0 - Math.cos(a) * r, 0.1]; }))), ...cups(range(10, (i) => { const a = (-81 + i * 18) * D; return [Math.sin(a) * 0.92, -0.02 - Math.cos(a) * 0.94, a * 0.7]; }), 0.27), hills(0.7, 0.9), ground(0.9, 0.16), small(-0.26, 0.36, 0.62, { arms: [UP, L(UP)] }), small(0.26, 0.36, 0.62, { hair: "long", body: "robe", arms: [UP, L(UP)] }), small(-0.72, 0.6, 0.38, { arms: [UP, L(DOWN)] }), small(0.72, 0.6, 0.38, { hair: "long", body: "robe", arms: [DOWN, L(UP)] })]],
+    ...court((x, y, k) => cup(x, y + 0.08, 0.56 * k), { page: [at(K.FISH, 0.64, -0.66, 0.24, -60 * D)], queen: [at(K.SHELL, 0.76, 0.76, 0.36), at(K.SHELL, -0.76, 0.76, 0.36)], king: [waves(0.86, 0.2)] }),
+  ],
+  ESPADAS: [
+    [[at(K.rays(12, 0.5, 0.94, 0.09), 0, -0.4), cloud(-0.6, 0.62, 0.42), cloud(0.6, 0.62, 0.42, true), sword(0, 0, 1.1), crown(0, -0.44, 0.72)]],
+    [[at(K.MOON, 0.62, -0.84, 0.24), waves(0.36, 0.3), box(-0.6, 0.4, 0.6, 0.98), sword(0.46, -0.52, 0.66, 32 * D), sword(-0.46, -0.52, 0.66, -32 * D), sitting({ y: 0.1, hair: "long", arms: [[0.4, -0.16, -0.12, -0.26], [-0.4, -0.16, 0.12, -0.26]] }), [[[-0.17, -0.68], [0.17, -0.68], [0.17, -0.58], [-0.17, -0.58]]]]],
+    [[cloud(-0.5, -0.86, 0.46), cloud(0.5, -0.86, 0.46, true), sword(0, 0.06, 1.0, Math.PI), sword(0, 0.1, 0.98, 146 * D), sword(0, 0.1, 0.98, -146 * D), at(K.HEART, 0, 0.12, 0.64), ...[[-0.86, -0.2], [0.86, -0.2], [-0.8, 0.36], [0.8, 0.36], [-0.6, 0.86], [0.6, 0.86]].map(([x, y]) => at([[[0, -0.8], [0.4, 0.3], [0, 0.8], [-0.4, 0.3]]], x, y, 0.14))]],
+    [[both([[[0, -1.1], [0.36, -0.8], [0.36, -0.1], [0, -0.1]]]), ...[-0.72, 0.72].map((x) => sword(x, -0.44, 0.6, Math.PI)), sword(0, -0.56, 0.46, Math.PI), [...box(-0.94, 0.42, 0.94, 0.56), ...box(-0.84, 0.56, 0, 1.02), ...box(0, 0.56, 0.84, 1.02)], P({ x: 0.0, y: 0.26, k: 0.86, r: -90 * D, hair: "helm", arms: [[0.32, -0.16, 0.06, -0.24], [-0.32, -0.16, -0.06, -0.24]] }), sword(0, 0.8, 0.6, 90 * D)]],
+    [[cloud(-0.5, -0.8, 0.44), waves(0.5, 0.24), ground(0.74, 0.32), small(-0.8, 0.22, 0.42, { hair: "hood", body: "robe" }), small(-0.46, 0.2, 0.42, { hair: "hood", body: "robe" }), sword(0.8, -0.3, 0.66), sword(0.62, -0.36, 0.66, -8 * D), P({ x: 0.26, y: 0.04, k: 0.96, hair: "helm", legs: [[0.26, 0.34], [-0.2, -0.3]], arms: [[0.42, -0.2, 0.46, -0.06], [-0.44, -0.2, -0.5, 0.08]] }), sword(-0.24, 0.3, 0.52, 200 * D), sword(-0.6, 0.86, 0.42, 76 * D), sword(0.6, 0.98, 0.42, -84 * D)]],
+    [[hills(0.24), cloud(-0.5, -0.86, 0.4), ...xs(6, 0.42).map((x, i) => blade(x + 0.46, -0.02 - (i % 2) * 0.16, 0.48, Math.PI)), stick(-0.86, 0.1, 0.9, 14 * D), small(-0.6, 0.02, 0.68, { hat: "straw", arms: [DOWN, [-0.4, -0.3, -0.36, -0.1]] }), small(-0.16, 0.24, 0.5, { hair: "hood", body: "robe" }), at(K.BOAT, 0, 0.6, 1), waves(0.78, 0.28)]],
+    [[[[[0.44, 0.7], [0.76, -0.02], [0.86, 0.7]], [[0.76, -0.02], [1.04, 0.66], [0.86, 0.7]]], ground(0.76, 0.3), sword(-0.86, 0.36, 0.56, Math.PI), sword(-0.62, 0.42, 0.56, Math.PI), ...range(5, (i) => sword(0.26, -0.34, 0.72, (4 + i * 13) * D)), P({ x: -0.02, y: 0.02, k: 0.96, legs: [[0.36, 0.3], [-0.16, -0.44]], arms: [[0.42, -0.2, 0.2, -0.06], [-0.36, -0.1, 0.12, 0.06]] })]],
+    [[at(K.TOWER, 0.72, -0.5, 0.46), ground(0.84, 0.2), ...[-0.94, -0.72, -0.5, -0.3, 0.3, 0.5, 0.72, 0.94].map((x, i) => blade(x, 0.3 + (i % 2) * 0.16, 0.54, Math.PI)), P({ hair: "long", body: "robe", arms: [[0.32, -0.16, 0.1, 0.0], [-0.32, -0.16, -0.1, 0.0]] }), [[[-0.18, -0.86], [0.18, -0.86], [0.18, -0.75], [-0.18, -0.75]], ...[-0.34, 0.2, 0.5].map((y) => [[-0.3, y], [0.3, y + 0.08], [0.3, y + 0.17], [-0.3, y + 0.09]])]]],
+    [[...range(9, (i) => blade(0.02, -1.14 + i * 0.18, 0.74, (i % 2 ? -90 : 90) * D)), [...box(-0.98, 0.3, -0.84, 1.04), ...box(-0.84, 0.66, 0, 1.0), ...box(0, 0.66, 0.92, 1.0)], P({ x: -0.3, y: 0.66, k: 0.76, body: "bust", arms: [[0.4, -0.34, 0.12, -0.7], [-0.4, -0.34, -0.12, -0.7]] }), range(4, (i) => [[-0.6 + i * 0.38, 0.6], [-0.22 + i * 0.38, 0.6], [-0.22 + i * 0.38, 0.96], [-0.6 + i * 0.38, 0.96]])]],
+    [[at(K.rays(14, 0.44, 0.9, 0.09), 0, -0.34).filter((f) => f.every(([, y]) => y < -0.2)), at(K.pie(8, 0.4), 0, -0.34), ground(0.72, 0.36), ...xs(10, 0.94).map((x, i) => blade(x, 0.36 + (i % 2) * 0.14, 0.6, Math.PI))]],
+    ...court((x, y, k) => sword(x, y - 0.3 * k, 0.8 * k), { page: [at(K.DOVE, -0.7, -0.76, 0.3, 0, true)], queen: [cloud(-0.7, 0.86, 0.3), cloud(0.7, 0.86, 0.3, true)], king: [at(K.MOTH, 0.66, -0.76, 0.26)] }),
+  ],
+  OROS: [
+    [[at(K.rays(12, 0.56, 0.86, 0.08), 0.06, -0.46), K.archway(0.42, 0.38, 1.04, 0.07), at(K.FLOWER, -0.76, 0.84, 0.18), at(K.FLOWER, 0.76, 0.84, 0.18), cloud(-0.62, 0.02, 0.44), coin(0.06, -0.46, 0.48), [...strip([[-0.6, 0.14, 0.12], [-0.2, 0.12, 0.12]]), [[-0.2, 0.0], [0.5, -0.06], [0.46, 0.1], [-0.18, 0.26]]]]],
+    [[waves(0.62, 0.24), at(K.BOAT, -0.7, 0.54, 0.24), [[[-0.72, 0.46], [-0.72, 0.1], [-0.5, 0.44]]], ground(0.84, 0.22), at(K.INFINITY, 0, -0.84, 0.86), P({ y: 0.16, k: 0.84, hat: "jester", legs: [[0.36, 0.16], [-0.12, -0.14]], arms: [[0.5, -0.5, 0.62, -0.86], [-0.5, -0.5, -0.62, -0.86]] }), coin(-0.54, -0.8, 0.22), coin(0.54, -0.8, 0.22)]],
+    [[K.archway(0.92, -1.1, 1.04, 0.1), ...coins([[0, -0.72], [-0.34, -0.36], [0.34, -0.36]], 0.2), ground(0.92, 0.12), small(-0.5, 0.36, 0.64, { arms: [[0.44, -0.4, 0.5, -0.66], L(DOWN)] }), at(K.HAMMER, -0.1, -0.06, 0.24, 60 * D), box(-0.18, 0.5, 0.16, 1.0), small(0.46, 0.36, 0.64, { hair: "hood", beard: true, body: "robe" })]],
+    [[at(K.TOWER, -0.8, 0.36, 0.5), at(K.TOWER, 0.8, 0.36, 0.5), box(-0.62, 0.4, 0.62, 0.9), sitting({ y: 0.1, beard: true, hat: "crown", cape: 0.7, arms: [[0.42, -0.1, 0.14, 0.0], [-0.42, -0.1, -0.14, 0.0]] }), coin(0, 0.0, 0.24), coin(0, -1.3, 0.18), coin(-0.32, 1.0, 0.2), coin(0.32, 1.0, 0.2)]],
+    [[both([[[0, -1.14], [0.34, -0.86], [0.46, -0.5], [0, -0.5]], [[0, -0.5], [0.46, -0.5], [0.46, 0.06], [0, 0.06]]]), ...coins([[0, -0.84], [-0.24, -0.48], [0.24, -0.48], [-0.24, -0.1], [0.24, -0.1]], 0.17), ...[[-0.8, -0.8], [0.8, -0.6], [-0.78, -0.1], [0.8, 0.06]].map(([x, y]) => star4(x, y, 0.13)), ground(0.92, 0.14), stick(-0.72, 0.52, 0.46), small(-0.4, 0.4, 0.62, { r: 8 * D, arms: [DOWN, [-0.42, -0.2, -0.48, 0.0]] }), small(0.42, 0.4, 0.62, { hair: "hood", body: "robe", cape: 0.9, arms: [FRONT, L(FRONT)] })]],
+    [[...coins([[-0.8, -0.8], [-0.44, -0.98], [0.44, -0.98], [0.8, -0.8], [-0.84, -0.42], [0.84, -0.42]], 0.18), ground(0.94, 0.12), P({ y: -0.02, hat: "crown", hair: "long", body: "robe", cape: 0.94, arms: [[0.46, -0.24, 0.6, -0.16], [-0.46, -0.24, -0.6, -0.16]] }), at(K.scales(0.6, -0.4), -0.62, 0.12, 0.38), small(-0.72, 0.7, 0.4, { body: "seat", arms: [UP, L(UP)] }), small(0.72, 0.7, 0.4, { hair: "long", body: "seat", arms: [UP, L(UP)] })]],
+    [[hills(0.7), ground(0.86, 0.2), at(K.TREE, 0.48, 0.1, 0.98), ...coins([[0.48, -0.72], [0.14, -0.42], [0.82, -0.42], [0.48, -0.3], [0.2, -0.04], [0.76, -0.04], [0.6, 0.86]], 0.17), stick(-0.1, 0.34, 0.7, 12 * D), P({ x: -0.5, y: 0.04, k: 0.94, hat: "straw", arms: [[0.42, -0.14, 0.44, 0.04], [-0.36, -0.1, 0.36, 0.2]] })]],
+    [[...coins(range(4, (i) => [0.82, -0.96 + i * 0.36]), 0.17), ...coins(range(3, (i) => [-0.82, -0.96 + i * 0.36]), 0.17), P({ x: -0.24, y: 0.1, k: 0.88, body: "seat", arms: [[0.42, -0.2, 0.42, 0.06], [-0.36, -0.1, 0.24, 0.06]] }), [...box(-0.1, 0.36, 0.94, 0.5), ...box(-0.02, 0.5, 0.12, 1.02), ...box(0.74, 0.5, 0.88, 1.02)], coin(0.26, 0.26, 0.17), at(K.HAMMER, 0.42, -0.04, 0.26, 44 * D)]],
+    [[at(K.TOWER, -0.78, -0.36, 0.5), hills(0.42), ground(0.9, 0.16), ...coins([[-0.84, 0.34], [-0.54, 0.54], [-0.88, 0.7], [-0.56, 0.9], [0.56, 0.3], [0.86, 0.48], [0.56, 0.66], [0.88, 0.84], [0.58, 1.0]], 0.16), P({ hair: "long", body: "robe", arms: [[0.42, -0.24, 0.6, -0.34], L(DOWN)] }), at(K.FALCON, 0.66, -0.72, 0.42)]],
+    [[K.archway(0.94, -1.12, 1.04, 0.08), ...coins([[0, -0.84], [-0.4, -0.66], [0.4, -0.66], [0, -0.48], [-0.4, -0.3], [0.4, -0.3], [0, -0.12], [-0.56, -0.02], [0.56, -0.02], [0, 0.24]], 0.15), small(-0.52, 0.62, 0.44, { hair: "hood", beard: true, body: "robe" }), small(0.28, 0.62, 0.44), small(0.6, 0.62, 0.44, { hair: "long", body: "robe" }), at(K.DOG, -0.08, 0.76, 0.3)]],
+    ...court((x, y, k) => coin(x, y - 0.02, 0.27 * k), { page: [at(K.FLOWER, -0.78, 0.78, 0.18), at(K.FLOWER, 0.8, 0.78, 0.18)], queen: [at(K.RABBIT, 0.7, 0.76, 0.32)], king: [at(K.BULL, 0.66, 0.74, 0.36)] }),
+  ],
+};
+
+export const TAROT = deck("tarot", {}, LIGHT_MAJORS, LIGHT_SUITS);
+export const TAROT_DARK = deck("tarotx", { gothic: true }, DARK_MAJORS, DARK_SUITS);

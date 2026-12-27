@@ -9,6 +9,7 @@ import { readFileSync, mkdtempSync, existsSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { ENGINE_VERSION } from "../js/core/engineVersion.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 let chromium;
@@ -54,7 +55,7 @@ try {
   await page.route("**/jspdf.umd.min.js", (r) => r.fulfill({ contentType: "text/javascript", body: readFileSync(JSPDF) }));
   await page.route("**/d3-delaunay*", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   // Umbral de calidad bajo: fuerza páginas marcadas para probar «Arreglar».
-  await page.addInitScript(() => { window.ZT_QUALITY_BAD_DM2 = 2; });
+  await page.addInitScript(() => { window.ZT_QUALITY_BAD_DM2 = 0.5; });
   // SVG_MB=0.001 npm run e2e: camino de libros grandes (el PDF regenera cada página).
   if (process.env.SVG_MB) await page.addInitScript((mb) => { window.ZT_SVG_BUDGET_MB = mb; }, Number(process.env.SVG_MB));
   await page.goto(`${base}/index.html`);
@@ -69,7 +70,7 @@ try {
   const quick = await page.evaluate(() => ({ style: document.getElementById("zPreset").value, n: document.getElementById("bookPages").value, prog: document.getElementById("bookProgressive").checked }));
   const autoTitle = await page.inputValue("#bookTitle");
   if (!/Dinosaurios/.test(autoTitle)) fail(`el tipo de libro no propone título y el libro saldría como «Libro para colorear» (${autoTitle}).`);
-  if (quick.style !== "zen_figure_dino" || quick.n !== "22" || !quick.prog) fail(`el atajo «Dinosaurios» no configuró el libro (${JSON.stringify(quick)}).`);
+  if (quick.style !== "zen_figure_dino" || quick.n !== "25" || !quick.prog) fail(`el atajo «Dinosaurios» no configuró el libro (${JSON.stringify(quick)}).`);
   await page.evaluate(({ n, blank }) => {
     const set = (id, v) => { const e = document.getElementById(id); if (e.type === "checkbox") e.checked = v; else e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); };
     set("bookPages", String(n)); set("bookBlank", blank);
@@ -178,7 +179,7 @@ try {
   const rec = JSON.parse(readFileSync(recPath, "utf8"));
   if (rec.pages?.length !== N || rec.totalPages !== expected) fail("la receta no recoge todas las páginas del libro.");
   if (rec.opts?.showSafeZone !== false) fail("la receta (y el libro) llevan las guías de zona segura.");
-  if (rec.engineVersion !== "3.1.0") fail("la receta no incluye la versión del motor.");
+  if (rec.engineVersion !== ENGINE_VERSION) fail("la receta no incluye la versión del motor.");
   // Con páginas marcadas el PDF no se descarga: hay que arreglarlas o aceptarlas.
   const stillFlagged = await page.$$eval(".book-tile .q-badge.bad", (els) => els.length);
   if (stillFlagged) {

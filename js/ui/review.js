@@ -36,6 +36,7 @@ import {
   BESTSELLER_KEY,
   syncListingTheme,
   readBookTexts,
+  groupsApply,
 } from "./state.js";
 import { openViewer, closeViewer } from "./viewer.js";
 import { openTab } from "./stepNav.js";
@@ -48,7 +49,7 @@ import { renderSvgToString } from "../core/svgRender.js";
 import { downloadTextFile } from "../core/export.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { generateZentangle, singleFigureOf } from "../generators/zentangle.generator.js";
-import { planSequence, designUnits, difficultyAt, kdpInsideMarginMm, printSafeOpts } from "../core/bookPlan.js";
+import { planSequence, designUnits, difficultyAt, pageDifficulty, kdpInsideMarginMm, printSafeOpts } from "../core/bookPlan.js";
 import { pageSeed, spreadFigureFor, singlesBefore } from "../core/bookSeeds.js";
 import { generateSpread, SPREAD_FIGURES } from "../generators/spread.js";
 import { figureForPage } from "../generators/figure.js";
@@ -76,6 +77,7 @@ import { generateFrontMatter, wrapText } from "../generators/frontMatter.js";
 import { TEXT_FIELDS } from "../core/bookTexts.js";
 import { kidsFooter } from "../core/kidsTexts.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
+import { TEXTLESS_THEMES } from "../core/kdpListing.js";
 import {
   saveCurrentBook,
   loadCurrentBook,
@@ -97,7 +99,8 @@ export function updateBookSummary() {
     spreads ? `${spreads} doble${spreads > 1 ? "s" : ""} página${spreads > 1 ? "s" : ""}` : "",
     flags.guide ? "guía y pasaporte" : "",
     turnPages ? `${turnPages} «Tu turno»` : "",
-    flags.progressive ? "dificultad progresiva" : ""
+    flags.progressive ? `dificultad progresiva${flags.levels ? ` (nivel ${flags.levels.join(" a ")})` : ""}` : ui.zLevel?.value ? `nivel ${ui.zLevel.value} de 5` : "",
+    { some: "varias figuras en una de cada tres", all: "varias figuras por página" }[g.opts?.figureGroups] || ""
   ].filter(Boolean);
   const mix = g.zPresetKey === BESTSELLER_KEY ? "estilos más vendidos, repartidos" : isRandomKey(g.zPresetKey) ? "un estilo distinto en cada página" : "";
   const parts = [
@@ -220,13 +223,15 @@ export const regenBookPage = (review, i, page = review.pages[i], opts) =>
   makeBookPage(review.g, page.seed, slotOf(page, i), review.baseSeed, review, { pick: page.pick, level: page.level, ...opts });
 
 // Dificultad (0–1) de una página: la suya si se añadió a mano; si no, la de su puesto.
-const difficultyOf = (review, page, i) => (review.flags?.progressive ? page.level ?? difficultyAt(slotOf(page, i), review.planN ?? review.n) : null);
+const difficultyOf = (review, page, i) => pageDifficulty({ level: page.level, t: difficultyAt(slotOf(page, i), review.planN ?? review.n), flags: review.flags, fixed: review.g.opts.difficulty });
 
 // El plan con que se dibujan las páginas (planN y units) no cambia al quitar o
 // añadir; el orden del PDF sale de las páginas que hay de verdad.
 // Libro infantil: sus páginas de texto y sus pies usan frases más sencillas.
 const isKidsBook = (g) => STYLE_THEME[g.zPresetKey] === "kids";
 const textsFor = (g) => ({ ...readBookTexts(), kids: isKidsBook(g) });
+// Tarot, artes y maravillas: ilustraciones sin texto, tampoco el pie con el nivel.
+const isTextless = (g) => TEXTLESS_THEMES.has(STYLE_THEME[g.zPresetKey]);
 const pageUnits = (review) => review.pages.map((p) => ({ kind: p.kind }));
 
 export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb = true, quality = true, pick, level } = {}) {
@@ -234,8 +239,9 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
   const mark = (p) => { if (pick) p.pick = pick; if (level != null) p.level = level; return p; };
   const geo = { w: g.paper.w, h: g.paper.h, m: g.marginMm };
   const kind = plan?.units?.[pageIndex]?.kind || "single";
-  const difficulty = plan?.flags?.progressive ? level ?? difficultyAt(pageIndex, plan.planN ?? plan.n) : null;
-  const lv = difficulty === null ? null : levelInfo(difficulty);
+  const difficulty = pageDifficulty({ level, t: plan ? difficultyAt(pageIndex, plan.planN ?? plan.n) : 0.5, flags: plan?.flags, fixed: g.opts.difficulty });
+  // El pie dice el nivel solo en los libros progresivos: con un nivel fijo sería igual en todas.
+  const lv = plan?.flags?.progressive ? levelInfo(difficulty) : null;
   const footer = lv ? footerSvg(geo, { text: isKidsBook(g) ? kidsFooter(lv.level, 0) : `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
   if (kind === "spread") {
     const nth = plan.units.slice(0, pageIndex).filter((u) => u.kind === "spread").length;
@@ -262,7 +268,7 @@ export async function makeBookPage(g, seed, pageIndex, bookSeed, plan, { thumb =
     : lv
     ? footerSvg(geo, { text: `Nivel ${lv.level} de 5 · ≈ ${lv.minutes} min${seek ? ` · ${seek}` : ""}`, level: lv.level, lineThicknessProfile: g.opts.lineThicknessProfile })
     : seek ? footerSvg(geo, { text: `${seek[0].toUpperCase()}${seek.slice(1)}`, lineThicknessProfile: g.opts.lineThicknessProfile }) : "";
-  const svg = appendToSvg(bare, pageFooter);
+  const svg = appendToSvg(bare, isTextless(g) ? "" : pageFooter);
   const url = thumb ? await thumbUrl(svg, g.paper.w, g.paper.h) : null;
   const q = quality ? await measurePage(bare, g.paper.w, g.paper.h, artArea(g), g.opts.lineThicknessProfile, g.marginMm) : null;
   return mark({ kind, seed, slot: pageIndex, svg, url, quality: q, presetName: used.presetName, tangles: tanglesInSvgs([svg]), figure: (svg.match(/data-figure="([^"]+)"/) || [])[1] || null, hidden: hiddenIn(bare) });
@@ -835,6 +841,28 @@ export function downloadBookRecipe() {
   ui.status.textContent = "✓ Receta descargada: guárdala junto al PDF";
 }
 
+// Dificultad de un libro guardado o de una receta.
+export function restoreLevelsToUI(flags, opts) {
+  if (ui.bookProgressive) ui.bookProgressive.checked = !!flags?.progressive;
+  const [a, b] = flags?.levels || [1, 5];
+  if (ui.bookLevelMin) ui.bookLevelMin.value = String(a);
+  if (ui.bookLevelMax) ui.bookLevelMax.value = String(b);
+  if (ui.zLevel) ui.zLevel.value = Number.isFinite(opts?.difficulty) ? String(levelInfo(opts.difficulty).level) : "";
+  // Solo se marca si la receta se aparta del estilo.
+  const own = ZENTANGLE_PRESETS[ui.zPreset?.value]?.figureGroups;
+  if (ui.zGroups) ui.zGroups.value = opts?.figureGroups && opts.figureGroups !== own ? opts.figureGroups : "";
+  syncLevelUI();
+}
+
+// El tramo de niveles solo se ve si el libro es progresivo, y entonces manda él.
+export function syncLevelUI() {
+  const on = !!ui.bookProgressive?.checked, range = document.getElementById("bookLevelRange"), hint = document.getElementById("zLevelHint");
+  if (range) range.hidden = !on;
+  if (hint) hint.textContent = on
+    ? "En la vista previa se usa este nivel; en el libro manda «Dificultad progresiva», en el paso Libro."
+    : "Más nivel: patrones más finos, más piezas y más tiempo por página.";
+}
+
 export function restoreOptsToUI(opts) {
   if (!opts) return;
   // Figuras desmarcadas: la lista del libro manda sobre la del navegador.
@@ -934,7 +962,7 @@ export function applyRecipeSettings(recipe) {
   }
   ui.bookPages.value = String(recipe.designs);
   ui.bookBlank.value = recipe.blankBacks ? "1" : "0";
-  if (ui.bookProgressive) ui.bookProgressive.checked = !!recipe.flags?.progressive;
+  restoreLevelsToUI(recipe.flags, recipe.opts);
   if (ui.bookGuide) ui.bookGuide.checked = !!recipe.flags?.guide;
   if (ui.bookSpreads) ui.bookSpreads.checked = !!recipe.flags?.spreads;
   if (ui.bookTurn) ui.bookTurn.checked = !!recipe.flags?.turn;
@@ -1062,7 +1090,7 @@ export function bookTile(i) {
   label.className = "gallery-label";
   const style = isRandomKey(bookReview.g.zPresetKey) ? ` · ${styleLabel(page.presetName)}` : "";
   // Nivel impreso en el pie: el de la posición con la que se generó.
-  const lv = bookReview.flags?.progressive ? ` · nivel ${levelInfo(difficultyOf(bookReview, page, i)).level}` : "";
+  const own = difficultyOf(bookReview, page, i), lv = own === null ? "" : ` · nivel ${levelInfo(own).level}`;
   label.textContent = `${i + 1}${page.kind === "spread" ? " · doble página" : ""}${page.tries ? ` · cambio ${page.tries}` : ""}${style}${lv}`;
   const btns = document.createElement("div");
   btns.className = "tile-btns";
@@ -1224,7 +1252,7 @@ export function applyShowcaseOrder(review) {
   if (!$("showcaseMode")?.checked) return;
   const progressive = !!review.flags?.progressive;
   // Las dobles páginas no se mueven: la secuencia del PDF las espera en su sitio.
-  const order = showcaseOrder(review.pages.map((page) => ({ score: pageShowcaseScore(page), pinned: !!page.pinned || page.kind === "spread" })), { count: progressive ? Math.min(4, Math.ceil(review.pages.length / 3)) : 4, windowFraction: progressive ? 1 / 3 : 1 });
+  const order = showcaseOrder(review.pages.map((page) => ({ score: pageShowcaseScore(page), pinned: !!page.pinned || page.kind === "spread", group: page.quality?.layout === "scene" })), { count: progressive ? Math.min(4, Math.ceil(review.pages.length / 3)) : 4, windowFraction: progressive ? 1 / 3 : 1 });
   review.pages = order.map((i) => review.pages[i]);
 }
 
@@ -1369,6 +1397,8 @@ export function renderFigureSelector() {
   if (!container) return;
   const preset = ZENTANGLE_PRESETS[ui.zPreset.value];
   const allFigs = preset?.figures;
+  const groups = $("zGroupsRow");
+  if (groups) groups.hidden = !groupsApply(ui.zPreset.value);
   // Páginas de patrones (flujo, mandala): no dibujan figuras.
   if (!preset?.figures?.length || preset.flowPage) {
     if (box) box.hidden = true;
@@ -1568,7 +1598,7 @@ export async function restoreAutosavedBook(saved) {
   }
   ui.bookPages.value = String(saved.n);
   ui.bookBlank.value = saved.blank ? "1" : "0";
-  if (ui.bookProgressive) ui.bookProgressive.checked = !!saved.flags?.progressive;
+  restoreLevelsToUI(saved.flags, saved.g.opts);
   if (ui.bookGuide) ui.bookGuide.checked = !!saved.flags?.guide;
   if (ui.bookSpreads) ui.bookSpreads.checked = !!saved.flags?.spreads;
   if (ui.bookTurn) ui.bookTurn.checked = !!saved.flags?.turn;

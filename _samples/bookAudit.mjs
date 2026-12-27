@@ -18,7 +18,7 @@ const { designUnits, difficultyAt } = await import(ROOT + "/js/core/bookPlan.js"
 const { analyzeColorability, qualityVerdict, qualityScore } = await import(ROOT + "/js/core/pageQuality.js");
 const { pageSeed, spreadFigureFor, singlesBefore } = await import(ROOT + "/js/core/bookSeeds.js");
 const { isRandomKey } = await import(ROOT + "/js/generators/randomStyle.js");
-const { contrastStats, extractFigureMetrics } = await import(ROOT + "/js/core/pageQuality.js");
+const { contrastStats, extractFigureMetrics, QUALITY_LIMITS } = await import(ROOT + "/js/core/pageQuality.js");
 // Contraste figura/fondo (R0): máscara de la silueta rasterizada con resvg a la
 // misma resolución que la página. Vale para figuras y escenas; sin silueta, null.
 const RATIO_LOW = 1.25, COVER_LOW = 0.15;
@@ -79,7 +79,7 @@ async function makePage(recipe, baseSeed, i, units, tries) {
 function measure(p) {
   const pxInner = { x0: Math.round(M * QPX), y0: Math.round(M * QPX), x1: p.r.width - Math.round(M * QPX), y1: p.r.height - Math.round(M * QPX) };
   const q = analyzeColorability(p.r, QPX, { inner: pxInner });
-  const v = qualityVerdict(q, p.area);
+  const v = qualityVerdict(q, p.area, QUALITY_LIMITS);
   const tangles = new Set([...p.svg.matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1]));
   return {
     preset: p.preset, figure: p.figure || (p.svg.match(/data-figure="([^"]+)"/) || [])[1] || null,

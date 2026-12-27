@@ -8,9 +8,10 @@ import { renderSvgToString } from "../core/svgRender.js";
 import { randomSeed32 } from "../core/urlState.js";
 import { ZENTANGLE_PRESETS } from "../generators/zentangle.presets.js";
 import { generateZentangle } from "../generators/zentangle.generator.js";
+import { FIGURES } from "../generators/figure.js";
 import { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
 export { RANDOM_COLOR_KEY, BESTSELLER_KEY, isRandomKey } from "../generators/randomStyle.js";
-import { planBook, kdpInsideMarginMm } from "../core/bookPlan.js";
+import { planBook, kdpInsideMarginMm, difficultyOfLevel } from "../core/bookPlan.js";
 import { TANGLE_INFO } from "../generators/bookExtras.js";
 import { STYLE_THEME } from "../core/bookRecipes.js";
 
@@ -91,6 +92,10 @@ export const ui = {
   bookTitle: $("bookTitle"),
   bookAuthor: $("bookAuthor"),
   bookProgressive: $("bookProgressive"),
+  zLevel: $("zLevel"),
+  zGroups: $("zGroups"),
+  bookLevelMin: $("bookLevelMin"),
+  bookLevelMax: $("bookLevelMax"),
   bookGuide: $("bookGuide"),
   bookSpreads: $("bookSpreads"),
   bookTurn: $("bookTurn"),
@@ -254,12 +259,19 @@ export const debounce = (fn, ms = 100) => {
 };
 
 export const RANDOM_HINT_ALL = "🎲 Cada diseño usa un estilo distinto de toda la biblioteca (y en los muestrarios también sortea distribución, bordes e iconos). «Otro diseño», «8 variaciones» y cada página del libro cambian de estilo. Los ajustes finos de estilo no aplican.";
-export const RANDOM_HINT_BEST = "💰 Mezcla de los estilos con más salida en KDP (mandalas, iconos tiernos, mosaicos geométricos, zentangle con figura), todos sin negros. En el libro se reparten en proporciones fijas y nunca se repite estilo en dos páginas seguidas; ↻ Cambiar conserva el estilo de esa página. Los ajustes finos no aplican.";
+export const RANDOM_HINT_BEST = "💰 Mezcla de los estilos con más salida en KDP (zentangle con figura, iconos tiernos, mosaicos geométricos), todos sin negros. En el libro se reparten en proporciones fijas y nunca se repite estilo en dos páginas seguidas; ↻ Cambiar conserva el estilo de esa página. Los ajustes finos no aplican.";
 export const RANDOM_HINT_COLOR = "🎲 Como el aleatorio, pero solo con estilos sin rellenos negros (se excluyen los muestrarios de tinta): todo queda listo para colorear. Los ajustes finos de estilo no aplican.";
 
 export const styleLabel = (key) => (ui.zPreset?.querySelector(`option[value="${key}"]`)?.textContent || key).replace(/\s*\(.*?\)\s*$/, "").trim();
 
 export const needsWideMargin = (key) => key === "commercial_print" || key === "bold_easy" || isRandomKey(key);
+
+// «Figuras por página» no aplica a patrones sueltos ni a cartas y láminas, que
+// van una por hoja: ahí el control se oculta y su valor guardado no cuenta.
+export function groupsApply(key = ui.zPreset?.value) {
+  const p = ZENTANGLE_PRESETS[key], figs = p?.figures;
+  return !!figs?.length && !p.flowPage && !FIGURES[figs[0]]?.card;
+}
 
 // Figuras del estilo sin las que el usuario desmarcó. null = el estilo no tiene
 // lista propia (mezclas y aleatorios) y las exclusiones no aplican: antes, haber
@@ -291,6 +303,7 @@ export function buildOptsFromUI() {
       lineThicknessProfile: String(ui.lineThicknessProfile.value || "standard"),
     };
     if (appState.touched.has("sketchy")) opts.sketchy = num(ui.sketchy.value, 0);
+    if (ui.zLevel?.value) opts.difficulty = difficultyOfLevel(ui.zLevel.value);
     return { opts, zPresetKey };
   }
 
@@ -335,6 +348,10 @@ export function buildOptsFromUI() {
     opts.samplerEdge = String(ui.samplerEdge?.value || "fill");
     opts.samplerIconMode = String(ui.samplerIconMode?.value || "single");
   }
+
+  if (ui.zLevel?.value) opts.difficulty = difficultyOfLevel(ui.zLevel.value);
+
+  if (ui.zGroups?.value && groupsApply(zPresetKey)) opts.figureGroups = ui.zGroups.value;
 
   const figs = allowedFigures(zPresetKey);
   if (figs) opts.figures = figs;
@@ -409,7 +426,10 @@ export const THUMB_OVERRIDES = {
   zen_figure_dino_origami: { figureName: "stegosaurus" },
   zen_figure_bio: { figureName: "neuron" },
   zen_figure_cryptids: { figureName: "bigfoot" },
-  zen_figure_tarot: { figureName: "tarot19" },
+  zen_figure_tarot: { figureName: "tarot00" },
+  zen_figure_tarot_dark: { figureName: "tarotx08" },
+  zen_figure_arts: { figureName: "art13" },
+  zen_figure_wonders: { figureName: "wonder13" },
   zen_figure_cats: { figureName: "cupcat" },
   zen_figure_ocean: { figureName: "turtle" },
   zen_figure_birds: { figureName: "toucan" },
@@ -462,6 +482,9 @@ export function bookPlan() {
     spreads: !!ui.bookSpreads?.checked,
     turn: !!ui.bookTurn?.checked,
   };
+  // Tramo de niveles del libro progresivo; sin la clave, del 1 al 5.
+  const levels = [ui.bookLevelMin, ui.bookLevelMax].map((el, i) => Number(el?.value) || [1, 5][i]).sort((a, b) => a - b);
+  if (flags.progressive && (levels[0] !== 1 || levels[1] !== 5)) flags.levels = levels;
   const { units, turnPages, frontMatterPages, total } = planBook(n, { blank, flags, guidePages: GUIDE_PAGES_EST });
   return { n, blank, flags, units, turnPages, total, frontMatterPages };
 }
@@ -471,7 +494,7 @@ export const bookKey = (g, plan) => JSON.stringify({ p: g.paperKey, i: g.inner, 
 // IDs que se recuerdan en localStorage
 export const PERSIST_IDS = [
   "paper", "marginMm", "zPreset", "samplerLayout", "samplerEdge", "samplerIconMode",
-  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
+  "bookPages", "bookBlank", "bookTitle", "bookAuthor", "bookProgressive", "zLevel", "zGroups", "bookLevelMin", "bookLevelMax", "bookGuide", "bookSpreads", "bookTurn", "bookAutoFix", "showcaseMode",
   ...Object.values(TEXT_FIELDS),
   "showSafeZone", "paperTextureEnabled", "cellShadowEnabled", "fillDeadSpace", "kdpBleedMm", "lineThicknessProfile"
 ];

@@ -16,6 +16,8 @@ import { extractFigureMetrics } from "./js/core/pageQuality.js";
 // FAST=1 (npm run test:fast): muestrea los bucles más largos (1 de cada 4 figuras,
 // 1 semilla de libro, 1 de cada 2 tangles). `npm test` sin FAST recorre todo.
 const FAST = process.env.FAST === "1";
+// Deja que el rasterizador suelte sus imágenes: sin una pausa la suite llegaba a 8 GB.
+const breathe = () => new Promise((r) => setTimeout(r, 0));
 const pick = (list) => (FAST ? list.filter((_, i) => i % (list.length > 8 ? 8 : 2) === 0) : list);
 
 async function runTests() {
@@ -309,7 +311,8 @@ async function runTests() {
       const cells = resolveRandomStyle(seed, { cellsOnly: true });
       assert.ok(!["sampler", "icon_mandala", "facet_spiral"].includes(ZENTANGLE_PRESETS[cells.presetName].cellLayout), "ERROR: cellsOnly devolvió un estilo que no es de celdas.");
     }
-    for (const name of Object.keys(ZENTANGLE_PRESETS)) assert.ok(picked.presets.has(name), `ERROR: el modo aleatorio nunca sortea ${name} (1500 semillas).`);
+    const { RETIRED_STYLES } = await import("./js/generators/zentangle.presets.js");
+    for (const name of Object.keys(ZENTANGLE_PRESETS)) assert.strictEqual(picked.presets.has(name), !(RETIRED_STYLES.has(name) || ZENTANGLE_PRESETS[name].ownBook), `ERROR: ${name}: el modo aleatorio debe sortear todos los estilos menos los retirados y los de libro propio (1500 semillas).`);
     for (const l of ["grid", ...TILING_NAMES]) assert.ok(picked.layouts.has(l), `ERROR: el aleatorio nunca sortea la distribución ${l}.`);
     for (const e of ["fill", "whole"]) assert.ok(picked.edges.has(e), `ERROR: el aleatorio nunca sortea bordes ${e}.`);
     for (const m of ["single", "pattern", "fractal", "mixed"]) assert.ok(picked.modes.has(m), `ERROR: el aleatorio nunca sortea el modo de iconos ${m}.`);
@@ -367,7 +370,7 @@ async function runTests() {
         gotColor.add(r.presetName); gotGroups.add(r.group);
         if (r.group === "sampler" && colorSampler.length < 25) colorSampler.push(seed);
       }
-      for (const n of safe) assert.ok(gotColor.has(n), `ERROR: el aleatorio para colorear nunca sortea ${n}.`);
+      for (const n of safe) assert.strictEqual(gotColor.has(n), !RETIRED_STYLES.has(n) && !ZENTANGLE_PRESETS[n].ownBook, `ERROR: ${n}: el aleatorio para colorear debe sortear todos los estilos seguros menos los retirados y los de libro propio.`);
       for (const g of ["kdp", "classic", "template", "sampler", "figure"]) assert.ok(gotGroups.has(g), `ERROR: el aleatorio para colorear nunca sortea la familia ${g}.`);
       // Hechos: los estilos "con tinta" realmente dibujan negro y los aptos no.
       for (const n of Object.keys(ZENTANGLE_PRESETS)) {
@@ -396,7 +399,8 @@ async function runTests() {
       await generateZentangle(d, { seed, presetName: RANDOM_STYLE_KEY, areaMm: area });
       for (const m of d.body.join("").matchAll(/data-motif="(\w+)"/g)) seenMotifs.add(m[1]);
     }
-    for (const m of [...MOTIFS, ...ICONS]) assert.ok(seenMotifs.has(m.id), `ERROR: el motivo ${m.id} nunca sale en el aleatorio (${samplerSeeds.length} muestrarios).`);
+    assert.ok(!seenMotifs.has("mandala"), "ERROR: un muestrario dibuja mandalas (retirados).");
+    for (const m of [...MOTIFS, ...ICONS].filter((q) => q.id !== "mandala")) assert.ok(seenMotifs.has(m.id), `ERROR: el motivo ${m.id} nunca sale en el aleatorio (${samplerSeeds.length} muestrarios).`);
     console.log(`✓ ${Object.keys(ZENTANGLE_PRESETS).length} estilos elegibles y sorteados (1500 semillas), ${picked.layouts.size} distribuciones, ${picked.modes.size} modos de iconos, ${MOTIFS.length + ICONS.length} motivos.`);
 
     console.log("\nPrueba 8: Plantillas (string) sin huecos, solapes ni celdas vacías...");
@@ -740,7 +744,7 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "3.1.1", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.7.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
@@ -757,7 +761,7 @@ async function runTests() {
         assert.strictEqual(pl.style, r.style);
         assert.strictEqual(pl.total, ui.total, `ERROR: el lote cuenta distinto las páginas de ${r.id}.`);
       }
-      for (const t of ["cats", "christmas", "ocean", "birds", "tarot"]) {
+      for (const t of ["cats", "christmas", "ocean", "birds", "tarot", "tarot_dark", "arts", "wonders"]) {
         assert.ok(recipeForTheme(t), `ERROR: el tema ${t} debe tener su tipo de libro.`);
         assert.ok(batchBookPlan({ theme: t, designs: 20 }).total >= 24, `ERROR: el lote de ${t}.`);
       }
@@ -1098,6 +1102,7 @@ async function runTests() {
           assert.strictEqual(html, d2.body.join(""), `ERROR: ${preset}/${fig} no es determinista.`);
           assert.ok(html.includes(`data-figure="${fig}"`) && !/fill="#000"/.test(html), `ERROR: ${preset}/${fig} sin figura o con negros.`);
           const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d1.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`;
+          await breathe();
           const img = new Resvg(svg, { fitTo: { mode: "width", value: 216 * 5 } }).render();
           tot += analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 5).bad;
         }
@@ -1115,6 +1120,7 @@ async function runTests() {
         hidden += (html.match(/data-hidden="/g) || []).length;
         if (html.includes(`data-hidden="${fig}"`)) nested++;
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`;
+        await breathe();
         const img = new Resvg(svg, { fitTo: { mode: "width", value: 216 * 5 } }).render();
         const qa = analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 5, { inner: { x0: 74, y0: 74, x1: 1006, y1: 1323 } });
         tot += qa.bad;
@@ -1375,6 +1381,7 @@ async function runTests() {
         const d = { body: [], defs: [] };
         await generateZentangle(d, { seed, presetName: "zen_figure", overrides: { seed, figureName: fig }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${d.body.join("")}</svg>`;
+        await breathe();
         const im = new Resvg(svg, { fitTo: { mode: "width", value: 216 * 2 } }).render();
         return pageFingerprint({ data: im.pixels, width: im.width, height: im.height }, 2, 12.7);
       };
@@ -1392,7 +1399,7 @@ async function runTests() {
         assert.deepStrictEqual(t, [], `ERROR: el infantil usa tangles excluidos: ${t.join(", ")}`);
       }
       // Temas de adulto: las caras lisas grandes llevan cenefa, sin coordenadas inválidas.
-      for (const [theme, fig] of [["cats", "cat"], ["cats", "mooncat"], ["cryptids", "wendigo"], ["cryptids", "bigfoot"], ["christmas", "gift"], ["birds", "penguin"]]) {
+      for (const [theme, fig] of [["cats", "cat"], ["cats", "mooncat"], ["cats", "loafcat"], ["ocean", "octopus"], ["christmas", "gift"], ["birds", "penguin"]]) {
         const d = { body: [], defs: [] };
         await generateZentangle(d, { seed: 5, presetName: `zen_figure_${theme}`, overrides: { seed: 5, figureName: fig, figureLayout: "zoom" }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
         const h = d.body.join("");
@@ -1452,7 +1459,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "3.1.1", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.7.0", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");
@@ -1461,17 +1468,31 @@ async function runTests() {
         assert.ok(Z[key], `ERROR: falta el preset ${key}.`);
       }
       // R6: una figura delgada se amplía hasta ~18 % del marco y se recorta por la cola;
-      // con figureFit: "box" vuelve el encaje por caja (sin recorte).
-      for (const fig of ["diplodocus", "plesiosaur", "mosasaurus", "ankylosaurus"]) {
-        const gen = async (extra) => {
+      // con fit/figureFit "box" va entera. Los dinosaurios geométricos van siempre enteros
+      // (recortados dejan de leerse) y aun así llenan la página.
+      {
+        const { FIGURES: FR6, FIGURE_SETS: SR6 } = await import("./js/generators/figure.js");
+        const gen = async (fig, extra) => {
           const d = { body: [], defs: [] };
           await generateZentangle(d, { seed: 11, presetName: "zen_figure_dino", overrides: { seed: 11, figureName: fig, figureLayout: "center", richFill: false, ...extra }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
           const svg = d.body.join("");
           return { cov: parseFloat((svg.match(/data-coverage="([^"]+)"/) || [])[1]), cropped: /data-cropped="1"/.test(svg) };
         };
-        const area = await gen({}), box = await gen({ figureFit: "box" });
-        assert.ok(!box.cropped, `ERROR: ${fig} con figureFit box no debe recortarse.`);
-        assert.ok(area.cov >= Math.min(17.5, box.cov * 1.3), `ERROR: ${fig} no gana cobertura con el encaje por área (${box.cov} → ${area.cov} %).`);
+        for (const fig of SR6.dinoOrigami) {
+          const whole = await gen(fig, {});
+          assert.ok(!whole.cropped, `ERROR: ${fig} sale recortado por el marco.`);
+          assert.ok(whole.cov >= 13, `ERROR: ${fig} queda diminuto (${whole.cov} % del marco).`);
+        }
+        // El encaje por área sigue vivo para las demás figuras: se prueba quitando fit.
+        for (const fig of ["pterosaur", "mosasaurus"]) {
+          const { fit } = FR6[fig];
+          try {
+            delete FR6[fig].fit;
+            const area = await gen(fig, {}), box = await gen(fig, { figureFit: "box" });
+            assert.ok(!box.cropped, `ERROR: ${fig} con figureFit box no debe recortarse.`);
+            assert.ok(area.cropped && area.cov >= Math.min(17.5, box.cov * 1.3), `ERROR: ${fig} no gana cobertura con el encaje por área (${box.cov} → ${area.cov} %).`);
+          } finally { FR6[fig].fit = fit; }
+        }
       }
       // R9: las figuritas de una figura adulta son de su ambiente o símbolos, y no hay copia dentro.
       {
@@ -1521,6 +1542,7 @@ async function runTests() {
           const d = layers.map((l) => l.d).join(" ");
           assert.ok(d.length > 200 && !/NaN|Infinity/.test(d), `ERROR: el patrón ${t.id} (semilla ${sd}) no dibuja o tiene coordenadas inválidas.`);
           const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#fff"/><clipPath id="c"><rect x="2" y="2" width="56" height="56"/></clipPath><g clip-path="url(#c)"><path d="${d}" fill="none" stroke="#000" stroke-width="0.4"/></g><rect x="2" y="2" width="56" height="56" fill="none" stroke="#000" stroke-width="0.8"/></svg>`;
+          await breathe();
           const im = new Resvg(svg, { fitTo: { mode: "width", value: 300 } }).render();
           const q = colorab({ data: im.pixels, width: im.width, height: im.height }, 5);
           // Umbral calibrado: con este método los 30 patrones existentes dan mediana 5 y percentil 90 de 22.
@@ -1561,38 +1583,182 @@ async function runTests() {
           assert.ok(!/data-figure=/.test(h) && !/NaN|Infinity/.test(h + d.defs.join("")), "ERROR: la mandala tiene figura o coordenadas inválidas.");
           assert.ok(new Set([...h.matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1])).size >= 12, "ERROR: la mandala usa muy pocos patrones.");
         }
+        // Mandalas retirados: ni en sorteos ni en el selector ni en textos de venta; y el
+        // estallido de patrones cae lejos del centro de la página (si no, se lee como mandala).
+        {
+          const { randomStyleGroups } = await import("./js/generators/randomStyle.js");
+          const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
+          for (const k of ["icon_mandala", "zen_flow_mandala"]) {
+            assert.ok(ZENTANGLE_PRESETS[k] && HIDDEN_STYLES.has(k), `ERROR: ${k} debe seguir abriendo libros guardados, pero sin salir en el selector.`);
+          }
+          const drawable = JSON.stringify([BESTSELLERS, randomStyleGroups(), randomStyleGroups({ coloringOnly: true })]);
+          for (const k of RETIRED_STYLES) assert.ok(!drawable.includes(`"${k}"`), `ERROR: ${k} todavía sale en un sorteo.`);
+          for (let sd = 1; sd <= 300; sd++) for (const r of [resolveBestSeller(sd), resolveRandomStyle(sd)]) assert.ok(!RETIRED_STYLES.has(r.presetName), `ERROR: la semilla ${sd} sortea ${r.presetName}.`);
+          for (const f of ["js/core/kdpListing.js", "js/generators/bookListing.js", "js/core/bookRecipes.js"]) assert.ok(!/mandala/i.test(readFileSync(new URL(f, import.meta.url), "utf8").replace("zen_flow_mandala:", "")), `ERROR: ${f} todavía ofrece mandalas.`);
+          // Dificultad: el nivel elegido cambia de verdad cuánto hay que colorear, en todos los estilos.
+          {
+            const { pageDifficulty, difficultyOfLevel, levelSpan } = await import("./js/core/bookPlan.js");
+            assert.deepStrictEqual([1, 2, 3, 4, 5].map(difficultyOfLevel), [0, 0.25, 0.5, 0.75, 1], "ERROR: niveles 1–5.");
+            assert.strictEqual(pageDifficulty({ flags: {} }), null, "ERROR: sin elegir nivel manda el estilo.");
+            assert.strictEqual(pageDifficulty({ flags: {}, fixed: 0.25 }), 0.25, "ERROR: el nivel fijo no llega a la página.");
+            assert.strictEqual(pageDifficulty({ level: 1, t: 0, flags: { progressive: true } }), 1, "ERROR: el nivel propio de la página no manda.");
+            assert.deepStrictEqual([0, 0.5, 1].map((t) => pageDifficulty({ t, flags: { progressive: true, levels: [2, 4] } })), [0.25, 0.5, 0.75], "ERROR: tramo de niveles del libro.");
+            assert.ok(/fácil a difícil/.test(levelSpan({})) && !/fácil a difícil/.test(levelSpan({ levels: [3, 5] })), "ERROR: la ficha promete «de fácil a difícil» en un tramo parcial.");
+            const { Resvg } = await import("@resvg/resvg-js");
+            const { analyzeColorability } = await import("./js/core/pageQuality.js");
+            const zones = async (presetName, difficulty, figureName) => {
+              const d = { body: [], defs: [] };
+              await generateZentangle(d, { seed: 11, presetName, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { difficulty, ...(figureName ? { figureName } : {}) } });
+              await breathe();
+              const r = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${d.body.join("")}</svg>`, { fitTo: { mode: "width", value: 1080 } }).render();
+              const q = analyzeColorability({ data: r.pixels, width: r.width, height: r.height }, 5);
+              return q.regions - q.micro; // zonas que se pueden colorear
+            };
+            for (const [k, f] of [["zen_figure", "koi"], ["zen_figure_tarot", "tarot04"], ["zen_figure_tarot_dark", "tarotx13"], ["kdp_balanced"], ["hex_editorial"], ["sampler_circles"]]) {
+              const [lo, hi] = [await zones(k, 0, f), await zones(k, 1, f)];
+              assert.ok(hi > lo * 1.3, `ERROR: ${k}: el nivel 5 casi no se distingue del 1 (${lo} → ${hi}).`);
+            }
+            // Zentangle de verdad: en toda carta y lámina, también en el nivel 1, la figura lleva patrones.
+            for (const k of ["zen_figure_tarot", "zen_figure_tarot_dark", "zen_figure_arts", "zen_figure_wonders"]) for (const f of ZENTANGLE_PRESETS[k].figures) {
+              const d = { body: [], defs: [] };
+              await generateZentangle(d, { seed: 5, presetName: k, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { difficulty: 0, figureName: f } });
+              const n = (d.body.join("").match(/data-(?:tangle|hatch)=/g) || []).length;
+              assert.ok(n >= 3, `ERROR: ${f}: solo ${n} zonas con patrón en el nivel 1.`);
+            }
+          }
+          for (const set of ["all", "iconic", "modern"]) for (const sd of [1, 2, 3]) {
+            const d = { body: [], defs: [] };
+            await generateZentangle(d, { seed: sd, presetName: "sampler_mini", areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, overrides: { samplerSet: set } });
+            assert.ok(!/"(?:[\w-]*-)?mandala"/.test(d.body.join("")), `ERROR: el muestrario «${set}» dibuja un mandala.`);
+          }
+          for (const sd of [7, 21, 103]) {
+            const d = { body: [], defs: [] };
+            await generateZentangle(d, { seed: sd, presetName: "zen_flow_radial", areaMm: { x: 0, y: 0, w: 200, h: 200 } });
+            const m = d.defs.join("").match(/clip-rule="evenodd" d="M ([\d.]+) ([\d.]+) a ([\d.]+)/);
+            assert.ok(Math.abs(+m[1] + +m[3] - 100) > 35 && Math.abs(+m[2] - 100) > 35, `ERROR: el estallido @${sd} está centrado.`);
+          }
+        }
         // Figuras retiradas (revisión del 17 nov 2026): no salen en ningún libro de un clic,
-        // ni como figura principal ni escondidas; el T. rex está en dinosaurios y ningún bípedo en origami.
+        // ni como figura principal ni escondidas; el T. rex está en dinosaurios y en origami.
         {
           const { RETIRED_FIGURES, FIGURE_SETS: SETS } = await import("./js/generators/figure.js");
           const { BOOK_RECIPES: RB } = await import("./js/core/bookRecipes.js");
           // Temas completos: repertorio suficiente, con nombre, y todo figura existente.
           const { FIGURES: FG } = await import("./js/generators/figure.js");
           const { FIGURE_NAMES_ES: NM } = await import("./js/core/figureNames.js");
-          for (const [k, min] of [["dino", 17], ["cryptids", 20], ["cats", 9], ["ocean", 10], ["birds", 10], ["christmas", 11], ["tarot", 22]]) {
+          for (const [k, min] of [["dino", 17], ["cryptids", 27], ["cats", 9], ["ocean", 10], ["birds", 10], ["christmas", 11], ["tarot", 78], ["tarotDark", 78], ["arts", 28], ["wonders", 24]]) {
             assert.ok(SETS[k].length >= min && new Set(SETS[k]).size === SETS[k].length, `ERROR: repertorio ${k}: ${SETS[k].length}.`);
             for (const f of SETS[k].filter((x) => !x.startsWith("imported") && !x.endsWith("_test"))) assert.ok(FG[f] && NM[f], `ERROR: ${f} (${k}) sin figura o sin nombre.`);
           }
           // Fondo temático: todos sus motivos son formas cerradas (ni un tallo suelto).
-          for (const p of ["dino", "ocean", "bio", "cryptids", "cats", "birds", "christmas", "tarot"].map((x) => `zen_figure_${x}`).concat("zen_scene", "zen_scene_dino", "zen_scene_ocean")) {
+          for (const p of ["dino", "ocean", "bio", "cryptids", "cats", "birds", "christmas"].map((x) => `zen_figure_${x}`).concat("zen_scene", "zen_scene_dino", "zen_scene_ocean")) {
             const d = { body: [], defs: [] };
             await generateZentangle(d, { seed: 404, presetName: p, overrides: { seed: 404 }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
             const g = (d.body.join("").match(/<g data-themed="[^"]+">(.*?)<\/g>/s) || [])[1] || "";
             const ds = [...g.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
             assert.ok(ds.length >= 8 && ds.every((x) => x.trim().endsWith("Z")), `ERROR: ${p}: motivos de fondo escasos o abiertos (${ds.length}).`);
           }
-          // Tarot: arcanos en orden, con número y nombre legibles (nunca en espejo).
-          for (const k of [0, 13, 21, 22, 30]) {
+          // Objetos alrededor de cartas y láminas: del tema de esa página, y más y menores al subir el nivel.
+          {
+            const { charmsFor, CHARM_NAMES } = await import("./js/generators/figureCharms.js");
+            for (const [p, k] of [["zen_figure_tarot", "tarot"], ["zen_figure_tarot_dark", "tarotDark"], ["zen_figure_arts", "arts"], ["zen_figure_wonders", "wonders"]]) {
+              for (const f of SETS[k]) assert.ok(charmsFor(f).length >= 4 && charmsFor(f).every((c) => CHARM_NAMES.includes(c)), `ERROR: ${f}: objeto de relleno sin dibujo.`);
+              if (k.startsWith("tarot")) assert.ok(SETS[k].every((f) => !charmsFor(f).some((c) => ["cup", "sword", "stick", "coin", "star5"].includes(c))), "ERROR: un objeto de relleno falsea la cuenta del palo.");
+              const total = [0, 0, 0];
+              for (const f of SETS[k].filter((_, i, l) => i % Math.ceil(l.length / 6) === 0)) for (const [j, difficulty] of [0, 0.5, 1].entries()) {
+                const d = { body: [], defs: [] };
+                await generateZentangle(d, { seed: 31, presetName: p, overrides: { seed: 31, figureName: f, difficulty }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
+                const used = [...d.body.join("").matchAll(/data-charm="(\w+)"/g)].map((m) => m[1]);
+                assert.ok(used.length >= 2 && used.every((c) => charmsFor(f).includes(c)), `ERROR: ${f}@${difficulty}: objetos ${used.join(",")}.`);
+                total[j] += used.length;
+              }
+              assert.ok(total[0] < total[1] && total[1] < total[2], `ERROR: ${p}: objetos por nivel ${total}.`);
+            }
+          }
+          // Cartas y láminas: composición de formas grandes recortada al marco, sin motivos sueltos.
+          for (const p of ["zen_figure_tarot", "zen_figure_tarot_dark", "zen_figure_arts", "zen_figure_wonders"]) for (const seed of [1, 2, 3, 4, 5, 6]) {
             const d = { body: [], defs: [] };
-            await generateZentangle(d, { seed: 900 + k, presetName: "zen_figure_tarot", overrides: { seed: 900 + k, figurePage: k }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, pageIndex: k, bookSeed: 31 });
-            const svg = d.body.join(""), { roman, name } = FG[SETS.tarot[k % 22]].card;
-            assert.ok(svg.includes(`>${roman}</text>`) && svg.includes(`>${name}</text>`), `ERROR: la carta ${k} no lleva «${roman} ${name}».`);
+            await generateZentangle(d, { seed, presetName: p, overrides: { seed }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 } });
+            assert.match(d.body.join(""), /<g clip-path="url\(#[^)]+\)"><g data-backdrop="[0-3]"><path d="M [^"]{200,}"/, `ERROR: ${p}@${seed}: sin fondo de composición.`);
+          }
+          // Tarot y láminas: en su orden, sin una sola palabra y nunca en espejo.
+          for (const [style, set] of [["zen_figure_tarot", SETS.tarot], ["zen_figure_tarot_dark", SETS.tarotDark], ["zen_figure_arts", SETS.arts], ["zen_figure_wonders", SETS.wonders]]) for (const k of [0, 13, 21, 22, 77, 78]) {
+            const d = { body: [], defs: [] };
+            await generateZentangle(d, { seed: 900 + k, presetName: style, overrides: { seed: 900 + k, figurePage: k }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, pageIndex: k, bookSeed: 31 });
+            const svg = d.body.join("");
+            assert.ok(svg.includes(`data-figure="${set[k % set.length]}"`) && !/<text/.test(svg), `ERROR: ${style}: la lámina ${k} no va en su orden o lleva texto.`);
             assert.ok(!/scale\(-1 1\)/.test(svg.slice(0, 200)), `ERROR: la carta ${k} sale en espejo.`);
+          }
+          // Las 156 cartas y las 52 láminas, cada una en su estilo: deterministas, con patrones, sin
+          // huecos grandes, y ninguna con rellenos ni fondo negros.
+          {
+            const { analyzeColorability, qualityVerdict, QUALITY_LIMITS } = await import("./js/core/pageQuality.js");
+            const { Resvg } = await import("@resvg/resvg-js");
+            const page = { x: 12.7, y: 12.7, w: 190.5, h: 254 };
+            for (const [style, set] of [["zen_figure_tarot", SETS.tarot], ["zen_figure_tarot_dark", SETS.tarotDark], ["zen_figure_arts", SETS.arts], ["zen_figure_wonders", SETS.wonders],
+              ...["cats", "kids", "christmas", "ocean", "birds", "bio", "dino"].map((k) => [`zen_figure_${k}`, SETS[k].filter((x) => FG[x].geo)])]) for (const f of pick(set)) {
+              const run = async () => { const d = { body: [], defs: [] }; await generateZentangle(d, { seed: 21, presetName: style, areaMm: page, overrides: { figureName: f } }); return d; };
+              const d = await run(), html = d.body.join("");
+              assert.strictEqual(html, (await run()).body.join(""), `ERROR: ${f} no es determinista.`);
+              assert.ok(html.includes(`data-figure="${f}"`) && (html.match(/data-(?:tangle|hatch)="/g) || []).length >= 4, `ERROR: ${f} sin figura o con pocos patrones.`);
+              assert.ok(!/fill="#000"/.test(html), `ERROR: ${f} tiene rellenos negros.`);
+              await breathe();
+              const img = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`, { fitTo: { mode: "width", value: 864 } }).render();
+              const q = analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 4, { inner: { x0: 59, y0: 59, x1: 805, y1: 1058 } });
+              const v = qualityVerdict(q, page.w * page.h, QUALITY_LIMITS);
+              assert.ok(v.ok, `ERROR: ${f}: ${v.reasons.join("; ")}.`);
+              assert.ok(q.blankMm < 20, `ERROR: ${f} deja un hueco vacío de ${q.blankMm.toFixed(1)} mm de radio.`);
+            }
+            const { randomStyleGroups } = await import("./js/generators/randomStyle.js");
+            for (const o of [{}, { coloringOnly: true }]) assert.ok(!JSON.stringify(randomStyleGroups(o)).match(/tarot_dark|zen_figure_arts|zen_figure_wonders/), "ERROR: el modo aleatorio saca láminas de libro propio.");
+          }
+          // Motor 3.6: cada libro temático llega a 24 láminas sin repetir figura.
+          for (const k of ["cats", "kids", "christmas", "ocean", "birds", "bio", "dino", "dinoOrigami"]) assert.ok(new Set(SETS[k]).size >= 24 && SETS[k].every((f) => FG[f]), `ERROR: ${k} tiene ${SETS[k].length} figuras; hacen falta 24.`);
+          // Páginas con varias figuras: siete composiciones, protagonista de la página, sin pasar los límites.
+          {
+            const { COMPOSITION_IDS: COMPS, COMPOSITIONS: ZONES, planGroup, isGroupPage } = await import("./js/generators/figureGroup.js");
+            const pg = { x: 12.7, y: 12.7, w: 190.5, h: 254 };
+            const draw = async (preset, k, overrides, pageIndex = null) => { const d = { body: [], defs: [] }; await generateZentangle(d, { seed: k, presetName: preset, areaMm: pg, pageIndex, bookSeed: 31, overrides: { seed: k, ...overrides } }); return d; };
+            for (const z of Object.values(ZONES)) assert.ok(z.length >= 2 && z.length <= 5 && z.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= 1.0001 && y + h <= 1.0001) && z.every((q) => q[2] * q[3] <= z[0][2] * z[0][3] + 1e-9), "ERROR: zona fuera del marco o protagonista más pequeña que su compañía.");
+            assert.strictEqual(new Set(Array.from({ length: 7 }, (_, n) => planGroup({ seed: n, bookSeed: 9, n, main: "a", pool: ["a", "b", "c", "d", "e"] }).id)).size, COMPS.length, "ERROR: el libro repite composición antes de agotarlas.");
+            for (let n = 0; n < 40; n++) for (const pool of [["a", "b"], ["a", "b", "c"], [..."abcdefg"]]) { const g = planGroup({ seed: n, bookSeed: 3, n, main: "a", pool }); assert.ok(g.figures[0] === "a" && g.figures.length === g.zones.length && new Set(g.figures).size === g.figures.length, "ERROR: una página repite la misma figura."); }
+            assert.strictEqual(planGroup({ seed: 1, main: "a", pool: ["a"] }), null, "ERROR: con una sola figura no hay grupo.");
+            assert.deepStrictEqual([0, 1, 2, 5].map((n) => isGroupPage("some", n)), [false, false, true, true], "ERROR: reparto de páginas con varias figuras.");
+            const { analyzeColorability, qualityVerdict, QUALITY_LIMITS } = await import("./js/core/pageQuality.js");
+            const { Resvg } = await import("@resvg/resvg-js");
+            for (const [i, preset] of ["cats", "kids", "christmas", "ocean", "birds", "bio", "dino", "cryptids"].map((k) => `zen_figure_${k}`).entries()) for (const c of pick(COMPS)) {
+              const d = await draw(preset, 40 + i, { composition: c }), html = d.body.join("");
+              assert.strictEqual(html, (await draw(preset, 40 + i, { composition: c })).body.join(""), `ERROR: ${preset}/${c} no es determinista.`);
+              assert.ok(html.includes(`data-composition="${c}"`) && (html.match(/data-figure="/g) || []).length === ZONES[c].length && !/fill="#000"|<text/.test(html), `ERROR: ${preset}/${c}: figuras de menos, negros o texto.`);
+              // Nadie tapa a nadie, salvo en «superpuesta», donde encimarse un poco es la idea.
+              const sil = [...html.matchAll(/data-sil-d="([^"]+)"/g)].map((m) => m[1].split("M").filter(Boolean).map((r) => { const v = r.match(/-?\d+(?:\.\d+)?/g).map(Number); return Array.from({ length: v.length >> 1 }, (_, n) => [v[2 * n], v[2 * n + 1]]); }));
+              const within = (rs, [x, y]) => rs.reduce((o, r) => r.reduce((t, q, n) => { const w = r[(n + r.length - 1) % r.length]; return (q[1] > y) !== (w[1] > y) && x < ((w[0] - q[0]) * (y - q[1])) / (w[1] - q[1]) + q[0] ? !t : t; }, o), false);
+              for (let n = 1; n < sil.length; n++) for (let m = 0; m < n; m++) {
+                const pts = sil[n].flat(), hit = pts.filter((q) => within(sil[m], q)).length / pts.length;
+                assert.ok(hit <= (c === "superpuesta" ? 0.35 : 0.02), `ERROR: ${preset}/${c}: la figura ${n} tapa ${Math.round(hit * 100)} % de la ${m}.`);
+              }
+              await breathe();
+              const img = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215.9 279.4"><defs>${d.defs.join("")}</defs><rect width="216" height="280" fill="#fff"/>${html}</svg>`, { fitTo: { mode: "width", value: 864 } }).render();
+              const q = analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 4, { inner: { x0: 59, y0: 59, x1: 805, y1: 1058 } }), v = qualityVerdict(q, pg.w * pg.h, QUALITY_LIMITS);
+              assert.ok(v.ok && q.blankMm < 20, `ERROR: ${preset}/${c}: ${v.reasons.join("; ")} (hueco ${q.blankMm.toFixed(1)} mm).`);
+            }
+            const html = async (...x) => (await draw(...x)).body.join("");
+            assert.ok(!(await html("zen_figure_cats", 5, {}, 1)).includes("data-composition") && (await html("zen_figure_cats", 5, {}, 2)).includes("data-composition"), "ERROR: la mezcla no reparte las páginas.");
+            assert.ok(!(await html("zen_figure_cats", 5, { figureGroups: "off" }, 2)).includes("data-composition") && (await html("zen_figure_cats", 5, { figureGroups: "all" }, 1)).includes("data-composition"), "ERROR: el control de figuras por página no manda.");
+            assert.ok(!(await html("zen_figure_tarot", 5, { figureGroups: "all" }, 2)).includes("data-composition"), "ERROR: una carta del tarot no se agrupa.");
           }
           for (const k of Object.keys(SETS)) for (const f of RETIRED_FIGURES) assert.ok(!SETS[k].includes(f), `ERROR: ${f} sigue en el repertorio ${k}.`);
           assert.ok(SETS.dino.includes("trex"), "ERROR: el T. rex debe estar en el libro de dinosaurios.");
-          const bipeds = ["trex", "allosaurus", "velociraptor", "spinosaurus", "parasaurolophus", "pachycephalosaurus", "iguanodon"];
-          assert.ok(!SETS.dinoOrigami.some((f) => bipeds.includes(f)) && !SETS.dinoOrigamiMix.some((f) => bipeds.includes(f)), "ERROR: un bípedo en el origami.");
+          // Dinosaurios geométricos: las facetas la cubren entera, sin solapes ni astillas.
+          const areaOf = (p) => Math.abs(p.reduce((acc, a, i) => { const b = p[(i + 1) % p.length]; return acc + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+          assert.ok(SETS.dinoOrigami.length === 24 && SETS.dinoOrigami.includes("trex"), `ERROR: origami con ${SETS.dinoOrigami.length} dinosaurios.`);
+          for (const f of [...SETS.dinoOrigami, ...SETS.cryptids, ...SETS.tarot, ...SETS.tarotDark, ...SETS.arts, ...SETS.wonders, ...Object.keys(FG).filter((f) => FG[f].geo)]) for (const q of FG[f].parts) {
+            const whole = areaOf(q.cmds.filter((c) => c[0] !== "Z").map((c) => [c[1], c[2]])), sum = q.facets.reduce((acc, p) => acc + areaOf(p), 0);
+            assert.ok(Math.abs(whole - sum) < 1e-6, `ERROR: ${f}: las facetas no cubren la pieza (${sum.toFixed(3)} de ${whole.toFixed(3)}).`);
+            // Convexa: todos los giros en el mismo sentido (cualquiera de los dos).
+            const turns = (p) => p.map((b, i) => { const a = p[(i + p.length - 1) % p.length], c = p[(i + 1) % p.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); });
+            assert.ok(q.facets.every((p) => { const t = turns(p); return t.every((v) => v > -1e-6) || t.every((v) => v < 1e-6); }), `ERROR: ${f}: faceta no convexa.`);
+          }
           for (const r of RB.filter((x) => !x.style.startsWith("zen_flow"))) for (let k = 0; k < pick([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).length; k++) {
             const d = { body: [], defs: [] };
             await generateZentangle(d, { seed: 900 + k, presetName: r.style, overrides: { seed: 900 + k, figurePage: k }, areaMm: { x: 12.7, y: 12.7, w: 190.5, h: 254 }, pageIndex: k, bookSeed: 31 });
@@ -1620,6 +1786,10 @@ async function runTests() {
         assert.ok(first4.every((v) => v >= med), "ERROR: las primeras páginas del escaparate no están entre las mejores.");
         const rest = o.filter((_, slot) => !items[slot].pinned).slice(4).filter((i) => !o.slice(0, 5).includes(i));
         assert.deepStrictEqual(rest, [...rest].sort((a, b) => a - b), "ERROR: el escaparate mezcla el resto de las páginas.");
+        // Con varias figuras y de una sola se alternan: ninguna clase acapara la muestra.
+        const mixed = Array.from({ length: 12 }, (_, i) => ({ score: i % 3 === 2 ? 0.9 : 0.3 + i / 100, group: i % 3 === 2 }));
+        assert.deepStrictEqual(order(mixed).slice(0, 4).map((i) => mixed[i].group), [false, true, false, true], "ERROR: el escaparate junta las páginas de varias figuras.");
+        assert.deepStrictEqual(order(mixed.map((x) => ({ ...x, group: true }))).slice(0, 4), [2, 5, 8, 11], "ERROR: con todas de varias figuras mandan las mejores.");
         const w = order(items, { count: 4, windowFraction: 1 / 3 });
         for (const slot of [0, 1, 2, 4]) assert.ok(w[slot] < Math.ceil(20 / 3), "ERROR: con ventana se adelantó una página del final.");
         assert.ok(score({ coverage: 0.4, contrast: 0.3 }) > score({ coverage: 0.1, contrast: 0.0 }), "ERROR: la puntuación del escaparate no premia cobertura y contraste.");
@@ -1655,20 +1825,19 @@ async function runTests() {
         assert.strictEqual(sizes.length, 2, "ERROR: el PDF de prueba debía tener 2 páginas.");
         for (const [w, h] of sizes) assert.ok(Math.abs(w / 25.4 - 8.625) < 1e-6 && Math.abs(h / 25.4 - 11.25) < 1e-6, `ERROR: PDF con sangrado de ${w / 25.4}×${h / 25.4} in (KDP pide 8.625×11.25).`);
       }
-      // Los bigotes del koi no forman parte de la silueta: si pasan del marco, se recortan.
+      // Los bigotes del koi no forman parte de la silueta, pero el encaje los cuenta: caben
+      // enteros sin recorte. Con encuadre ampliado, lo que pasa del marco sí se recorta.
       {
         const { generateZenFigure } = await import("./js/generators/figure.js");
-        let clipped = 0;
-        for (let k = 0; k < 12; k++) {
+        for (const figureLayout of ["center", "zoom"]) for (let k = 0; k < 12; k++) {
           const d = { body: [], defs: [] };
-          await generateZenFigure(d, { seed: 5000 + k * 77, areaMm: { x: 12, y: 12, w: 184, h: 248 }, figureName: "koi", figureLayout: "center", figureBackground: "none", hiddenFigures: false });
+          await generateZenFigure(d, { seed: 5000 + k * 77, areaMm: { x: 12, y: 12, w: 184, h: 248 }, figureName: "koi", figureLayout, figureBackground: "none", hiddenFigures: false });
           const g = d.body.find((x) => x.includes('data-figure="koi"'));
           const top = Math.min(...[...g.matchAll(/<path d="([^"]+)" fill="none"/g)].slice(-1).flatMap((m) => [...m[1].matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((q) => +q[1])));
           const isClipped = /data-sil-d="[^"]*"><g clip-path=/.test(g);
-          if (isClipped) clipped++;
+          assert.strictEqual(isClipped, figureLayout === "zoom", `ERROR: koi @${k} (${figureLayout}): recorte al marco inesperado.`);
           assert.ok(top >= 12 || isClipped, `ERROR: los bigotes del koi @${k} salen del marco (y = ${top}).`);
         }
-        assert.ok(clipped > 0, "ERROR: la muestra ya no contiene ningún koi que toque el marco: elige otras semillas.");
       }
       console.log("✓ Pliegos como en el libro impreso, id sin choques, medidas de sangrado de KDP y nada fuera del marco.");
     }

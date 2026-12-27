@@ -869,6 +869,20 @@
           </div>
           <div id="bookRecipes" class="recipes" role="group" aria-label="Tipos de libro"></div>
           <p id="recipeHint" class="hint" aria-live="polite">Elige una tarjeta: fija el estilo y las opciones del libro.</p>
+          <div class="form-row" id="zLevelRow">
+            <div style="grid-column: span 2">
+              <label for="zLevel">Dificultad del zentangle</label>
+              <select id="zLevel" aria-describedby="zLevelHint"><option value="">Automática: la del estilo</option><option value="1">1 · Muy fácil</option><option value="2">2 · Fácil</option><option value="3">3 · Media</option><option value="4">4 · Difícil</option><option value="5">5 · Muy difícil</option></select>
+              <p id="zLevelHint" class="hint">Más nivel: patrones más finos, más piezas y más tiempo por página.</p>
+            </div>
+          </div>
+          <div class="form-row" id="zGroupsRow">
+            <div style="grid-column: span 2">
+              <label for="zGroups">Figuras por página</label>
+              <select id="zGroups" aria-describedby="zGroupsHint"><option value="">Automático: lo del estilo</option><option value="off">Una grande en cada página</option><option value="some">Mezcla: una de cada tres páginas lleva varias</option><option value="all">Varias en todas las páginas</option></select>
+              <p id="zGroupsHint" class="hint">Con varias, una manda y las demás acompañan en otro tamaño y lugar. Hay siete composiciones.</p>
+            </div>
+          </div>
           <select id="zPreset" class="visually-hidden" tabindex="-1" aria-hidden="true">
                 <optgroup label="🎲 Aleatorio">
                   <option value="best_sellers">💰 Más vendidos — mezcla de los estilos más rentables para KDP</option>
@@ -905,7 +919,7 @@
                   <option value="sampler_circles">Muestrario círculos (tinta)</option>
                   <option value="sampler_coloring">Muestrario círculos (para colorear)</option>
                   <option value="sampler_squares">Muestrario cuadros (tinta)</option>
-                  <option value="sampler_mini">Muestrario mini (48 unidades)</option>
+                  <option value="sampler_mini">Muestrario mini (30 unidades)</option>
                   <option value="sampler_hex">⬡ Panal hexagonal (para colorear)</option>
                   <option value="sampler_octagons">Octógonos + cuadros (para colorear)</option>
                   <option value="sampler_dodecagons">Dodecágonos + hexágonos (para colorear)</option>
@@ -921,14 +935,17 @@
                   <option value="zen_figure_glass">🪟 Vitral (piezas lisas con plomo)</option>
                   <option value="zen_flow_mix">🌀 Flujo de patrones (página completa, sin figura)</option>
                   <option value="zen_flow_bands">🌊 Flujo en bandas curvas (página completa)</option>
-                  <option value="zen_flow_radial">☀️ Estallido radial (página completa)</option>
+                  <option value="zen_flow_radial">☀️ Estallido desde una esquina (página completa)</option>
                   <option value="zen_flow_mandala">🕉️ Mandala (página completa, anillos y roseta central)</option>
                   <option value="zen_figure_dino">🦖 Dinosaurios y prehistoria (ciencia)</option>
                   <option value="zen_figure_dino_origami">🦕 Dinosaurios origami (líneas rectas)</option>
                   <option value="zen_figure_bio">🧬 Biología: neurona, ADN, células... (ciencia)</option>
                   <option value="zen_figure_cryptids">👣 Críptidos del mundo (Pie Grande, Nessie, yeti…)</option>
                   <option value="zen_figure_kids">🧸 Animales tiernos (infantil: búho, gato, oso...)</option>
-                  <option value="zen_figure_tarot">🔮 Tarot (los 22 arcanos mayores, con marco de carta)</option>
+                  <option value="zen_figure_tarot">🔮 Tarot animado (78 cartas con personajes sin cara)</option>
+                  <option value="zen_figure_tarot_dark">🌑 Tarot oscuro (78 cartas de símbolos góticos)</option>
+                  <option value="zen_figure_arts">🎭 Siete bellas artes (28 láminas)</option>
+                  <option value="zen_figure_wonders">🏛️ Maravillas del mundo (24 láminas)</option>
                   <option value="zen_figure_ocean">🐢 Océano (tortuga, medusa, pulpo, ballena…)</option>
                   <option value="zen_figure_cats">🐱 Gatos (dormido, en caja, en taza, en la luna…)</option>
                   <option value="zen_figure_birds">🦜 Aves (colibrí, tucán, flamenco, pavo real…)</option>
@@ -1358,6 +1375,10 @@
           <p class="group-label">Contenido del libro</p>
           <div class="toggles">
             <label class="toggle"><input type="checkbox" id="bookProgressive" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📈 Dificultad progresiva</b><small>De fácil a difícil, con nivel y tiempo en cada página</small></span></label>
+            <div class="form-row" id="bookLevelRange" hidden>
+              <div><label for="bookLevelMin">Empieza en el nivel</label><select id="bookLevelMin"><option value="1">1 · Muy fácil</option><option value="2">2 · Fácil</option><option value="3">3 · Media</option><option value="4">4 · Difícil</option><option value="5">5 · Muy difícil</option></select></div>
+              <div><label for="bookLevelMax">Termina en el nivel</label><select id="bookLevelMax"><option value="1">1 · Muy fácil</option><option value="2">2 · Fácil</option><option value="3">3 · Media</option><option value="4">4 · Difícil</option><option value="5" selected>5 · Muy difícil</option></select></div>
+            </div>
             <label class="toggle"><input type="checkbox" id="bookGuide" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>📘 Guía de tangles y pasaporte</b><small>Paso a paso al inicio, pasaporte al final</small></span></label>
             <label class="toggle"><input type="checkbox" id="bookSpreads" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>↔️ Dobles páginas</b><small>1 de cada 8 diseños sigue en la página de enfrente</small></span></label>
             <label class="toggle"><input type="checkbox" id="bookTurn" /><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-text"><b>✏️ Páginas «Tu turno»</b><small>Figura vacía para dibujar tus propios tangles</small></span></label>
@@ -1399,7 +1420,10 @@
                 <option value="ocean">Océano</option>
                 <option value="birds">Aves</option>
                 <option value="cats">Gatos</option>
-                <option value="tarot">Tarot</option>
+                <option value="tarot">Tarot animado</option>
+                <option value="tarot_dark">Tarot oscuro</option>
+                <option value="arts">Siete bellas artes</option>
+                <option value="wonders">Maravillas del mundo</option>
                 <option value="christmas">Navidad</option>
               </select>
             </div>
@@ -1451,7 +1475,10 @@
                 <option value="ocean">Océano</option>
                 <option value="birds">Aves</option>
                 <option value="cats">Gatos</option>
-                <option value="tarot">Tarot</option>
+                <option value="tarot">Tarot animado</option>
+                <option value="tarot_dark">Tarot oscuro</option>
+                <option value="arts">Siete bellas artes</option>
+                <option value="wonders">Maravillas del mundo</option>
                 <option value="christmas">Navidad</option>
               </select>
             </div>

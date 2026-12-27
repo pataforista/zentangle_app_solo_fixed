@@ -7,7 +7,7 @@
 //
 // No hay una lista fija: los presets se agrupan por tipo leyendo
 // ZENTANGLE_PRESETS, de modo que cualquier preset nuevo entra solo en el sorteo.
-import { ZENTANGLE_PRESETS } from "./zentangle.presets.js";
+import { ZENTANGLE_PRESETS, RETIRED_STYLES } from "./zentangle.presets.js";
 import { TILING_NAMES } from "./samplerTilings.js";
 import { LAYOUT_TEMPLATES } from "./layoutTemplates.js";
 import { POOLS } from "./sampler.js";
@@ -17,7 +17,7 @@ export const RANDOM_STYLE_KEY = "random_all";
 // Variante para libros de colorear: excluye los estilos con rellenos negros.
 export const RANDOM_COLOR_KEY = "random_color";
 // "Más vendidos": mezcla curada de los estilos con más salida en libros para
-// colorear de KDP (mandalas, animales e iconos tiernos, mosaicos geométricos
+// colorear de KDP (animales e iconos tiernos, mosaicos geométricos
 // para adultos, zentangle con figura), todos sin rellenos negros.
 export const BESTSELLER_KEY = "best_sellers";
 export const isRandomKey = (key) => key === RANDOM_STYLE_KEY || key === RANDOM_COLOR_KEY || key === BESTSELLER_KEY;
@@ -37,7 +37,7 @@ export const isRandomKey = (key) => key === RANDOM_STYLE_KEY || key === RANDOM_C
 // deformar ni partir al azar). Fuera: sampler_icon_fractal (repetía iconos y
 // era de los peores en colorabilidad).
 export const BESTSELLERS = [
-  ["zen_figure", 6], ["zen_figure_facet", 1], ["zen_figure_glass", 1], ["icon_mandala", 2], ["zen_star", 2], ["classic_z_string", 2],
+  ["zen_figure", 7], ["zen_figure_facet", 1], ["zen_figure_glass", 1], ["zen_star", 2], ["classic_z_string", 3],
   ["sampler_icons", 2], ["eye_focus", 1], ["sampler_hex", 1], ["spiral_modern", 1], ["sampler_cairo", 1],
 ];
 
@@ -152,6 +152,7 @@ export const isColoringSafe = (p) => p.cellLayout !== "sampler" || p.samplerSoli
 export function randomStyleGroups({ cellsOnly = false, coloringOnly = false } = {}) {
   const groups = {};
   for (const [name, p] of Object.entries(ZENTANGLE_PRESETS)) {
+    if (RETIRED_STYLES.has(name) || ZENTANGLE_PRESETS[name].ownBook) continue;
     if (cellsOnly && NON_CELL.has(p.cellLayout)) continue;
     if (coloringOnly && !isColoringSafe(p)) continue;
     (groups[groupOf(name, p)] ||= []).push(name);

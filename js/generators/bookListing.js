@@ -4,7 +4,7 @@
 // Las palabras clave siguen las reglas de KDP: máximo 50 caracteres por casilla,
 // sin repetir palabras del título ni usar marcas registradas.
 
-import { BLOCKED_TERMS, ATTRIBUTION_ES, ATTRIBUTION_EN, THEME_LISTING, HIDDEN_TEXT } from "../core/kdpListing.js";
+import { BLOCKED_TERMS, ATTRIBUTION_ES, ATTRIBUTION_EN, THEME_LISTING, HIDDEN_TEXT, TEXTLESS_THEMES } from "../core/kdpListing.js";
 
 // ===================== CONFIGURACIÓN DE KDP =====================
 // Límites de KDP para palabras clave
@@ -13,6 +13,7 @@ export const KDP_KEYWORD_COUNT = 7;
 export const KDP_CATEGORY_COUNT = 3;
 
 // Costes y regalías de KDP: viven en js/core/kdpRates.js (con fuentes y fecha).
+import { levelSpan } from "../core/bookPlan.js";
 import { printCostUsd, royaltyPerSaleUsd, minPriceForPositiveRoyalty, KDP_RATES_AS_OF, KDP_PRINT_COSTS } from "../core/kdpRates.js";
 
 // KDP cobra tarifa de «tamaño grande» si el libro pasa de 6.12" de ancho o 9" de alto.
@@ -34,17 +35,17 @@ export const BILINGUAL_TITLES = {
     es: [
       "Figuras con patrones: libro para colorear para adultos",
       "Arte de patrones: diseños intrincados para relajarse",
-      "Mandalas y figuras: libro antiestrés para adultos",
+      "Figuras y mosaicos: libro antiestrés para adultos",
     ],
     en: [
       "Patterned Figures: Adult Coloring Book",
       "Pattern Art: Intricate Designs for Relaxation",
-      "Mandalas and Figures: Stress Relief Coloring Book for Adults",
+      "Figures and Mosaics: Stress Relief Coloring Book for Adults",
     ],
   },
   flow: {
-    es: ["Patrones para colorear: páginas completas de diseños relajantes", "Mandalas y flujos de patrones para colorear sin figuras", "Colorea patrones: libro antiestrés de página completa"],
-    en: ["Pattern Coloring Book: Full-Page Relaxing Designs for Adults", "Mandala and Flow Patterns to Color: No Figures, Just Patterns", "Color the Patterns: Full-Page Stress Relief Designs"],
+    es: ["Patrones para colorear: páginas completas de diseños relajantes", "Flujos de patrones para colorear sin figuras", "Colorea patrones: libro antiestrés de página completa"],
+    en: ["Pattern Coloring Book: Full-Page Relaxing Designs for Adults", "Flowing Patterns to Color: No Figures, Just Patterns", "Color the Patterns: Full-Page Stress Relief Designs"],
   },
   glass: {
     es: [
@@ -96,12 +97,12 @@ export const BILINGUAL_TITLES = {
   },
   kids: {
     es: [
-      "Animales tiernos para colorear: búhos, gatos y más",
+      "Animales y juguetes para colorear: búhos, gatos y más",
       "Animalitos con patrones: libro para colorear",
       "Animales con patrones: de fácil a difícil",
     ],
     en: [
-      "Cute Animals Coloring Book: Owls, Cats and More",
+      "Cute Animals and Toys Coloring Book: Owls, Cats and More",
       "Patterned Animals: Coloring Book for Kids",
       "Animals with Patterns: Easy to Difficult",
     ],
@@ -143,8 +144,20 @@ export const BILINGUAL_TITLES = {
     ],
   },
   tarot: {
-    es: ["Tarot para colorear: los 22 arcanos mayores", "Arcanos mayores con patrones para colorear"],
-    en: ["Tarot Coloring Book: The 22 Major Arcana", "Major Arcana: Patterned Tarot Designs to Color"],
+    es: ["Tarot para colorear: cartas geométricas con patrones", "Baraja de tarot para colorear para adultos"],
+    en: ["Tarot Coloring Book: Geometric Cards with Patterns", "Patterned Tarot Deck to Color for Adults"],
+  },
+  tarot_dark: {
+    es: ["Tarot oscuro para colorear: símbolos góticos", "Tarot de medianoche: libro para colorear"],
+    en: ["Dark Tarot Coloring Book: Gothic Symbols", "Midnight Tarot: Geometric Coloring Book"],
+  },
+  arts: {
+    es: ["Las siete bellas artes para colorear", "Bellas artes: láminas geométricas para colorear"],
+    en: ["The Seven Fine Arts Coloring Book", "Fine Arts: Geometric Pages to Color for Adults"],
+  },
+  wonders: {
+    es: ["Maravillas del mundo para colorear", "Monumentos del mundo: libro para colorear"],
+    en: ["Wonders of the World Coloring Book", "World Landmarks: Geometric Coloring Book"],
   },
   christmas: {
     es: [
@@ -168,7 +181,7 @@ export const KEYWORD_SUGGESTIONS = {
   adult: [
     "libro colorear adultos patrones",
     "colorear relajarse antiestrés",
-    "mandalas figuras intrincadas",
+    "figuras intrincadas detalladas",
     "doodle art adultos",
     "mindfulness colorear",
     "aprender dibujar patrones",
@@ -176,7 +189,7 @@ export const KEYWORD_SUGGESTIONS = {
   ],
   flow: [
     "patrones colorear adultos",
-    "mandalas antiestrés colorear",
+    "dibujo patrones antiestrés",
     "páginas completas patrones",
     "diseños abstractos colorear",
     "libro relajante adultos",
@@ -256,6 +269,9 @@ export const KEYWORD_SUGGESTIONS = {
     "pájaros relajantes",
   ],
   tarot: ["tarot colorear adultos", "arcanos mayores dibujos", "libro esotérico colorear", "regalo amantes tarot", "sol luna estrellas patrones", "cartas místicas", "relajación espiritual"],
+  tarot_dark: ["tarot colorear adultos", "cráneos y cuervos", "libro gótico colorear", "regalo amantes tarot", "símbolos esotéricos", "cartas místicas", "colorear medianoche"],
+  arts: ["arte colorear adultos", "música y danza dibujos", "regalo para artistas", "instrumentos musicales", "cine clásico", "láminas geométricas", "regalo profesor arte"],
+  wonders: ["monumentos colorear", "libro colorear viajes", "regalo para viajeros", "arquitectura famosa", "pirámides y templos", "láminas geométricas", "historia antigua"],
   christmas: [
     "navidad colorear adultos",
     "patrones navideños",
@@ -272,7 +288,7 @@ export const KEYWORD_SUGGESTIONS_EN = {
   adult: [
     "adult coloring book patterns",
     "stress relief coloring",
-    "intricate mandalas figures",
+    "intricate detailed figures",
     "doodle art adults",
     "mindfulness coloring",
     "learn draw patterns",
@@ -280,7 +296,7 @@ export const KEYWORD_SUGGESTIONS_EN = {
   ],
   flow: [
     "pattern coloring adults",
-    "mandala stress relief coloring",
+    "stress relief pattern coloring",
     "full page patterns",
     "abstract designs to color",
     "relaxing adult coloring",
@@ -360,6 +376,9 @@ export const KEYWORD_SUGGESTIONS_EN = {
     "birds relaxing",
   ],
   tarot: ["tarot coloring adults", "major arcana drawings", "mystical coloring book", "gift tarot lovers", "sun moon stars patterns", "witchy coloring pages", "spiritual relaxation"],
+  tarot_dark: ["tarot coloring adults", "skulls and ravens", "gothic coloring book", "gift tarot lovers", "occult symbols", "witchy coloring pages", "midnight coloring"],
+  arts: ["art coloring adults", "music and dance art", "gift for artists", "musical instruments", "classic cinema", "geometric coloring", "art teacher gift"],
+  wonders: ["landmarks coloring", "travel coloring book", "gift for travelers", "famous architecture", "pyramids and temples", "geometric coloring", "ancient history art"],
   christmas: [
     "christmas coloring adults",
     "holiday patterns",
@@ -428,6 +447,21 @@ export const CATEGORY_SUGGESTIONS = {
   tarot: [
     { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
     { code: "OCC024000", name: "Body, Mind & Spirit / Divination / Tarot" },
+    { code: "SEL030000", name: "Self-Help / Stress Management" },
+  ],
+  tarot_dark: [
+    { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
+    { code: "OCC024000", name: "Body, Mind & Spirit / Divination / Tarot" },
+    { code: "SEL030000", name: "Self-Help / Stress Management" },
+  ],
+  arts: [
+    { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
+    { code: "ART000000", name: "Art / General" },
+    { code: "SEL030000", name: "Self-Help / Stress Management" },
+  ],
+  wonders: [
+    { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
+    { code: "ARC000000", name: "Architecture / General" },
     { code: "SEL030000", name: "Self-Help / Stress Management" },
   ],
   christmas: [
@@ -521,10 +555,10 @@ export function generateBilingualListing(opts) {
 
   // Subtítulo
   const subtitleEs = flags.progressive
-    ? `${designs} diseños de fácil a difícil, ${flags.guide ? "con guía paso a paso" : "con nivel y tiempo en cada página"}`
+    ? `${designs} diseños ${levelSpan(flags)}, ${flags.guide ? "con guía paso a paso" : TEXTLESS_THEMES.has(theme) ? "sin texto en las ilustraciones" : "con nivel y tiempo en cada página"}`
     : `${designs} diseños originales para relajarse y concentrarse`;
   const subtitleEn = flags.progressive
-    ? `${designs} designs from easy to difficult, ${flags.guide ? "with step-by-step guide" : "with level and time on every page"}`
+    ? `${designs} designs ${levelSpan(flags, "en")}, ${flags.guide ? "with step-by-step guide" : TEXTLESS_THEMES.has(theme) ? "with no text on the art" : "with level and time on every page"}`
     : `${designs} original designs to relax and focus`;
 
   // Palabras clave (filtradas para no repetir palabras del título)
@@ -558,31 +592,37 @@ function generateDescription(opts, lang = "es") {
   const leads = {
     es: {
       adult: `${designs} ilustraciones originales para adultos: koi, colibrí, pluma, nautilus, rosa, mariposa, pavo real y composiciones abstractas, llenas de patrones de líneas, curvas y círculos.`,
-      flow: `${designs} páginas completas de patrones: bandas curvas y estallidos radiales con decenas de regiones, cada una con un diseño distinto para colorear.`,
+      flow: `${designs} páginas completas de patrones: bandas curvas y estallidos asimétricos con decenas de regiones, cada una con un diseño distinto para colorear.`,
       glass: `${designs} diseños estilo vitral: cada figura y su fondo se dividen en piezas grandes y lisas, rápidas y relajantes de colorear.`,
-      dino: `${designs} ilustraciones de criaturas prehistóricas: triceratops, estegosaurio, braquiosaurio, pterosaurio, plesiosaurio, amonite y más, cada una llena de patrones.`,
-      bio: `${designs} ilustraciones de biología: neurona, cerebro, ADN, célula vegetal y animal, mitocondria, virus, bacteria, corazón, ojo y más, llenas de patrones para colorear.`,
-      cryptids: `${designs} ilustraciones de criaturas legendarias del folclore: Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa y más.`,
-      kids: `${designs} animales tiernos para colorear: búho, gato, oso, conejo, pingüino, zorro, ballena, tortuga y más. Dibujos grandes, líneas gruesas y textos cortos, fáciles de leer.`,
-      ocean: `${designs} criaturas marinas para colorear: tortuga, medusa, ballena, koi, pulpo, cangrejo, caballito de mar y más, llenas de patrones oceánicos.`,
-      cats: `${designs} gatos con patrones para colorear: elegantes y tiernos, llenos de patrones relajantes.`,
-      birds: `${designs} ilustraciones de aves para colorear: colibrí, pavo real, tucán, flamenco, loro, cisne, búho y más, llenas de patrones detallados.`,
-      tarot: `${designs} ilustraciones originales de los arcanos mayores del tarot, de El Loco a El Mundo, cada una con su marco, número y nombre en español.`,
-      christmas: `${designs} diseños navideños para colorear: pino, muñeco de nieve, reno, corona, campana, galleta de jengibre y más, con patrones relajantes.`,
+      dino: `${designs} ilustraciones de criaturas prehistóricas: triceratops, estegosaurio, braquiosaurio, pterosaurio, plesiosaurio, arqueópterix, trilobite y más, cada una llena de patrones.`,
+      bio: `${designs} ilustraciones de biología: neurona, cerebro, ADN, célula vegetal y animal, pulmones, riñón, microscopio, metamorfosis, corazón, ojo y más, llenas de patrones para colorear.`,
+      cryptids: `${designs} ilustraciones de criaturas legendarias del folclore: Pie Grande, Nessie, yeti, chupacabras, Mothman, wendigo, hombre lobo y más, en formas geométricas para adultos.`,
+      kids: `${designs} dibujos para colorear: animales tiernos (búho, gato, oso, zorro) y juguetes de figuras básicas (cohete, robot, tren, velero). Dibujos grandes, líneas gruesas y textos cortos, fáciles de leer.`,
+      ocean: `${designs} criaturas marinas para colorear: tortuga, ballena, orca, tiburón, delfín, mantarraya, pulpo, langosta, caballito de mar y más, llenas de patrones oceánicos.`,
+      cats: `${designs} gatos con patrones para colorear: geométricos, de perfil, en retrato y tiernos, llenos de patrones relajantes.`,
+      birds: `${designs} ilustraciones de aves para colorear: colibrí, águila, quetzal, garza, pelícano, pavo real, tucán, búho y más, llenas de patrones detallados.`,
+      tarot: `${designs} cartas del tarot con dibujos originales de formas geométricas y personajes sin rostro, en orden desde El Loco, sin texto.`,
+      tarot_dark: `${designs} cartas del tarot como símbolos geométricos góticos (cráneos, velas, cuervos y telarañas), en orden desde El Loco, sin texto.`,
+      arts: `${designs} láminas geométricas de las siete bellas artes (arquitectura, escultura, pintura, música, literatura, danza y cine), sin texto y llenas de patrones.`,
+      wonders: `${designs} láminas geométricas de monumentos: las maravillas antiguas, las modernas y sitios del patrimonio mundial, sin texto y llenas de patrones.`,
+      christmas: `${designs} diseños navideños para colorear: pino, reno, Papá Noel, cascanueces, ángel, trineo, casa de jengibre, flor de Nochebuena y más, con patrones relajantes.`,
     },
     en: {
       adult: `${designs} original illustrations for adults: koi, hummingbird, feather, nautilus, rose, butterfly, peacock and abstract compositions, filled with patterns of lines, curves and circles.`,
-      flow: `${designs} full-page pattern designs: flowing bands and radial bursts with dozens of regions, each filled with a different pattern to color.`,
+      flow: `${designs} full-page pattern designs: flowing bands and off-center bursts with dozens of regions, each filled with a different pattern to color.`,
       glass: `${designs} stained glass style designs: each figure and background divided into large, smooth pieces, quick and relaxing to color.`,
-      dino: `${designs} prehistoric creature illustrations: triceratops, stegosaurus, brachiosaurus, pterosaur, plesiosaur, ammonite and more, each filled with patterns.`,
-      bio: `${designs} biology illustrations: neuron, brain, DNA, plant and animal cells, mitochondria, virus, bacteria, heart, eye and more, filled with coloring patterns.`,
-      cryptids: `${designs} legendary folklore creature illustrations: Bigfoot, Nessie, yeti, chupacabra, Mothman, kraken, kappa and more.`,
-      kids: `${designs} cute animals to color: owl, cat, bear, rabbit, penguin, fox, whale, turtle and more. Big drawings, bold lines and short texts in simple Spanish.`,
-      ocean: `${designs} sea creatures to color: turtle, jellyfish, whale, koi, octopus, crab, seahorse and more, filled with ocean patterns.`,
-      cats: `${designs} patterned cats to color: elegant and cute, filled with relaxing patterns.`,
-      birds: `${designs} bird illustrations to color: hummingbird, peacock, toucan, flamingo, parrot, swan, owl and more, filled with detailed patterns.`,
-      tarot: `${designs} original illustrations of the tarot Major Arcana, from The Fool to The World, each with its frame, number and name in Spanish.`,
-      christmas: `${designs} Christmas designs to color: tree, snowman, reindeer, wreath, bell, gingerbread cookie and more, with relaxing patterns.`,
+      dino: `${designs} prehistoric creature illustrations: triceratops, stegosaurus, brachiosaurus, pterosaur, plesiosaur, archaeopteryx, trilobite and more, each filled with patterns.`,
+      bio: `${designs} biology illustrations: neuron, brain, DNA, plant and animal cells, lungs, kidney, microscope, metamorphosis, heart, eye and more, filled with coloring patterns.`,
+      cryptids: `${designs} legendary folklore creature illustrations: Bigfoot, Nessie, yeti, chupacabra, Mothman, wendigo, dogman and more, in geometric shapes for adults.`,
+      kids: `${designs} drawings to color: cute animals (owl, cat, bear, fox) and toys built from simple shapes (rocket, robot, train, sailboat). Big drawings, bold lines and short texts in simple Spanish.`,
+      ocean: `${designs} sea creatures to color: turtle, whale, orca, shark, dolphin, manta ray, octopus, lobster, seahorse and more, filled with ocean patterns.`,
+      cats: `${designs} patterned cats to color: geometric, in profile, in portrait and cute, filled with relaxing patterns.`,
+      birds: `${designs} bird illustrations to color: hummingbird, eagle, quetzal, heron, pelican, peacock, toucan, owl and more, filled with detailed patterns.`,
+      tarot: `${designs} tarot cards with original geometric art and faceless characters, in order from The Fool, with no text on the art.`,
+      tarot_dark: `${designs} tarot cards drawn as gothic geometric symbols (skulls, candles, ravens and cobwebs), in order from The Fool, with no text on the art.`,
+      arts: `${designs} geometric pages on the seven fine arts (architecture, sculpture, painting, music, literature, dance and film), with no text on the art and filled with patterns.`,
+      wonders: `${designs} geometric pages of world landmarks: the ancient wonders, the modern ones and World Heritage sites, with no text on the art and filled with patterns.`,
+      christmas: `${designs} Christmas designs to color: tree, reindeer, Santa Claus, nutcracker, angel, sleigh, gingerbread house, poinsettia and more, with relaxing patterns.`,
     },
   };
 
@@ -591,8 +631,8 @@ function generateDescription(opts, lang = "es") {
   const extras = [];
   if (flags.progressive) {
     extras.push(lang === "es"
-      ? (theme === "kids" ? "• De fácil a difícil: cada página dice su nivel, del 1 al 5." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y tiempo aproximado.")
-      : (theme === "kids" ? "• From easy to hard: each page shows its level, 1 to 5." : "• Progressive difficulty: each page shows its level (1 to 5) and estimated time."));
+      ? (theme === "kids" ? `• ${levelSpan(flags).replace(/^d/, "D")}: cada página dice su nivel.` : TEXTLESS_THEMES.has(theme) ? "• Dificultad progresiva: de los dibujos más sencillos a los más detallados." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y tiempo aproximado.")
+      : (theme === "kids" ? `• ${levelSpan(flags, "en").replace(/^./, (c) => c.toUpperCase())}: each page shows its level.` : TEXTLESS_THEMES.has(theme) ? "• Progressive difficulty: from the simplest drawings to the most detailed." : "• Progressive difficulty: each page shows its level (1 to 5) and estimated time."));
   }
   if (flags.guide) {
     extras.push(lang === "es"

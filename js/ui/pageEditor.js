@@ -7,6 +7,7 @@ import {
   makeBookPage, slotOf, historyWith, keepOrDropSvg, svgSize, isFlagged, renderBookGrid, refreshExtras, updateBookSummary,
   updateBookButton, updateQualitySummary, reviewIsFresh, showBookReview
 } from "./review.js";
+import { pageDifficulty, difficultyOfLevel } from "../core/bookPlan.js";
 import { pageSeed } from "../core/bookSeeds.js";
 import { saveCurrentBook } from "../core/bookStorage.js";
 import { figureNameEs } from "../core/figureNames.js";
@@ -137,6 +138,8 @@ export function openChooser(i = null) {
   }
   const where = el("select", { id: "chooserWhere" }, el("option", { value: String(review.pages.length), textContent: "Al final" }), el("option", { value: "0", textContent: "Al principio" }),
     ...review.pages.slice(0, -1).map((_, k) => el("option", { value: String(k + 1), textContent: `Después del ${k + 1}` })));
+  const hard = el("select", { id: "chooserLevel" }, el("option", { value: "", textContent: old ? "La que tiene" : "La que le toca" }),
+    ...["muy fácil", "fácil", "media", "difícil", "muy difícil"].map((t, k) => el("option", { value: String(k + 1), textContent: `${k + 1} · ${t}` })));
   const more = el("button", { type: "button", className: "btn btn-secondary", id: "chooserMore", textContent: `↻ Otras ${PROPOSALS}` });
   const close = el("button", { type: "button", className: "btn btn-secondary", textContent: "✕ Cerrar" });
   const field = (text, control) => el("label", { className: "chooser-field" }, el("span", { textContent: text }), control);
@@ -144,7 +147,7 @@ export function openChooser(i = null) {
   const dlg = el("dialog", { className: "chooser" },
     el("div", { className: "chooser-head" }, el("h2", { id: "chooserTitle", textContent: old ? `Cambiar el diseño ${i + 1}` : "Añadir un diseño" }), close),
     el("p", { className: "hint", textContent: "Toca el que más te guste. Todos pasan por el mismo control de calidad que el resto del libro." }),
-    el("div", { className: "chooser-bar" }, field("Qué dibujar", sel), ...(old ? [] : [field("Dónde", where)]), more), grid);
+    el("div", { className: "chooser-bar" }, field("Qué dibujar", sel), field("Dificultad", hard), ...(old ? [] : [field("Dónde", where)]), more), grid);
   dlg.setAttribute("aria-labelledby", "chooserTitle");
   if (choices.length < 2) sel.disabled = true;
 
@@ -177,7 +180,8 @@ export function openChooser(i = null) {
     for (let k = 0; k < PROPOSALS; k++) {
       const t = ++tries;
       // Dificultad: la de su puesto; la de una página nueva, según dónde caiga.
-      const level = old ? old.level : review.flags?.progressive ? Number(where.value) / Math.max(1, review.pages.length) : undefined;
+      const auto = old ? old.level : review.flags?.progressive ? pageDifficulty({ t: Number(where.value) / Math.max(1, review.pages.length), flags: review.flags }) : undefined;
+      const level = hard.value ? difficultyOfLevel(hard.value) : auto;
       let page;
       try {
         page = await makeBookPage(review.g, pageSeed(review.baseSeed, slot, t), slot, review.baseSeed, review, { pick: choice.picks(k) || undefined, level });

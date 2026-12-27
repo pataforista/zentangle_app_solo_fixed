@@ -10,6 +10,7 @@
 //   - Todo el arte lineal es original de la app; nada se copia de otros libros.
 
 // Palabras que nunca deben ir en título, subtítulo ni palabras clave.
+import { levelSpan } from "./bookPlan.js";
 export const BLOCKED_TERMS = ["zentangle", "zendala", "zendoodle", "czt", "certified zentangle", "bijou", "zentomology"];
 
 export const containsBlocked = (text) => BLOCKED_TERMS.find((t) => String(text).toLowerCase().includes(t)) || null;
@@ -26,9 +27,9 @@ export const THEME_LISTING = {
     keywords: ["libro para colorear adultos patrones", "colorear para relajarse antiestrés", "patrones intrincados animales y flores", "doodle art para colorear adultos", "libro colorear mindfulness", "aprender a dibujar patrones paso a paso", "regalo para adultos que colorean"],
   },
   flow: {
-    titles: ["Patrones para colorear: páginas completas de diseños relajantes", "Mandalas y flujos de patrones para colorear: páginas completas sin figuras", "Colorea patrones: libro antiestrés de página completa"],
-    lead: (n) => `${n} páginas completas de patrones: bandas curvas y estallidos radiales con decenas de regiones, cada una con un diseño distinto para colorear.`,
-    keywords: ["patrones para colorear adultos", "mandalas antiestrés para colorear", "páginas completas patrones", "colorear diseños abstractos", "libro colorear relajante adultos", "regalo creativo colorear", "arte antiestrés líneas"],
+    titles: ["Patrones para colorear: páginas completas de diseños relajantes", "Flujos de patrones para colorear: páginas completas sin figuras", "Colorea patrones: libro antiestrés de página completa"],
+    lead: (n) => `${n} páginas completas de patrones: bandas curvas y estallidos asimétricos con decenas de regiones, cada una con un diseño distinto para colorear.`,
+    keywords: ["patrones para colorear adultos", "dibujo de patrones antiestrés", "páginas completas patrones", "colorear diseños abstractos", "libro colorear relajante adultos", "regalo creativo colorear", "arte antiestrés líneas"],
   },
   glass: {
     titles: ["Vitrales para colorear: libro relajante para adultos", "Mosaicos de vitral para colorear: figuras de piezas grandes", "Colorea un vitral: diseños sencillos y relajantes"],
@@ -47,12 +48,12 @@ export const THEME_LISTING = {
   },
   cryptids: {
     titles: ["Críptidos para colorear: Nessie, Mothman y más", "Criaturas misteriosas del mundo: libro para colorear", "Monstruos legendarios para colorear con patrones"],
-    lead: (n) => `${n} ilustraciones de criaturas legendarias del folclore: Nessie, Mothman, kraken, alien gris, ovni, Wendigo, hombre rana y más.`,
+    lead: (n) => `${n} ilustraciones de criaturas legendarias del folclore: Nessie, Mothman, kraken, wendigo, hombre lobo, chupacabras y más, en formas geométricas para adultos.`,
     keywords: ["críptidos para colorear", "nessie mothman para colorear", "monstruos legendarios colorear", "misterio y folclore para colorear", "regalo fans de lo paranormal", "ovnis y aliens para colorear", "criaturas míticas colorear adultos"],
   },
   kids: {
-    titles: ["Animales tiernos para colorear: búhos, gatos, osos y más", "Mi libro de animales con patrones para colorear", "Animalitos para colorear de fácil a difícil"],
-    lead: (n) => `${n} animales tiernos para colorear: búho, gato, oso, conejo, pingüino, zorro, ballena, tortuga y más. Dibujos grandes, líneas gruesas y textos cortos, fáciles de leer.`,
+    titles: ["Animales y juguetes para colorear: búhos, gatos, robots y más", "Mi libro de animales y juguetes con patrones para colorear", "Animales y juguetes para colorear de fácil a difícil"],
+    lead: (n) => `${n} dibujos para colorear: animales tiernos (búho, gato, oso, pingüino, zorro, ballena) y juguetes de figuras básicas (cohete, robot, tren, velero). Dibujos grandes, líneas gruesas y textos cortos, fáciles de leer.`,
     keywords: ["libro para colorear niños animales", "animales kawaii para colorear", "colorear niños 6 a 10 años", "libro colorear fácil animales", "regalo niños colorear", "animales con patrones colorear", "actividades para niños colorear"],
   },
   ocean: {
@@ -71,9 +72,24 @@ export const THEME_LISTING = {
     keywords: ["gatos para colorear adultos", "gatitos tiernos para colorear", "regalo amantes de los gatos", "felinos con patrones", "gatos kawaii colorear", "colorear para relajarse antiestrés", "gatos antiestrés"],
   },
   tarot: {
-    titles: ["Tarot para colorear: los 22 arcanos mayores", "Arcanos mayores con patrones para colorear", "Tarot: libro para colorear para adultos"],
-    lead: (n) => `${n} ilustraciones originales de los arcanos mayores del tarot, de El Loco a El Mundo, cada una con su marco, número y nombre, llenas de patrones.`,
-    keywords: ["tarot para colorear adultos", "arcanos mayores dibujos", "libro esotérico para colorear", "regalo amantes del tarot", "sol luna y estrellas", "colorear para relajarse antiestrés", "cartas místicas con patrones"],
+    titles: ["Tarot para colorear: cartas geométricas con patrones", "Baraja de tarot para colorear para adultos", "Tarot: libro para colorear para adultos"],
+    lead: (n) => `${n} cartas del tarot con dibujos originales de formas geométricas y personajes sin rostro, en orden desde El Loco, sin texto y llenas de patrones.`,
+    keywords: ["tarot para colorear adultos", "arcanos mayores dibujos", "libro esotérico para colorear", "regalo amantes del tarot", "baraja de tarot dibujos", "colorear para relajarse antiestrés", "cartas místicas con patrones"],
+  },
+  tarot_dark: {
+    titles: ["Tarot oscuro para colorear: símbolos góticos", "Tarot de medianoche: libro para colorear", "Tarot gótico para colorear para adultos"],
+    lead: (n) => `${n} cartas del tarot como símbolos geométricos góticos (cráneos, velas, cuervos y telarañas), en orden desde El Loco, sin texto y llenas de patrones.`,
+    keywords: ["tarot para colorear adultos", "cráneos y cuervos para colorear", "libro gótico para colorear", "regalo amantes del tarot", "símbolos esotéricos dibujos", "colorear medianoche adultos", "cartas místicas con patrones"],
+  },
+  arts: {
+    titles: ["Las siete bellas artes para colorear", "Bellas artes: láminas geométricas para colorear", "Arte, música y cine para colorear para adultos"],
+    lead: (n) => `${n} láminas geométricas de las siete bellas artes: arquitectura, escultura, pintura, música, literatura, danza y cine, sin texto y llenas de patrones.`,
+    keywords: ["libro para colorear de arte", "música y danza dibujos", "regalo para artistas", "instrumentos musicales dibujos", "cine clásico dibujos", "colorear geométrico adultos", "regalo profesor de arte"],
+  },
+  wonders: {
+    titles: ["Maravillas del mundo para colorear", "Monumentos del mundo: libro para colorear", "Maravillas antiguas y modernas para colorear"],
+    lead: (n) => `${n} láminas geométricas de monumentos: las maravillas antiguas, las modernas y sitios del patrimonio mundial, sin texto y llenas de patrones.`,
+    keywords: ["monumentos del mundo dibujos", "libro colorear viajes adultos", "regalo para viajeros", "arquitectura famosa dibujos", "pirámides y templos", "colorear geométrico adultos", "historia antigua dibujos"],
   },
   christmas: {
     titles: ["Navidad para colorear: patrones navideños relajantes", "Navidad con patrones: libro festivo para colorear", "Pinos, copos y velas para colorear"],
@@ -89,12 +105,14 @@ export function hiddenFiguresIn(presetKey, preset = {}) {
   if (!/^zen_figure/.test(presetKey || "") || ["facet", "glass"].includes(preset.figureStyle) || preset.hiddenFigures === false) return "none";
   return preset.origamiMix?.length ? "some" : "all";
 }
+// Libros sin una sola palabra en las ilustraciones: ni rótulos ni pie con el nivel.
+export const TEXTLESS_THEMES = new Set(["tarot", "tarot_dark", "arts", "wonders"]);
 export const HIDDEN_TEXT = {
   es: { all: "• Figuras escondidas: en cada ilustración de figura se esconden siluetas para buscar (el pie de página dice cuántas).", some: "• Figuras escondidas: en muchas ilustraciones se esconden siluetas para buscar (el pie de página dice cuántas)." },
   en: { all: "• Hidden figures: every figure page hides small silhouettes to find (the page footer tells you how many).", some: "• Hidden figures: many pages hide small silhouettes to find (the page footer tells you how many)." },
 };
 
-// content: "figures" (solo figuras), "mixed" (figuras + mandalas y otros) u
+// content: "figures" (solo figuras), "mixed" (figuras + composiciones geométricas) u
 // "other" (estilos sin figuras). noBlack: ningún diseño tiene rellenos negros.
 export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = {}, spreads = 0, turnPages = 0, blank = true, content = "mixed", noBlack = true, theme = null, hidden = content === "other" ? "none" : content === "mixed" ? "some" : "all" }) {
   const T = THEME_LISTING[theme] || null;
@@ -104,17 +122,17 @@ export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = 
     "Doodle Art para colorear: figuras llenas de patrones",
   ];
   const subtitle = flags.progressive
-    ? `${designs} diseños de fácil a difícil, ${flags.guide ? "con guía paso a paso de patrones" : theme === "kids" ? "con su nivel en cada página" : "con nivel y tiempo en cada página"}`
+    ? `${designs} diseños ${levelSpan(flags)}, ${flags.guide ? "con guía paso a paso de patrones" : theme === "kids" ? "con su nivel en cada página" : TEXTLESS_THEMES.has(theme) ? "sin texto en las ilustraciones" : "con nivel y tiempo en cada página"}`
     : `${designs} diseños originales para relajarse y concentrarse`;
   const extras = [];
-  if (flags.progressive) extras.push(theme === "kids" ? "• De fácil a difícil: cada página dice su nivel, del 1 al 5." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y un tiempo aproximado.");
+  if (flags.progressive) extras.push(theme === "kids" ? `• ${levelSpan(flags).replace(/^d/, "D")}: cada página dice su nivel.` : TEXTLESS_THEMES.has(theme) ? "• Dificultad progresiva: los primeros dibujos son los más sencillos y los últimos, los más detallados." : "• Dificultad progresiva: cada página indica su nivel (1 a 5) y un tiempo aproximado.");
   if (flags.guide) extras.push("• Guía paso a paso al inicio, de patrones básicos a avanzados, con recuadros para practicar y un pasaporte para marcar los que ya coloreaste.");
   if (spreads) extras.push(spreads === 1 ? "• 1 ilustración a doble página que continúa de una página a la otra." : `• ${spreads} ilustraciones a doble página que continúan de una página a la otra.`);
   if (turnPages) extras.push(`• ${turnPages} página${turnPages > 1 ? "s" : ""} «Tu turno» para dibujar tus propios patrones.`);
   const description = [
     T ? T.lead(designs) : content === "other"
       ? `${designs} ilustraciones originales para colorear, llenas de patrones de líneas, curvas y círculos.`
-      : `${designs} ilustraciones originales para colorear: figuras grandes (koi, colibrí, pluma, nautilus, polilla luna, mano hamsa, ánfora, loto) y composiciones abstractas, llenas de patrones de líneas, curvas y círculos${content === "mixed" ? ", más mandalas y composiciones geométricas" : ""}.`,
+      : `${designs} ilustraciones originales para colorear: figuras grandes (koi, colibrí, pluma, nautilus, polilla luna, mano hamsa, ánfora, loto) y composiciones abstractas, llenas de patrones de líneas, curvas y círculos${content === "mixed" ? ", más estrellas y composiciones geométricas" : ""}.`,
     "",
     ...(HIDDEN_TEXT.es[hidden] ? [HIDDEN_TEXT.es[hidden]] : []),
     blank
@@ -129,7 +147,7 @@ export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = 
   const keywords = T ? T.keywords : [
     "libro para colorear adultos patrones",
     "doodle art para colorear",
-    "mandalas y figuras para colorear",
+    "figuras y mosaicos para colorear",
     "colorear para relajarse antiestrés",
     "patrones intrincados animales",
     "aprender a dibujar patrones paso a paso",
