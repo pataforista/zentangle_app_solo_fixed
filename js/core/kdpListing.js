@@ -26,9 +26,9 @@ export const THEME_LISTING = {
     keywords: ["libro para colorear adultos patrones", "colorear para relajarse antiestrés", "patrones intrincados animales y flores", "doodle art para colorear adultos", "libro colorear mindfulness", "aprender a dibujar patrones paso a paso", "regalo para adultos que colorean"],
   },
   flow: {
-    titles: ["Patrones para colorear: páginas completas de diseños relajantes", "Mandalas y flujos de patrones para colorear: páginas completas sin figuras", "Colorea patrones: libro antiestrés de página completa"],
-    lead: (n) => `${n} páginas completas de patrones: bandas curvas y estallidos radiales con decenas de regiones, cada una con un diseño distinto para colorear.`,
-    keywords: ["patrones para colorear adultos", "mandalas antiestrés para colorear", "páginas completas patrones", "colorear diseños abstractos", "libro colorear relajante adultos", "regalo creativo colorear", "arte antiestrés líneas"],
+    titles: ["Patrones para colorear: páginas completas de diseños relajantes", "Flujos de patrones para colorear: páginas completas sin figuras", "Colorea patrones: libro antiestrés de página completa"],
+    lead: (n) => `${n} páginas completas de patrones: bandas curvas y estallidos asimétricos con decenas de regiones, cada una con un diseño distinto para colorear.`,
+    keywords: ["patrones para colorear adultos", "dibujo de patrones antiestrés", "páginas completas patrones", "colorear diseños abstractos", "libro colorear relajante adultos", "regalo creativo colorear", "arte antiestrés líneas"],
   },
   glass: {
     titles: ["Vitrales para colorear: libro relajante para adultos", "Mosaicos de vitral para colorear: figuras de piezas grandes", "Colorea un vitral: diseños sencillos y relajantes"],
@@ -94,7 +94,7 @@ export const HIDDEN_TEXT = {
   en: { all: "• Hidden figures: every figure page hides small silhouettes to find (the page footer tells you how many).", some: "• Hidden figures: many pages hide small silhouettes to find (the page footer tells you how many)." },
 };
 
-// content: "figures" (solo figuras), "mixed" (figuras + mandalas y otros) u
+// content: "figures" (solo figuras), "mixed" (figuras + composiciones geométricas) u
 // "other" (estilos sin figuras). noBlack: ningún diseño tiene rellenos negros.
 export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = {}, spreads = 0, turnPages = 0, blank = true, content = "mixed", noBlack = true, theme = null, hidden = content === "other" ? "none" : content === "mixed" ? "some" : "all" }) {
   const T = THEME_LISTING[theme] || null;
@@ -114,7 +114,7 @@ export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = 
   const description = [
     T ? T.lead(designs) : content === "other"
       ? `${designs} ilustraciones originales para colorear, llenas de patrones de líneas, curvas y círculos.`
-      : `${designs} ilustraciones originales para colorear: figuras grandes (koi, colibrí, pluma, nautilus, polilla luna, mano hamsa, ánfora, loto) y composiciones abstractas, llenas de patrones de líneas, curvas y círculos${content === "mixed" ? ", más mandalas y composiciones geométricas" : ""}.`,
+      : `${designs} ilustraciones originales para colorear: figuras grandes (koi, colibrí, pluma, nautilus, polilla luna, mano hamsa, ánfora, loto) y composiciones abstractas, llenas de patrones de líneas, curvas y círculos${content === "mixed" ? ", más estrellas y composiciones geométricas" : ""}.`,
     "",
     ...(HIDDEN_TEXT.es[hidden] ? [HIDDEN_TEXT.es[hidden]] : []),
     blank
@@ -129,7 +129,7 @@ export function kdpListing({ designs, pages, paperLabel = "8.5×11 in", flags = 
   const keywords = T ? T.keywords : [
     "libro para colorear adultos patrones",
     "doodle art para colorear",
-    "mandalas y figuras para colorear",
+    "figuras y mosaicos para colorear",
     "colorear para relajarse antiestrés",
     "patrones intrincados animales",
     "aprender a dibujar patrones paso a paso",

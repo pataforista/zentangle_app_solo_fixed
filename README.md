@@ -1,7 +1,7 @@
 # Generador de libros de patrones para colorear
 
 App web (sin servidor ni compilación) que genera diseños para colorear con
-patrones de líneas —figuras grandes llenas de tangles, mandalas, estrellas,
+patrones de líneas —figuras grandes llenas de tangles, estrellas,
 muestrarios— y arma el libro completo en PDF listo para Amazon KDP.
 
 ## Cómo usarla

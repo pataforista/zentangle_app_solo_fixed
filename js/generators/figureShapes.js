@@ -116,15 +116,16 @@ const FEATHER = (() => {
 })();
 const FEATHER_QUILL = limb([FEATHER_SPINE(0.12), FEATHER_SPINE(0), [-0.42, 0.92], [-0.46, 1.04]], [0.03, 0.032, 0.026, 0.016]);
 
-const PEA_N = 11;
-const PEA = Array.from({ length: PEA_N }, (_, k) => { const a = -PI / 2 + (k - (PEA_N - 1) / 2) * 0.262, len = 1.24, c = [0, 0.34];
-  const f = S([[0.1, -0.035], [0.6, -0.1], [0.94, -0.165], [1.14, -0.13], [len, 0], [1.14, 0.13], [0.94, 0.165], [0.6, 0.1], [0.1, 0.035]]);
+// Pavo real: siete plumas anchas y una cabeza que se deja colorear (con once salían astillas).
+const PEA_N = 7;
+const PEA = Array.from({ length: PEA_N }, (_, k) => { const a = -PI / 2 + (k - (PEA_N - 1) / 2) * 0.4, len = 1.26, c = [0, 0.34];
+  const f = S([[0.12, -0.05], [0.6, -0.17], [0.94, -0.25], [1.16, -0.18], [len, 0], [1.16, 0.18], [0.94, 0.25], [0.6, 0.17], [0.12, 0.05]]);
   const at = (r) => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
-  return { f: xform(f, c[0], c[1], a), e1: xform(ell(0, 0, 0.13, 0.095), ...at(1.03), a), e2: xform(ell(0, 0, 0.065, 0.05), ...at(1.05), a) }; });
-const PEA_ORDER = PEA.map((_, k) => k).sort((p, q) => Math.abs(q - 5) - Math.abs(p - 5));
-const PEA_BODY = symS([[0, -0.34], [0.1, -0.3], [0.125, -0.19], [0.09, -0.06], [0.1, 0.1], [0.2, 0.28], [0.25, 0.5], [0.18, 0.74], [0, 0.82]]);
-const PEA_CREST = [-0.42, 0, 0.42].map((a) => xform(S([[0, 0, 1], [0.012, -0.12], [0.05, -0.2], [0, -0.27], [-0.05, -0.2], [-0.012, -0.12]]), 0, -0.32, a));
-const PEA_LEGS = both(S([[0.05, 0.76, 1], [0.05, 0.92], [0.0, 1.0, 1], [0.09, 0.98, 1], [0.18, 1.0, 1], [0.12, 0.91], [0.12, 0.74, 1]]));
+  return { f: xform(f, c[0], c[1], a), e1: xform(ell(0, 0, 0.17, 0.15), ...at(0.99), a), e2: xform(ell(0, 0, 0.085, 0.075), ...at(1.02), a) }; });
+const PEA_ORDER = PEA.map((_, k) => k).sort((p, q) => Math.abs(q - 3) - Math.abs(p - 3));
+const PEA_BODY = symS([[0, -0.4], [0.17, -0.35], [0.22, -0.2], [0.15, -0.03], [0.17, 0.12], [0.28, 0.3], [0.33, 0.52], [0.23, 0.76], [0, 0.84]]), PEA_FACE = ell(0, -0.2, 0.17, 0.15);
+const PEA_CREST = [-0.42, 0, 0.42].map((a) => xform(S([[0, 0, 1], [0.02, -0.08], [0.07, -0.16], [0, -0.25], [-0.07, -0.16], [-0.02, -0.08]]), 0, -0.36, a));
+const PEA_LEGS = both(S([[0.06, 0.78, 1], [0.06, 0.92], [0.04, 1.02], [0.22, 1.02], [0.16, 0.9], [0.16, 0.74, 1]]));
 
 const LUNA_UP = S([[0.04, -0.34, 1], [0.18, -0.6], [0.48, -0.8], [0.84, -0.86], [1.02, -0.8], [0.94, -0.66], [0.9, -0.44], [0.82, -0.24], [0.56, -0.12], [0.28, -0.08], [0.05, -0.08, 1]]);
 const LUNA_LOW = S([[0.05, -0.1, 1], [0.3, -0.08], [0.56, 0.0], [0.64, 0.18], [0.54, 0.36], [0.42, 0.52], [0.42, 0.72], [0.54, 0.9], [0.5, 1.04], [0.36, 1.02], [0.24, 0.82], [0.2, 0.56], [0.14, 0.34], [0.05, 0.2, 1]]);
@@ -202,7 +203,6 @@ const CHROM = [limb([[-0.44, -0.86], [-0.32, -0.44], [-0.07, -0.06], [-0.34, 0.4
 const TARDI = S([[-0.94, -0.12], [-0.84, -0.32], [-0.62, -0.4], [-0.5, -0.36, 1], [-0.34, -0.52], [-0.12, -0.46, 1], [0.08, -0.56], [0.3, -0.44, 1], [0.5, -0.48], [0.66, -0.34, 1], [0.86, -0.24], [0.94, 0.04], [0.82, 0.28], [0.4, 0.36], [-0.2, 0.36], [-0.62, 0.28], [-0.88, 0.1]]);
 const tleg = (x, y, r) => xform(S([[-0.13, -0.12, 1], [-0.14, 0.1], [-0.1, 0.26], [0, 0.3], [0.1, 0.26], [0.14, 0.1], [0.13, -0.12, 1]]), x, y, r);
 const TARDI_LEGS = [[-0.56, 0.32, 0.18], [-0.14, 0.38, 0.06], [0.28, 0.38, -0.06], [0.74, 0.26, -0.42]];
-const TARDI_CLAWS = TARDI_LEGS.flatMap(([x, y, r]) => [-0.07, 0, 0.07].map((d) => { const c = Math.cos(r), s = Math.sin(r), p = [d, 0.26]; return xform(S([[-0.03, 0, 1], [0.0, 0.14, 1], [0.03, 0, 1]]), x + p[0] * c - p[1] * s, y + p[0] * s + p[1] * c, r - d * 3); }));
 
 const DIATOM_CELLS = (n, r, rx, ry) => Array.from({ length: n }, (_, k) => { const a = (k * TAU) / n; return xform(ell(0, 0, rx, ry), Math.cos(a) * r, Math.sin(a) * r, a); });
 
@@ -337,9 +337,9 @@ export const REDRAWN = {
   hummingbird: { rot: 0.05, parts: [{ cmds: HUM_BODY, strings: st(0.9, [1, 2], [2, 3]) }, { cmds: HUM_WINGS[0], strings: st(-0.6, [1, 1], [4, 5], { bShape: "chevron" }) }], back: [det(HUM_WINGS[1]), ...HUM_TAIL.map(det), line(HUM_BEAK)],
     deco: () => [...eye(-0.34, -0.58, 0.045), lines(L([-0.4, -0.44], [-0.24, -0.4], [-0.08, -0.46]))], silhouette: [HUM_BODY, ...HUM_WINGS, ...HUM_TAIL, HUM_BEAK], adult: true, hide: true },
   feather: { parts: [{ cmds: FEATHER, strings: st(PI / 2 - 0.32, [1, 1], [5, 6], { bShape: "chevron", bSign: -1, aAmp: 0.04 }) }], back: [line(FEATHER_QUILL)], silhouette: [FEATHER, FEATHER_QUILL], adult: true, hide: true },
-  peacock: { parts: PEA_ORDER.map((k) => ({ cmds: PEA[k].f, strings: st(PI / 2 + (k - 5) * 0.262, [1, 1], [2, 3], { bShape: "chevron", bSign: -1 }) })),
-    front: [...PEA.flatMap((p) => [line(p.e1), { ...line(p.e2), halo: false }]), ...PEA_CREST.map(line), ...PEA_LEGS.map(line), det(PEA_BODY)],
-    deco: () => [...eye(0.05, -0.23, 0.028), ...eye(-0.05, -0.23, 0.028), { cmds: S([[-0.035, -0.18, 1], [0.035, -0.18, 1], [0, -0.09, 1]]), fill: W }], silhouette: [...PEA.map((p) => p.f), PEA_BODY, ...PEA_LEGS], adult: true },
+  peacock: { parts: PEA_ORDER.map((k) => ({ cmds: PEA[k].f, strings: st(PI / 2 + (k - 3) * 0.4, [1, 1], [2, 3], { bShape: "chevron", bSign: -1 }) })),
+    front: [...PEA.flatMap((p) => [line(p.e1), { ...line(p.e2), halo: false }]), ...PEA_CREST.map(line), ...PEA_LEGS.map(line), det(PEA_BODY), line(PEA_FACE)],
+    deco: () => [...eye(0.08, -0.23, 0.045), ...eye(-0.08, -0.23, 0.045), { cmds: S([[-0.05, -0.17, 1], [0.05, -0.17, 1], [0, -0.07, 1]]), fill: W }], silhouette: [...PEA.map((p) => p.f), PEA_BODY, ...PEA_LEGS], adult: true },
   lunamoth: { mirror: true, parts: [{ cmds: LUNA_LOW, strings: st(1.2, [1, 2], [2, 3]) }, { cmds: LUNA_UP, strings: st(-0.4, [2, 3], [1, 2]) }], back: [{ ...line(LUNA_ANT), mirror: true }],
     deco: () => [...starEye(0.6, -0.52, 0.09), ...starEye(0.38, 0.18, 0.08)],
     center: () => [{ cmds: symS([[0, -0.42], [0.09, -0.36], [0.11, -0.2], [0.09, 0.0], [0.08, 0.2], [0, 0.36]]), fill: W }, dot(0, -0.46, 0.085), lines(...[-0.08, 0.04, 0.16].map((y) => L([-0.09, y], [0, y + 0.03], [0.09, y])))],
@@ -362,7 +362,7 @@ export const REDRAWN = {
   heartorgan: { parts: [{ cmds: HEART_ORG, strings: st(0.9, [2, 3], [2, 3]) }], back: [line(HEART_CAVA), ...HEART_BR.map(line), det(HEART_AORTA)], front: [line(HEART_PULM), line(HEART_ATRIUM)],
     deco: () => [lines(L([0.36, -0.14], [0.3, 0.16], [0.34, 0.44], [0.24, 0.72]), L([0.31, 0.14], [0.44, 0.26], [0.52, 0.42]), L([0.32, 0.3], [0.16, 0.42], [0.08, 0.6]), L([-0.46, -0.16], [-0.26, 0.0], [-0.14, 0.24], [-0.16, 0.46]), L([-0.2, 0.08], [-0.02, 0.12], [0.08, 0.26]))], silhouette: [HEART_ORG, HEART_AORTA, ...HEART_BR, HEART_CAVA, HEART_PULM, HEART_ATRIUM], science: "bio", hide: true },
   chromosome: { rot: 0.15, parts: CHROM.map((cmds, k) => ({ cmds, strings: st(0, [0, 0], [5, 6]), k })), front: [line(ell(0, -0.06, 0.13, 0.1))], silhouette: CHROM, science: "bio", hide: true },
-  tardigrade: { rot: 0.05, parts: [{ cmds: TARDI, strings: st(PI / 2, [4, 5], [1, 1]) }], back: [...TARDI_CLAWS.map(line), ...TARDI_LEGS.map(([x, y, r]) => det(tleg(x, y, r)))], front: [line(ell(-0.93, -0.08, 0.075, 0.1))],
+  tardigrade: { rot: 0.05, parts: [{ cmds: TARDI, strings: st(PI / 2, [4, 5], [1, 1]) }], back: [...TARDI_LEGS.map(([x, y, r]) => det(tleg(x, y, r)))], front: [line(ell(-0.93, -0.08, 0.075, 0.1))],
     deco: () => [...eye(-0.72, -0.2, 0.045), lines(L([-0.5, -0.36], [-0.42, -0.04], [-0.48, 0.3]), L([-0.12, -0.46], [-0.04, -0.06], [-0.1, 0.36]), L([0.3, -0.44], [0.38, -0.06], [0.3, 0.36]), L([0.66, -0.34], [0.72, -0.02], [0.62, 0.32]))], silhouette: [TARDI, ...TARDI_LEGS.map(([x, y, r]) => tleg(x, y, r)), ell(-0.93, -0.08, 0.075, 0.1)], science: "bio", hide: true },
   diatom: { parts: [{ cmds: ell(0, 0, 0.95), strings: st(0.4, [3, 4], [3, 4]) }], front: [line(ell(0, 0, 0.74)), ...DIATOM_CELLS(16, 0.61, 0.09, 0.075).map((c) => ({ ...line(c), halo: false })), { cmds: ell(0, 0, 0.47), tangle: "any" }, ...DIATOM_CELLS(8, 0.27, 0.11, 0.07).map(line), line(ell(0, 0, 0.11))], silhouette: [ell(0, 0, 0.95)], science: "bio" },
 

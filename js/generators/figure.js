@@ -1545,6 +1545,14 @@ export async function generateZenFigure(doc, opts) {
   const roomGap = Number.isFinite(opts.fitGapMm) ? Math.min(gap, opts.fitGapMm) : gap;
   const room = aura * roomGap * 1.6 + roomGap * 3; // margen para auras y respiro
   const bottomRoom = def.branch || def.stem ? 0.06 : 0;
+  // Bigotes, hojas, dedos o «zzz» quedan fuera de la silueta y acababan sobre el marco:
+  // la caja crece solo lo que no cabe ya en el margen de encaje.
+  const looseBox = bboxOf([...back, ...front, ...(def.deco ? def.deco() : [])].flatMap((q) => flatten(q.cmds, (u, v) => [u * Math.cos(rot) - v * Math.sin(rot), u * Math.sin(rot) + v * Math.cos(rot)])));
+  for (let k = 0; k < 3 && Number.isFinite(looseBox.x0); k++) {
+    const air = Math.max(0, room - roomGap * 1.2) / Math.min((a.w - 2 * room) / (ub.x1 - ub.x0), (a.h - 2 * room) / ((ub.y1 - ub.y0) * (1 + bottomRoom)));
+    ub.x0 = Math.min(ub.x0, looseBox.x0 + air); ub.x1 = Math.max(ub.x1, looseBox.x1 - air);
+    ub.y0 = Math.min(ub.y0, looseBox.y0 + air); ub.y1 = Math.max(ub.y1, looseBox.y1 - air);
+  }
   const sFit = Math.min((a.w - 2 * room) / (ub.x1 - ub.x0), (a.h - 2 * room) / ((ub.y1 - ub.y0) * (1 + bottomRoom)));
   // Encuadre: «center» (a página completa), «offset» (más pequeña y movida a
   // un lado o esquina: más fondo para colorear) o «zoom» (más grande que la
@@ -1709,7 +1717,7 @@ export async function generateZenFigure(doc, opts) {
   // (infantil, «Tu turno»).
   const themedOnly = !!themedBgFn && (empty || opts.themedBackgroundMode === "only");
   const themedOverlay = !!themedBgFn && !themedOnly && opts.figureBackground !== "none";
-  // Página de flujo: «mixed» alterna por semilla entre bandas curvas (55 %) y estallido radial (45 %).
+  // Página de flujo: «mixed» alterna por semilla entre bandas curvas (55 %) y estallido asimétrico (45 %).
   const flowKind = opts.flowPage ? (opts.figureBackground === "rays" || opts.figureBackground === "strings" ? opts.figureBackground : hash(seed, 0xf10) % 100 < 45 ? "rays" : "strings") : null;
   const bgKind = flowKind || (themedOnly ? "themed" : fStyle !== "strings" ? "facets" : opts.figureBackground || (empty ? "airy" : bgPick(rng() < 0.5 ? "rays" : "strings")));
   const kidsBg = bgKind === "themed" && opts.themedBackground === "kids" && !empty;
@@ -1740,22 +1748,24 @@ export async function generateZenFigure(doc, opts) {
     }
     if (themedSvg) bg.push(`<g clip-path="url(#${frameClip})">${themedSvg}</g>`);
   } else if (bgKind === "rays" && opts.flowPage) {
-    // Estallido radial de página completa: disco central y tres anillos, cada uno
-    // partido en 10–14 cuñas con su propio patrón (como los mandalas «sunburst»).
-    const cx0 = a.x + a.w / 2, cy0 = a.y + a.h / 2, half = Math.hypot(a.w, a.h) / 2;
-    // Mandala (variante): disco central mayor, más anillos y más cuñas, con roseta en el centro.
+    // Estallido de página completa: el foco cae cerca de una esquina y las cuñas son
+    // desiguales, como un string de zentangle; centrado y regular se leía como mandala.
+    // Mandala (variante retirada, solo para abrir libros guardados): centrada y con más anillos.
     const mandala = !!opts.mandala;
-    const nW = mandala ? rInt(rng, 16, 20) : rInt(rng, 10, 14), t0 = rng() * TAU;
-    const radii = (mandala ? [0.12, 0.26, 0.42, 0.6, 0.8] : [0.15, 0.3, 0.5]).map((f) => f * half);
+    const offAt = (p, len) => p + len * (mandala ? 0.5 : (rng() < 0.5 ? rFloat(rng, 0.16, 0.28) : rFloat(rng, 0.72, 0.84)));
+    const cx0 = offAt(a.x, a.w), cy0 = offAt(a.y, a.h);
+    const half = Math.hypot(Math.max(cx0 - a.x, a.x + a.w - cx0), Math.max(cy0 - a.y, a.y + a.h - cy0));
+    const nW = mandala ? rInt(rng, 16, 20) : rInt(rng, 15, 19), t0 = rng() * TAU;
+    const radii = (mandala ? [0.12, 0.26, 0.42, 0.6, 0.8] : [0.13, 0.3, 0.5, 0.74]).map((f) => f * half);
     const edges = [0, ...radii, half * 2];
     const circ = (r) => `M ${fmt(cx0 - r)} ${fmt(cy0)} a ${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0 a ${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0 Z`;
     const ringClip = (r0, r1) => { const cid = id("c"); defs.push(`<clipPath id="${cid}"><path clip-rule="evenodd" d="${circ(r1)}${r0 > 0 ? " " + circ(r0) : ""}"/></clipPath>`); return cid; };
-    const rayAng = Array.from({ length: nW }, (_, k) => t0 + (k / nW) * TAU);
+    const rayAng = Array.from({ length: nW }, (_, k) => t0 + ((k + (mandala ? 0 : rFloat(rng, -0.22, 0.22))) / nW) * TAU);
     for (let z = 0; z < edges.length - 1; z++) {
       const zc = ringClip(edges[z], edges[z + 1]);
       if (z === 0) { bg.push(`<g clip-path="url(#${zc})">${flowFill(opts.flowPool || (mandala ? MANDALA_CENTER_POOL : FLOW_CENTER_POOL), { x0: cx0 - edges[1], y0: cy0 - edges[1], x1: cx0 + edges[1], y1: cy0 + edges[1] }, flowGapMul * 0.95)}</g>`); continue; }
       for (let k = 0; k < nW; k++) {
-        const ta = rayAng[k], tb = ta + TAU / nW, Rr = half * 2.2;
+        const ta = rayAng[k], tb = k + 1 < nW ? rayAng[k + 1] : rayAng[0] + TAU, Rr = half * 2.2;
         const pts = [{ x: cx0, y: cy0 }];
         for (let q = 0; q <= 8; q++) { const t = ta + ((tb - ta) * q) / 8; pts.push({ x: cx0 + Math.cos(t) * Rr, y: cy0 + Math.sin(t) * Rr }); }
         const wedge = clipToRect(pts, frame);

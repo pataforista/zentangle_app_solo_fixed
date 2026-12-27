@@ -12,13 +12,13 @@ estilo, el nº de diseños y las opciones que mejor le van:
 | Tipo de libro | Qué lleva | Diseños |
 |---|---|---|
 | 🪶 Zentangle para adultos | Koi, colibrí, nautilus, rosa, pavo real, abstractas. Guía de tangles, dobles páginas y «Tu turno» | 40 |
-| 💰 Mezcla más vendida | Figuras, mandalas, muestrarios y mosaicos repartidos. Lo más variado | 50 |
+| 💰 Mezcla más vendida | Figuras, estrellas, muestrarios y mosaicos repartidos. Lo más variado | 50 |
 | 🪟 Vitral relajante | Piezas grandes y lisas: el más fácil y rápido de colorear | 30 |
 | 🦖 Dinosaurios | T. rex, triceratops, estegosaurio, braquiosaurio, pterosaurio… con patrones; de fácil a difícil | 22 |
 | 🦕 Solo origami | Dinosaurios como papel doblado (sin bípedos por ahora) | 20 |
 | 🧬 Biología | Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… | 26 |
 | 👣 Críptidos | Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 22 criaturas tiernas del folclore | 30 |
-| 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido radial, unos 20 patrones distintos por página. Variantes en «Elegir un estilo a mano»: bandas, estallido y mandala | 30 |
+| 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido asimétrico, unos 20 patrones distintos por página. Variantes en «Elegir un estilo a mano»: bandas y estallido | 30 |
 | 🧸 Infantil | Animales tiernos con zonas amplias y detalles pequeños en los huecos; textos cortos para niños | 28 |
 | 🔮 Tarot | Los 22 arcanos mayores en orden, con marco de carta, número y nombre | 22 |
 | 🐱 Gatos | Dormido, con ovillo, en su caja, en una taza, en la luna… | 18 |

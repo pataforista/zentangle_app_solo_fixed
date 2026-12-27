@@ -8,12 +8,14 @@
 // las de la pestaña visible, una por vez) y se guardan como <img> para no
 // meter cientos de miles de nodos SVG en el DOM.
 
+import { RETIRED_STYLES } from "../generators/zentangle.presets.js";
+
 // Estilos con regiones amplias y sin masas negras: lo que más se pide en un
 // libro para colorear. El orden es el de las tarjetas.
 const COLORING = [
   "best_sellers", "zen_figure", "zen_figure_light", "zen_figure_facet", "zen_figure_glass", "zen_figure_dino", "zen_figure_dino_origami", "zen_figure_bio", "zen_figure_cryptids", "zen_figure_kids", "zen_figure_tarot", "zen_figure_cats", "zen_figure_ocean", "zen_figure_birds", "zen_figure_christmas", "sampler_icons", "sampler_hex", "random_color", "sampler_coloring", "sampler_octagons",
   "sampler_dodecagons", "sampler_cairo", "sampler_icon_patterns", "sampler_icon_fractal",
-  "icon_mandala", "zen_star", "classic_z_string", "eye_focus", "bold_easy", "kdp_relaxed",
+  "zen_star", "classic_z_string", "eye_focus", "bold_easy", "kdp_relaxed",
 ];
 
 // Etiqueta corta + subtítulo a partir del texto de la opción:
@@ -27,8 +29,8 @@ function splitLabel(text) {
 
 // Estilos retirados del selector mientras tienen defectos visibles (R2 de
 // REVISION_MOTORES.md). Siguen existiendo en los presets: una receta guardada
-// con uno de ellos se sigue abriendo. Para volver a mostrarlos, vaciar esta lista.
-export const HIDDEN_STYLES = new Set([]); // las escenas volvieron tras R3
+// con uno de ellos se sigue abriendo. La lista está en zentangle.presets.js.
+export const HIDDEN_STYLES = RETIRED_STYLES;
 
 export function createStylePicker({ select, root, renderThumb, onPick }) {
   const groups = [];
@@ -38,7 +40,7 @@ export function createStylePicker({ select, root, renderThumb, onPick }) {
     const keys = [...og.querySelectorAll("option")].map((o) => { optByKey.set(o.value, o); return o.value; }).filter((k) => !HIDDEN_STYLES.has(k));
     groups.push({ id: `g${groups.length}`, label: og.label, keys });
   }
-  const coloring = COLORING.filter((k) => optByKey.has(k));
+  const coloring = COLORING.filter((k) => optByKey.has(k) && !HIDDEN_STYLES.has(k));
   if (coloring.length) groups.unshift({ id: "color", label: "⭐ Para colorear", keys: coloring });
 
   root.innerHTML = "";

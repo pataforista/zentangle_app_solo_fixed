@@ -54,7 +54,7 @@
 
 ### 5. **KDP Geométrico Art**
 - **Uso:** Arte abstracto, geometría
-- **Característica:** Patrón mandala-like, simétrico
+- **Característica:** Panal de hexágonos, regular
 - **Áreas coloreables:** ~40-45% de la página
 - **Complejidad:** Moderada
 - **Mercado:** Adultos que aman geometría

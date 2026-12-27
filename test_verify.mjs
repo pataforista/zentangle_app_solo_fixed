@@ -309,7 +309,8 @@ async function runTests() {
       const cells = resolveRandomStyle(seed, { cellsOnly: true });
       assert.ok(!["sampler", "icon_mandala", "facet_spiral"].includes(ZENTANGLE_PRESETS[cells.presetName].cellLayout), "ERROR: cellsOnly devolvió un estilo que no es de celdas.");
     }
-    for (const name of Object.keys(ZENTANGLE_PRESETS)) assert.ok(picked.presets.has(name), `ERROR: el modo aleatorio nunca sortea ${name} (1500 semillas).`);
+    const { RETIRED_STYLES } = await import("./js/generators/zentangle.presets.js");
+    for (const name of Object.keys(ZENTANGLE_PRESETS)) assert.strictEqual(picked.presets.has(name), !RETIRED_STYLES.has(name), `ERROR: ${name}: el modo aleatorio debe sortear todos los estilos menos los retirados (1500 semillas).`);
     for (const l of ["grid", ...TILING_NAMES]) assert.ok(picked.layouts.has(l), `ERROR: el aleatorio nunca sortea la distribución ${l}.`);
     for (const e of ["fill", "whole"]) assert.ok(picked.edges.has(e), `ERROR: el aleatorio nunca sortea bordes ${e}.`);
     for (const m of ["single", "pattern", "fractal", "mixed"]) assert.ok(picked.modes.has(m), `ERROR: el aleatorio nunca sortea el modo de iconos ${m}.`);
@@ -367,7 +368,7 @@ async function runTests() {
         gotColor.add(r.presetName); gotGroups.add(r.group);
         if (r.group === "sampler" && colorSampler.length < 25) colorSampler.push(seed);
       }
-      for (const n of safe) assert.ok(gotColor.has(n), `ERROR: el aleatorio para colorear nunca sortea ${n}.`);
+      for (const n of safe) assert.strictEqual(gotColor.has(n), !RETIRED_STYLES.has(n), `ERROR: ${n}: el aleatorio para colorear debe sortear todos los estilos seguros menos los retirados.`);
       for (const g of ["kdp", "classic", "template", "sampler", "figure"]) assert.ok(gotGroups.has(g), `ERROR: el aleatorio para colorear nunca sortea la familia ${g}.`);
       // Hechos: los estilos "con tinta" realmente dibujan negro y los aptos no.
       for (const n of Object.keys(ZENTANGLE_PRESETS)) {
@@ -740,7 +741,7 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "3.3.0", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.4.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
@@ -1452,7 +1453,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "3.3.0", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.4.0", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");
@@ -1575,6 +1576,25 @@ async function runTests() {
           assert.ok(!/data-figure=/.test(h) && !/NaN|Infinity/.test(h + d.defs.join("")), "ERROR: la mandala tiene figura o coordenadas inválidas.");
           assert.ok(new Set([...h.matchAll(/data-tangle="([^"]+)"/g)].map((m) => m[1])).size >= 12, "ERROR: la mandala usa muy pocos patrones.");
         }
+        // Mandalas retirados: ni en sorteos ni en el selector ni en textos de venta; y el
+        // estallido de patrones cae lejos del centro de la página (si no, se lee como mandala).
+        {
+          const { randomStyleGroups } = await import("./js/generators/randomStyle.js");
+          const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
+          for (const k of ["icon_mandala", "zen_flow_mandala"]) {
+            assert.ok(ZENTANGLE_PRESETS[k] && HIDDEN_STYLES.has(k), `ERROR: ${k} debe seguir abriendo libros guardados, pero sin salir en el selector.`);
+          }
+          const drawable = JSON.stringify([BESTSELLERS, randomStyleGroups(), randomStyleGroups({ coloringOnly: true })]);
+          for (const k of RETIRED_STYLES) assert.ok(!drawable.includes(`"${k}"`), `ERROR: ${k} todavía sale en un sorteo.`);
+          for (let sd = 1; sd <= 300; sd++) for (const r of [resolveBestSeller(sd), resolveRandomStyle(sd)]) assert.ok(!RETIRED_STYLES.has(r.presetName), `ERROR: la semilla ${sd} sortea ${r.presetName}.`);
+          for (const f of ["js/core/kdpListing.js", "js/generators/bookListing.js", "js/core/bookRecipes.js"]) assert.ok(!/mandala/i.test(readFileSync(new URL(f, import.meta.url), "utf8").replace("zen_flow_mandala:", "")), `ERROR: ${f} todavía ofrece mandalas.`);
+          for (const sd of [7, 21, 103]) {
+            const d = { body: [], defs: [] };
+            await generateZentangle(d, { seed: sd, presetName: "zen_flow_radial", areaMm: { x: 0, y: 0, w: 200, h: 200 } });
+            const m = d.defs.join("").match(/clip-rule="evenodd" d="M ([\d.]+) ([\d.]+) a ([\d.]+)/);
+            assert.ok(Math.abs(+m[1] + +m[3] - 100) > 35 && Math.abs(+m[2] - 100) > 35, `ERROR: el estallido @${sd} está centrado.`);
+          }
+        }
         // Figuras retiradas (revisión del 17 nov 2026): no salen en ningún libro de un clic,
         // ni como figura principal ni escondidas; el T. rex está en dinosaurios y en origami.
         {
@@ -1677,20 +1697,19 @@ async function runTests() {
         assert.strictEqual(sizes.length, 2, "ERROR: el PDF de prueba debía tener 2 páginas.");
         for (const [w, h] of sizes) assert.ok(Math.abs(w / 25.4 - 8.625) < 1e-6 && Math.abs(h / 25.4 - 11.25) < 1e-6, `ERROR: PDF con sangrado de ${w / 25.4}×${h / 25.4} in (KDP pide 8.625×11.25).`);
       }
-      // Los bigotes del koi no forman parte de la silueta: si pasan del marco, se recortan.
+      // Los bigotes del koi no forman parte de la silueta, pero el encaje los cuenta: caben
+      // enteros sin recorte. Con encuadre ampliado, lo que pasa del marco sí se recorta.
       {
         const { generateZenFigure } = await import("./js/generators/figure.js");
-        let clipped = 0;
-        for (let k = 0; k < 12; k++) {
+        for (const figureLayout of ["center", "zoom"]) for (let k = 0; k < 12; k++) {
           const d = { body: [], defs: [] };
-          await generateZenFigure(d, { seed: 5000 + k * 77, areaMm: { x: 12, y: 12, w: 184, h: 248 }, figureName: "koi", figureLayout: "center", figureBackground: "none", hiddenFigures: false });
+          await generateZenFigure(d, { seed: 5000 + k * 77, areaMm: { x: 12, y: 12, w: 184, h: 248 }, figureName: "koi", figureLayout, figureBackground: "none", hiddenFigures: false });
           const g = d.body.find((x) => x.includes('data-figure="koi"'));
           const top = Math.min(...[...g.matchAll(/<path d="([^"]+)" fill="none"/g)].slice(-1).flatMap((m) => [...m[1].matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map((q) => +q[1])));
           const isClipped = /data-sil-d="[^"]*"><g clip-path=/.test(g);
-          if (isClipped) clipped++;
+          assert.strictEqual(isClipped, figureLayout === "zoom", `ERROR: koi @${k} (${figureLayout}): recorte al marco inesperado.`);
           assert.ok(top >= 12 || isClipped, `ERROR: los bigotes del koi @${k} salen del marco (y = ${top}).`);
         }
-        assert.ok(clipped > 0, "ERROR: la muestra ya no contiene ningún koi que toque el marco: elige otras semillas.");
       }
       console.log("✓ Pliegos como en el libro impreso, id sin choques, medidas de sangrado de KDP y nada fuera del marco.");
     }

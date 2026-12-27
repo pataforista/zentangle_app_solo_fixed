@@ -902,7 +902,7 @@ export const ZENTANGLE_PRESETS = {
     fillDeadSpace: false,
   },
   // Animales tiernos (búho, gato, oso, conejo…): para libros infantiles.
-  // Páginas completas de patrones sin figura (R-flujo): bandas curvas o estallido radial,
+  // Páginas completas de patrones sin figura (R-flujo): bandas curvas o estallido asimétrico,
   // 25–45 regiones por página, cada una con un patrón distinto.
   zen_flow_mix: {
     cellLayout: "zen_figure",
@@ -1191,3 +1191,7 @@ export const ZENTANGLE_PRESETS = {
     fillDeadSpace: false,
   },
 };
+
+// Estilos retirados: páginas que son solo un mandala, no zentangle. No salen en el menú
+// ni en ningún sorteo, pero siguen existiendo: un libro guardado con ellos se abre igual.
+export const RETIRED_STYLES = new Set(["icon_mandala", "zen_flow_mandala"]);

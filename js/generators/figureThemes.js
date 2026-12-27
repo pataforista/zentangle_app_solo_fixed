@@ -47,7 +47,6 @@ const KRA_HEAD = symS([[0, -1.0], [0.4, -0.94], [0.68, -0.64], [0.7, -0.26], [0.
 const curl = (m, x, y, k) => limb([[0.34, 0.14], [0.6, 0.36], [0.86, 0.3], [x, y], [x + 0.02, y - 0.26 * k], [x - 0.18 * k, y - 0.32 * k], [x - 0.22 * k, y - 0.14 * k]].map(([a, b]) => [a * m, b]), [0.17, 0.16, 0.14, 0.12, 0.09, 0.07, 0.05]);
 const KRA_ARMS = [curl(1, 1.06, 0.0, 1), curl(-1, 1.06, 0.0, 1)];
 const KRA_LEGS = [-0.56, -0.2, 0.2, 0.56].map((x) => limb([[x * 0.7, 0.14], [x * 1.0, 0.44], [x * 1.25, 0.76], [x * 1.4 + Math.sign(x) * 0.16, 0.9]], [0.17, 0.15, 0.12, 0.08]));
-const KRA_BOAT = [S([[0.82, -0.52, 1], [1.24, -0.52, 1], [1.14, -0.36, 1], [0.92, -0.36, 1]]), S([[1.0, -0.98, 1], [1.24, -0.62, 1], [1.0, -0.6, 1]])];
 const WEN_SKULL = symS([[0, -0.72], [0.22, -0.74], [0.44, -0.6], [0.5, -0.36], [0.36, -0.12], [0.24, 0.1], [0.2, 0.26], [0, 0.3]]);
 const WEN_RUFF = lumpy(symS([[0, -0.06], [0.44, -0.02], [0.64, 0.28], [0.62, 0.66], [0.44, 0.88], [0, 0.92]]), 15, 0.08);
 const WEN_EARS = kEar([[0.42, -0.62, 1], [0.6, -0.72], [0.88, -0.7, 1], [0.76, -0.48], [0.5, -0.42, 1]]);
@@ -56,7 +55,7 @@ const AL_HEAD = symS([[0, -1.04], [0.46, -0.96], [0.82, -0.62], [0.8, -0.24], [0
 const AL_EYES = both(S([[0.1, -0.08], [0.12, -0.3], [0.34, -0.48], [0.58, -0.44], [0.62, -0.26], [0.46, -0.04], [0.24, 0.04]]));
 const AL_BODY = symS([[0, 0.16], [0.22, 0.2], [0.34, 0.46], [0.36, 0.74], [0.28, 0.92], [0, 0.95]]);
 const AL_ARM = [limb([[0.28, 0.36], [0.54, 0.42], [0.7, 0.24]], [0.08, 0.075, 0.07]), limb([[-0.28, 0.36], [-0.46, 0.56], [-0.5, 0.74]], [0.08, 0.075, 0.075])];
-const AL_FINGERS = [[0.6, 0.04], [0.74, 0.0], [0.88, 0.08]].map(([x, y]) => limb([[0.71, 0.22], [x, y]], [0.05, 0.05]));
+const AL_FINGERS = [ell(0.73, 0.14, 0.13, 0.14)]; // mano roma, sin dedos
 const UFO_BODY = S([[-1.08, -0.1], [-0.8, -0.28], [-0.3, -0.36], [0.3, -0.36], [0.8, -0.28], [1.08, -0.1], [0.8, 0.08], [0.3, 0.16], [-0.3, 0.16], [-0.8, 0.08]]);
 const UFO_DOME = S([[-0.52, -0.3, 1], [-0.52, -0.66], [-0.3, -0.96], [0, -1.04], [0.3, -0.96], [0.52, -0.66], [0.52, -0.3, 1], [0, -0.24]]);
 const UFO_PILOT = symS([[0, -0.86], [0.24, -0.8], [0.36, -0.58], [0.28, -0.34], [0.3, -0.24, 1], [0, -0.22]]);
@@ -88,7 +87,7 @@ const DW_SAND = S([[-1.08, 0.94, 1], [-0.96, 0.74], [-0.5, 0.62], [-0.1, 0.72], 
 const DW_MOUTH = ell(0.12, -0.46, 0.17, 0.12), DW_TEETH = [-0.1, 0, 0.1].map((d) => S([[0.12 + d - 0.045, -0.57 + Math.abs(d) * 0.4, 1], [0.12 + d + 0.045, -0.57 + Math.abs(d) * 0.4, 1], [0.12 + d, -0.47, 1]]));
 
 const FW_HOOD = symS([[0, -1.18, 1], [0.24, -0.96], [0.62, -0.62], [0.72, -0.3], [0.5, -0.02], [0, 0.08]]), FW_DRESS = symS([[0, 0.0], [0.24, 0.04], [0.3, 0.3], [0.5, 0.6], [0.72, 0.94, 1], [0.36, 1.0], [0, 1.02]]);
-const FW_ARM = both(limb([[0.24, 0.16], [0.5, 0.26], [0.66, 0.1]], [0.08, 0.07, 0.06])), FW_CLAW = both(U(...[[0.6, -0.08], [0.72, -0.1], [0.82, -0.02]].map((q) => limb([[0.66, 0.1], q], [0.05, 0.035]))));
+const FW_ARM = both(limb([[0.24, 0.16], [0.5, 0.26], [0.66, 0.1]], [0.08, 0.075, 0.07])), FW_CLAW = both(ell(0.7, 0.0, 0.12, 0.13)); // manoplas, sin garras
 const FW_FOLDS = lines(...[1, -1].flatMap((m) => [L([0.1 * m, 0.34], [0.14 * m, 0.64], [0.2 * m, 0.96]), L([0.24 * m, 0.36], [0.36 * m, 0.66], [0.48 * m, 0.92])]));
 const NC_SKIN = U(symS([[0, -1.06], [0.3, -0.98], [0.42, -0.66], [0.38, -0.3], [0.44, 0.0], [0, 0.14]]), limb([[0.22, -0.14], [0.34, 0.3], [0.24, 0.66], [0.34, 0.92]], [0.22, 0.17, 0.13, 0.13]), limb([[-0.22, -0.14], [-0.38, 0.28], [-0.5, 0.62], [-0.4, 0.92]], [0.22, 0.17, 0.13, 0.13]));
 const NC_FEET = [ell(0.42, 0.95, 0.24, 0.1), ell(-0.48, 0.95, 0.24, 0.1)];
@@ -124,12 +123,12 @@ const CRYPTIDS = {
     deco: () => [...face(0, -0.24, 1), dot(0, -0.14, 0.06, 0.04), ...[1, -1].flatMap((m) => [0.18, 0.28, 0.38, 0.47].map((x, k) => dot(x * m, 0.86 + k * 0.012, 0.035)))], sil: BF_ARMS }), ...cr, hide: true },
   yeti: { parts: [{ cmds: YETI, strings: st(0.3, [2, 3], [2, 3]) }], back: [...YETI_HORNS.map(line), ...YETI_HANDS.map(line), ...YETI_ARMS.map(det)], front: [line(YETI_FACE), round(ell(0, 0.46, 0.27, 0.25)), ...BF_FEET.map(line)],
     deco: () => [...face(0, -0.26, 1), dot(0, -0.17, 0.05, 0.035), lines(...[1, -1].flatMap((m) => [0.24, 0.38].map((x) => L([x * m, 0.99], [x * m, 0.9]))))], silhouette: [YETI, ...YETI_ARMS, ...YETI_HORNS, ...BF_FEET], branch: 0.98, ...cr, hide: true },
-  mothman: { ...chibi({ back: [...MM_WING.map(any), ...MM_SPOT.map(line), ...MM_SPOT2.map(line), ...MM_ANT.map(line)], front: [line(MM_RUFF)],
-    deco: () => [...bigEyes(0.27, -0.26, 0.2), ...cheeks(0.52, -0.02), smile(0, 0.02)], sil: [...MM_WING, ...MM_ANT] }), ...cr, hide: true },
-  nessie: { parts: [...NES_HUMPS.map((c) => ({ cmds: c, strings: st(PI / 2, [1, 2], [1, 1]) })), { cmds: NES, strings: st(0.2, [1, 2], [3, 4]) }], back: [...NES_FINS.map(line), ...NES_KNOBS.map(line)], front: [...NES_WATER.map(det)],
-    deco: () => [...face(-0.56, -0.6, 1, { gap: 0.2 }), lines(L([-0.62, 0.3], [-0.38, 0.36], [-0.12, 0.28]), L([-0.6, 0.06], [-0.38, 0.12], [-0.16, 0.06]))], silhouette: [NES, ...NES_HUMPS, ...NES_WATER], ...cr, hide: true },
-  kraken: { parts: [{ cmds: KRA_HEAD, strings: st(0.3, [2, 3], [2, 2]) }], back: [...KRA_BOAT.map(line), ...KRA_ARMS.map(det), ...KRA_LEGS.map(det)], front: [line(ell(0, -0.08, 0.5, 0.22))],
-    deco: () => [...face(0, -0.12, 1), lines(L([1.0, -1.0], [1.0, -0.54])), ...[[0.8, 0.36], [0.98, 0.22], [1.07, 0.04]].flatMap(([x, y]) => [dot(x, y, 0.035), dot(-x, y, 0.035)])], silhouette: [KRA_HEAD, ...KRA_ARMS, ...KRA_LEGS], ...cr, hide: true },
+  mothman: { ...chibi({ back: [...MM_WING.map(any), ...MM_SPOT.map(line), ...MM_SPOT2.map(line), ...MM_ANT.map(line)], front: [line(ell(0, -0.2, 0.6, 0.34)), line(MM_RUFF)],
+    deco: () => [...bigEyes(0.25, -0.25, 0.19), ...cheeks(0.46, -0.08), smile(0, -0.04)], sil: [...MM_WING, ...MM_ANT] }), ...cr, hide: true },
+  nessie: { parts: [...NES_HUMPS.map((c) => ({ cmds: c, strings: st(PI / 2, [1, 2], [1, 1]) })), { cmds: NES, strings: st(0.2, [1, 2], [3, 4]) }], back: [...NES_FINS.map(line), ...NES_KNOBS.map(line)], front: [line(ell(-0.54, -0.6, 0.39, 0.25)), ...NES_WATER.map(det)],
+    deco: () => [...face(-0.54, -0.63, 0.95, { gap: 0.2 })], silhouette: [NES, ...NES_HUMPS, ...NES_WATER], ...cr, hide: true },
+  kraken: { parts: [{ cmds: KRA_HEAD, strings: st(0.3, [2, 3], [2, 2]) }], back: [...KRA_ARMS.map(det), ...KRA_LEGS.map(det)], front: [line(ell(0, -0.08, 0.5, 0.22))],
+    deco: () => [...face(0, -0.12, 1), ...[[0.8, 0.36], [0.98, 0.22], [1.07, 0.04]].flatMap(([x, y]) => [dot(x, y, 0.035), dot(-x, y, 0.035)])], silhouette: [KRA_HEAD, ...KRA_ARMS, ...KRA_LEGS], ...cr, hide: true },
   wendigo: { parts: [{ cmds: WEN_RUFF, strings: st(0.4, [2, 3], [1, 2]) }], back: [...antlers(0.18, -0.66).map(line), ...WEN_EARS.map(det)], front: [line(WEN_SKULL), ...kFeet.map(line)],
     deco: () => [...WEN_EYE.map((c) => ({ cmds: c, fill: W })), ...[1, -1].flatMap((m) => [dot(0.25 * m, -0.33, 0.055), dot(0.265 * m, -0.35, 0.02), { cmds: S([[0.05 * m, 0.06], [0.11 * m, 0.09], [0.07 * m, 0.17]]), fill: W }]), lines(L([0, -0.7], [0.02, -0.56], [-0.03, -0.48]), L([-0.14, 0.25], [0, 0.23], [0.14, 0.25]))],
     silhouette: [WEN_RUFF, WEN_SKULL, ...antlers(0.18, -0.66), ...WEN_EARS, ...kFeet], branch: 0.97, ...cr, hide: true },
@@ -147,13 +146,13 @@ const CRYPTIDS = {
     deco: () => [...bigEyes(0.27, -0.2, 0.13), ...cheeks(0.43, -0.02), dot(0, -0.12, 0.05, 0.035), lines(L([-0.14, 0.0], [-0.06, 0.05], [0, 0.01, 1], [0.06, 0.05], [0.14, 0.0])), ...[0.09, -0.09].map((x) => ({ cmds: S([[x - 0.03, 0.035, 1], [x + 0.03, 0.035, 1], [x, 0.12, 1]]), fill: W }))], sil: [...CH_EARS, CH_TAIL, ...CH_SPIKES] }), ...cr, hide: true },
   jackalope: { ...chibi({ back: [...antlers(0.16, -0.76, 0.95).map(line), ...JK_EARS.map(any), ...JK_EARS_IN.map(line)], front: [line(ell(0, -0.12, 0.54, 0.28)), round(ell(0, 0.54, 0.2, 0.2))],
     deco: () => [...face(0, -0.16, 1, { mouth: "cat" }), dot(0, -0.12, 0.04, 0.028)], sil: [...JK_EARS, ...antlers(0.16, -0.76, 0.95)] }), ...cr, hide: true },
-  jerseydevil: { ...chibi({ back: [...JD_WING.map(any), line(JD_TAIL), line(JD_TIP), ...JD_HORNS.map(det), ...JD_EARS.map(line)], front: [line(JD_MUZZLE), round(ell(0, 0.54, 0.2, 0.2))],
+  jerseydevil: { ...chibi({ back: [...JD_WING.map(any), line(JD_TAIL), line(JD_TIP), ...JD_HORNS.map(det), ...JD_EARS.map(line)], front: [line(ell(0, -0.2, 0.58, 0.3)), line(JD_MUZZLE), round(ell(0, 0.54, 0.2, 0.2))],
     deco: () => [...face(0, -0.28, 1, { mouth: null, gap: 0.3 }), dot(0.13, -0.06, 0.035, 0.045), dot(-0.13, -0.06, 0.035, 0.045), smile(0, 0.07, 0.1)], sil: [...JD_WING, ...JD_HORNS, JD_TIP] }), ...cr, hide: true },
   flatwoods: { parts: [{ cmds: FW_DRESS, strings: st(PI / 2, [2, 3], [1, 2]) }, { cmds: FW_HOOD, strings: st(0, [2, 2], [1, 2]) }], back: [...FW_CLAW.map(line), ...FW_ARM.map(det)], front: [line(ell(0, -0.34, 0.44, 0.31))],
     deco: () => [...bigEyes(0.19, -0.38, 0.12), ...cheeks(0.32, -0.22), smile(0, -0.2, 0.06), FW_FOLDS], silhouette: [FW_DRESS, FW_HOOD, ...FW_ARM], branch: 0.99, ...cr, hide: true },
   nightcrawler: { parts: [{ cmds: NC_SKIN, strings: st(0, [2, 3], [2, 2]) }], back: NC_FEET.map(line), front: [line(ell(0, -0.62, 0.32, 0.24))], deco: () => face(0, -0.66, 0.78, { gap: 0.2 }), silhouette: [NC_SKIN, ...NC_FEET], branch: 0.98, ...cr, hide: true },
   ningen: { parts: [{ cmds: NIN, strings: st(0.3, [2, 3], [2, 2]) }], back: [det(NIN_TAIL), ...NIN_ARM.map(any)], front: [line(ell(0, -0.42, 0.54, 0.31))],
-    deco: () => [...bigEyes(0.25, -0.48, 0.12), ...cheeks(0.42, -0.3), lines(L([-0.16, -0.3], [0, -0.23], [0.16, -0.3]), L([-0.4, 0.4], [0, 0.5], [0.4, 0.4]), L([-0.52, 0.24], [0, 0.34], [0.52, 0.24]))], silhouette: [NIN, ...NIN_ARM, NIN_TAIL], ...cr, hide: true },
+    deco: () => [...bigEyes(0.25, -0.48, 0.12), ...cheeks(0.42, -0.3), lines(L([-0.16, -0.3], [0, -0.23], [0.16, -0.3]))], silhouette: [NIN, ...NIN_ARM, NIN_TAIL], ...cr, hide: true },
   kappa: { ...chibi({ back: [any(KAP_SHELL)], feet: FR_FEET, front: [det(KAP_HAIR), line(KAP_DISH), line(ell(0, -0.14, 0.54, 0.26)), line(KAP_BEAK), round(ell(0, 0.54, 0.22, 0.24))],
     deco: () => [...face(0, -0.2, 1, { mouth: null, gap: 0.32 }), lines(L([-0.19, -0.05], [0, -0.02], [0.19, -0.05]), L([-0.18, -0.76], [-0.02, -0.72], [0.16, -0.77]))], sil: [KAP_SHELL, KAP_HAIR] }), ...cr, hide: true },
   troll: { parts: [{ cmds: TROLL, strings: st(0.3, [2, 3], [2, 2]) }], back: [...TR_EARS.map(det), ...TR_ARM.map(det)], front: [line(symS([[0, -0.44], [0.34, -0.46], [0.54, -0.24], [0.48, 0.1], [0, 0.24]])), line(TR_HAIR), line(TR_NOSE), ...BF_FEET.map(line)],
@@ -172,7 +171,7 @@ const SLP = S([[-1.0, 0.36], [-0.9, -0.06], [-0.5, -0.4], [0.1, -0.5], [0.66, -0
 const ZS = [[0.28, -0.74, 0.1], [0.52, -0.84, 0.11], [0.78, -0.95, 0.13]].map(([x, y, k]) => ({ cmds: S([[-1, -1, 1], [1, -1, 1], [1, -0.45, 1], [-0.05, 0.45, 1], [1, 0.45, 1], [1, 1, 1], [-1, 1, 1], [-1, 0.45, 1], [0.05, -0.45, 1], [-1, -0.45, 1]].map(([u, v, c]) => [x + u * k, y + v * k, c])), fill: "#fff" }));
 const PLY_H = catHead(-0.4, -0.36, 0.92, -0.14), PLY = S([[-0.6, 0.0], [-0.2, -0.16], [0.3, -0.1], [0.62, 0.2], [0.72, 0.6], [0.6, 0.88], [-0.4, 0.9], [-0.68, 0.7], [-0.72, 0.3]]), PLY_T = limb([[0.6, 0.72], [0.9, 0.56], [0.98, 0.2], [0.82, -0.1], [0.94, -0.34]], [0.1, 0.1, 0.1, 0.09, 0.08]);
 const PLY_YARN = ell(-0.74, 0.66, 0.33), PLY_PAW = limb([[-0.28, 0.42], [-0.52, 0.42]], [0.14, 0.12]);
-const YARN_LINES = lines(L([-1.0, 0.48], [-0.74, 0.62], [-0.44, 0.54]), L([-1.06, 0.66], [-0.76, 0.8], [-0.44, 0.76]), L([-0.94, 0.42], [-0.82, 0.68], [-0.9, 0.92]), L([-0.66, 0.35], [-0.58, 0.66], [-0.66, 0.96]), L([-0.62, 0.96], [-0.2, 1.04], [0.2, 0.98], [0.5, 1.06]));
+const YARN_LINES = lines(L([-1.0, 0.48], [-0.74, 0.62], [-0.44, 0.54]), L([-1.06, 0.66], [-0.76, 0.8], [-0.44, 0.76]), L([-0.94, 0.42], [-0.82, 0.68], [-0.9, 0.92]), L([-0.66, 0.35], [-0.58, 0.66], [-0.66, 0.96]));
 const LOAF = S([[-0.98, 0.5], [-0.94, 0.1], [-0.7, -0.14], [0, -0.24], [0.7, -0.14], [0.94, 0.1], [0.98, 0.5], [0.8, 0.76], [0, 0.8], [-0.8, 0.76]]), LOAF_H = catHead(0, -0.3, 1.0), LOAF_P = both(ell(0.2, 0.72, 0.17, 0.1)), LOAF_T = limb([[0.84, 0.6], [1.06, 0.4], [1.0, 0.1], [1.12, -0.06]], [0.1, 0.1, 0.09, 0.08]);
 const BOX = S([[-0.8, 0.12, 1], [0.8, 0.12, 1], [0.72, 0.92, 1], [-0.72, 0.92, 1]]), BOX_FLAP = both(S([[0.8, 0.12, 1], [1.16, 0.34, 1], [1.06, 0.5, 1], [0.77, 0.3, 1]])), BOX_H = catHead(0, -0.28, 1.05), BOX_P = both(S([[0.34, 0.02], [0.52, 0.02], [0.56, 0.16], [0.52, 0.28], [0.34, 0.28], [0.3, 0.16]]));
 const CUP = S([[-0.78, 0.06, 1], [0.78, 0.06, 1], [0.72, 0.46], [0.46, 0.82], [0, 0.88], [-0.46, 0.82], [-0.72, 0.46]]), CUP_HANDLE = S([[0.72, 0.2, 1], [1.0, 0.16], [1.14, 0.36], [1.02, 0.6], [0.62, 0.68, 1], [0.66, 0.56, 1], [0.92, 0.5], [0.98, 0.36], [0.9, 0.29], [0.72, 0.32, 1]]), CUP_DISH = S([[-1.04, 0.86], [-0.6, 0.82], [0.6, 0.82], [1.04, 0.86], [0.66, 1.02], [-0.66, 1.02]]), CUP_H = catHead(0, -0.34, 1.0);
@@ -203,7 +202,7 @@ const WREATH = lumpy(ell(0, 0.0, 0.86), 18, 0.12), WREATH_IN = ell(0, 0, 0.46), 
 const xmas = (o) => ({ ...o, adult: true, hide: true });
 const CHRISTMAS = {
   bell: xmas({ rot: 0.08, parts: [{ cmds: BELL, strings: st(0.1, [2, 3], [2, 3]) }], back: [line(ell(0, 0.88, 0.17))], front: [line(BELL_RIM), ...[-0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72].map((x) => line(ell(x, 0.7 - x * x * 0.2, 0.062))), ...BOW.map(any)], silhouette: [BELL, BELL_RIM, ...BOW] }),
-  reindeer: { ...chibi({ back: [...antlers(0.16, -0.76, 1.05).map(line), ...RD_EARS.map(det)], front: [line(ell(0, 0.0, 0.4, 0.22)), ...SCARF.map(det)],
+  reindeer: { ...chibi({ back: [...antlers(0.16, -0.76, 1.05).map(line), ...RD_EARS.map(det)], front: [line(ell(0, -0.12, 0.58, 0.34)), ...SCARF.map(det)],
     deco: () => [...face(0, -0.26, 1, { mouth: null, gap: 0.34 }), dot(0, -0.08, 0.12, 0.095), dot(0.035, -0.11, 0.03), smile(0, 0.08, 0.07)], sil: [...RD_EARS, ...antlers(0.16, -0.76, 1.05)] }), hide: true },
   bauble: xmas({ parts: [{ cmds: BAUB, strings: st(0, [3, 4], [1, 2]) }], back: BAUB_RING.map(line), front: [line(BAUB_CAP), line(star(0, 0.14, 0.34, 0.16, 6))], silhouette: [BAUB, BAUB_CAP, BAUB_RING[0]] }),
   snowman: xmas({ parts: [{ cmds: SN_B, strings: st(0.3, [2, 3], [1, 2]) }, { cmds: SN_H, strings: st(0, [0, 0], [0, 0]) }], back: SN_ARMS.map(line), front: [line(SN_H), det(SN_HAT[0]), line(SN_HAT[2]), line(SN_HAT[1]), ...SCARF.map((c) => det(xform(c, 0, -0.18, 0, 1.0)))],
@@ -220,7 +219,7 @@ const TOU = S([[-0.32, -0.76], [0.02, -0.92], [0.34, -0.76], [0.42, -0.44], [0.5
 const FLA = S([[-0.3, 0.0], [-0.06, -0.2], [0.34, -0.22], [0.72, 0.0], [0.94, 0.14, 1], [0.7, 0.26], [0.3, 0.36], [-0.1, 0.3]]), FLA_N = limb([[-0.16, 0.12], [-0.42, -0.06], [-0.4, -0.34], [-0.16, -0.54], [-0.16, -0.8], [-0.36, -0.86]], [0.15, 0.095, 0.075, 0.07, 0.075, 0.13]), FLA_BK = S([[-0.46, -0.94, 1], [-0.62, -0.88], [-0.68, -0.72], [-0.6, -0.56, 1], [-0.5, -0.68], [-0.4, -0.76, 1]]), FLA_LEGS = [limb([[0.24, 0.3], [0.22, 0.66], [0.24, 1.0]], [0.045, 0.035, 0.035]), limb([[0.36, 0.3], [0.6, 0.5], [0.3, 0.66]], [0.045, 0.035, 0.03])], FLA_FOOT = S([[0.24, 0.96, 1], [0.32, 1.04], [0.08, 1.06, 1], [0.0, 1.02]]), FLA_W = S([[0.0, -0.02, 1], [0.32, -0.14], [0.66, 0.02], [0.84, 0.13, 1], [0.6, 0.18], [0.24, 0.22]]);
 const PAR = S([[-0.36, -0.72], [-0.08, -0.96], [0.26, -0.9], [0.44, -0.6], [0.44, -0.1], [0.36, 0.3], [0.1, 0.56], [-0.18, 0.4], [-0.32, 0.0], [-0.4, -0.4]]), PAR_BK = S([[-0.32, -0.76, 1], [-0.56, -0.72], [-0.64, -0.5], [-0.54, -0.3, 1], [-0.48, -0.42], [-0.36, -0.4, 1]]), PAR_W = S([[0.06, -0.36, 1], [0.36, -0.42], [0.56, -0.1], [0.56, 0.3], [0.44, 0.66, 1], [0.2, 0.34], [0.04, 0.0]]), PAR_T = [S([[0.04, 0.48, 1], [0.24, 0.4, 1], [0.34, 0.86], [0.28, 1.16, 1], [0.1, 0.86]]), S([[0.2, 0.42, 1], [0.38, 0.3, 1], [0.54, 0.7], [0.56, 1.0, 1], [0.34, 0.8]])], PAR_FACE = S([[-0.34, -0.7], [-0.1, -0.78], [0.08, -0.6], [0.02, -0.36], [-0.2, -0.28], [-0.36, -0.42]]);
 const BRANCH = limb([[-0.9, 0.62], [-0.3, 0.7], [0.3, 0.66], [0.96, 0.74]], [0.06, 0.08, 0.08, 0.05]), BLEAF = [at(S([[0, 0, 1], [0.14, -0.14], [0.4, -0.12, 1], [0.2, 0.06]]), -0.78, 0.58), at(S([[0, 0, 1], [0.14, -0.14], [0.4, -0.12, 1], [0.2, 0.06]]), 0.72, 0.8, 1, 0.8)];
-const claws = (x, y) => [-0.055, 0.025, 0.105].map((d) => S([[x + d - 0.024, y - 0.06, 1], [x + d + 0.024, y - 0.06, 1], [x + d + 0.028, y + 0.03], [x + d, y + 0.085, 1], [x + d - 0.028, y + 0.03]]));
+const claws = (x, y) => [-0.05, 0.1].map((d) => ell(x + d, y + 0.01, 0.062, 0.085)); // dos dedos romos, sin garras
 const bird = (o) => ({ ...o, adult: true, hide: true });
 /* ---------- Dinosaurios de cuerpo entero, de perfil y en estilo tierno ----------
    Mismo cuerpo sentado; cada uno se reconoce por su cabeza y su rasgo propio. */

@@ -9,7 +9,7 @@
 export const BOOK_RECIPES = [
   { id: "adult", label: "🪶 Zentangle para adultos", hint: "Koi, colibrí, nautilus, rosa, pavo real y abstractas. Guía de tangles y dobles páginas.",
     style: "zen_figure", designs: 40, progressive: false, guide: true, spreads: true, turn: true },
-  { id: "mix", label: "💰 Mezcla más vendida", hint: "Figuras, mandalas, muestrarios y mosaicos repartidos. Lo más variado.",
+  { id: "mix", label: "💰 Mezcla más vendida", hint: "Figuras, estrellas, muestrarios y mosaicos repartidos. Lo más variado.",
     style: "best_sellers", designs: 50, progressive: false, guide: true, spreads: false, turn: false },
   { id: "glass", label: "🪟 Vitral relajante", hint: "Piezas grandes y lisas: el más fácil y rápido de colorear.",
     style: "zen_figure_glass", designs: 30, progressive: false, guide: false, spreads: false, turn: false },
@@ -21,7 +21,7 @@ export const BOOK_RECIPES = [
     style: "zen_figure_bio", designs: 26, progressive: true, guide: false, spreads: false, turn: false },
   { id: "cryptids", label: "👣 Críptidos", hint: "Pie Grande, Nessie, yeti, chupacabras, Mothman, kraken, kappa… 22 criaturas tiernas del folclore mundial.",
     style: "zen_figure_cryptids", designs: 30, progressive: false, guide: false, spreads: false, turn: true },
-  { id: "flow", label: "🌀 Flujo de patrones", hint: "Página completa sin figura: bandas curvas o estallido radial, cada región con un patrón distinto. De fácil a difícil.",
+  { id: "flow", label: "🌀 Flujo de patrones", hint: "Página completa sin figura: bandas curvas o estallido asimétrico, cada región con un patrón distinto. De fácil a difícil.",
     style: "zen_flow_mix", designs: 30, progressive: true, guide: true, spreads: false, turn: false },
   { id: "kids", label: "🧸 Infantil", hint: "Animales tiernos con huecos amplios, de fácil a difícil.",
     style: "zen_figure_kids", designs: 28, progressive: true, guide: false, spreads: false, turn: false },
