@@ -1387,7 +1387,7 @@ export async function generateZenFigure(doc, opts) {
   const rich = !empty && opts.richFill !== false;
   const stroke = clampN(opts.patternStrokeMm, 0.15, 1.5, 0.35);
   const strStroke = clampN(opts.stringStrokeMm, 0.2, 2, 0.55);
-  const outMul = opts.figureAngular ? 1.4 : 1; // origami: contorno más grueso (R4)
+  const outMul = opts.figureAngular ? 1.15 : 1; // origami: contorno algo más marcado
   const outStroke = clampN(opts.cellBorderWidthMm, 0.3, 3, 1.0) * outMul;
   const sketchy = clampN(opts.sketchy, 0, 2, 0.3);
   const prefix = `f_${(seed % 1000000).toString(16)}_`;
@@ -2367,7 +2367,7 @@ export async function generateZenFigure(doc, opts) {
     if (fStyle !== "glass") inner.push(`<path d="${lines.d} ${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>`);
     if (small.length) inner.push(`<g data-tangle="cara">${small.join("")}</g>`);
     inner.push(el(lines.d, "none", fStyle === "glass" ? strStroke * 1.3 : strStroke));
-    return `<path d="${dc}" fill="#fff" stroke="none"/><g clip-path="url(#${pc})">${inner.join("")}</g>${el(shapeD(p.cmds), "none", p.facets ? strStroke * 1.3 : outStroke)}`;
+    return `<path d="${dc}" fill="#fff" stroke="none"/><g clip-path="url(#${pc})">${inner.join("")}</g>${el(shapeD(p.cmds), "none", p.facets ? strStroke * 1.2 : outStroke)}`;
   };
 
   // Un detalle pequeño y cerrado (oreja, botón) tapa el tangle de
@@ -2388,11 +2388,11 @@ export async function generateZenFigure(doc, opts) {
     if (def.center) figure.push(decoSvg(def.center()));
   } else {
     const nest = kidsBg ? nestedSvg() : null; // infantil: antes que las partes, para que sus detalles la esquiven
-    // Geométricas: un solo contorno grueso para todas las piezas, por debajo.
+    // Geométricas: un solo contorno, algo más marcado, para todas las piezas, por debajo.
     // Las cartas van por grupos: cada objeto lleva su contorno y tapa a los de detrás.
     const groups = def.folded && parts[0]?.group !== undefined ? [...new Set(parts.map((p) => p.group))].map((g) => parts.filter((p) => p.group === g)) : [parts];
     for (const g of groups) {
-      if (def.folded) figure.push(...g.map((p) => el(shapeD(p.cmds), W, outStroke * (groups.length > 1 ? 1.9 : 2.4))));
+      if (def.folded) figure.push(...g.map((p) => el(shapeD(p.cmds), W, outStroke * (groups.length > 1 ? 1.4 : 1.7))));
       figure.push(...g.map(partSvg));
     }
     figure.push(...pieces(front, true), nest ?? nestedSvg());
