@@ -742,7 +742,7 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "3.5.0", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.6.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
@@ -1454,7 +1454,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "3.5.0", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.6.0", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");
@@ -1688,7 +1688,8 @@ async function runTests() {
             const { analyzeColorability, qualityVerdict, QUALITY_LIMITS } = await import("./js/core/pageQuality.js");
             const { Resvg } = await import("@resvg/resvg-js");
             const page = { x: 12.7, y: 12.7, w: 190.5, h: 254 };
-            for (const [style, set] of [["zen_figure_tarot", SETS.tarot], ["zen_figure_tarot_dark", SETS.tarotDark], ["zen_figure_arts", SETS.arts], ["zen_figure_wonders", SETS.wonders]]) for (const f of pick(set)) {
+            for (const [style, set] of [["zen_figure_tarot", SETS.tarot], ["zen_figure_tarot_dark", SETS.tarotDark], ["zen_figure_arts", SETS.arts], ["zen_figure_wonders", SETS.wonders],
+              ...["cats", "kids", "christmas", "ocean", "birds", "bio", "dino"].map((k) => [`zen_figure_${k}`, SETS[k].filter((x) => FG[x].geo)])]) for (const f of pick(set)) {
               const run = async () => { const d = { body: [], defs: [] }; await generateZentangle(d, { seed: 21, presetName: style, areaMm: page, overrides: { figureName: f } }); return d; };
               const d = await run(), html = d.body.join("");
               assert.strictEqual(html, (await run()).body.join(""), `ERROR: ${f} no es determinista.`);
@@ -1703,12 +1704,14 @@ async function runTests() {
             const { randomStyleGroups } = await import("./js/generators/randomStyle.js");
             for (const o of [{}, { coloringOnly: true }]) assert.ok(!JSON.stringify(randomStyleGroups(o)).match(/tarot_dark|zen_figure_arts|zen_figure_wonders/), "ERROR: el modo aleatorio saca láminas de libro propio.");
           }
+          // Motor 3.6: cada libro temático llega a 24 láminas sin repetir figura.
+          for (const k of ["cats", "kids", "christmas", "ocean", "birds", "bio", "dino", "dinoOrigami"]) assert.ok(new Set(SETS[k]).size >= 24 && SETS[k].every((f) => FG[f]), `ERROR: ${k} tiene ${SETS[k].length} figuras; hacen falta 24.`);
           for (const k of Object.keys(SETS)) for (const f of RETIRED_FIGURES) assert.ok(!SETS[k].includes(f), `ERROR: ${f} sigue en el repertorio ${k}.`);
           assert.ok(SETS.dino.includes("trex"), "ERROR: el T. rex debe estar en el libro de dinosaurios.");
           // Dinosaurios geométricos: las facetas la cubren entera, sin solapes ni astillas.
           const areaOf = (p) => Math.abs(p.reduce((acc, a, i) => { const b = p[(i + 1) % p.length]; return acc + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
-          assert.ok(SETS.dinoOrigami.length === 16 && SETS.dinoOrigami.includes("trex"), `ERROR: origami con ${SETS.dinoOrigami.length} dinosaurios.`);
-          for (const f of [...SETS.dinoOrigami, ...SETS.cryptids, ...SETS.tarot, ...SETS.tarotDark, ...SETS.arts, ...SETS.wonders]) for (const q of FG[f].parts) {
+          assert.ok(SETS.dinoOrigami.length === 24 && SETS.dinoOrigami.includes("trex"), `ERROR: origami con ${SETS.dinoOrigami.length} dinosaurios.`);
+          for (const f of [...SETS.dinoOrigami, ...SETS.cryptids, ...SETS.tarot, ...SETS.tarotDark, ...SETS.arts, ...SETS.wonders, ...Object.keys(FG).filter((f) => FG[f].geo)]) for (const q of FG[f].parts) {
             const whole = areaOf(q.cmds.filter((c) => c[0] !== "Z").map((c) => [c[1], c[2]])), sum = q.facets.reduce((acc, p) => acc + areaOf(p), 0);
             assert.ok(Math.abs(whole - sum) < 1e-6, `ERROR: ${f}: las facetas no cubren la pieza (${sum.toFixed(3)} de ${whole.toFixed(3)}).`);
             // Convexa: todos los giros en el mismo sentido (cualquiera de los dos).

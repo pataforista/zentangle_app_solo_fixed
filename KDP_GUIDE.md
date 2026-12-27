@@ -125,7 +125,7 @@
   sola aura (1–2) para que la figura se funda con el fondo; «fondo ligero»
   mantiene 2–4 auras y es la versión fácil.
 - **Sin negros:** todo es contorno, apto para marcadores y lápices.
-- **En un libro:** recorre las 20 figuras antes de repetir ninguna; si vuelve
+- **En un libro:** recorre todas las figuras del tema (24 o más en los temáticos) antes de repetir ninguna; si vuelve
   a salir una, va en espejo y con otra paleta de tangles.
 - **Variantes:** «Figura facetada» (cortes rectos, estilo cubista u origami,
   con piezas lisas grandes) y «Vitral» (piezas pequeñas y lisas con plomo

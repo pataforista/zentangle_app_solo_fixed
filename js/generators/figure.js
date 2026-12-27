@@ -22,6 +22,8 @@ import { REFINED } from "./patterns/refinedTangles.js";
 
 import { THEMED } from "./figureThemes.js";
 import { CRYPTIDS } from "./figureCryptids.js";
+import { CATS_GEO, KIDS_GEO, XMAS_GEO } from "./figurePlay.js";
+import { OCEAN_GEO, BIRDS_GEO, BIO_GEO, DINO_GEO } from "./figureNature.js";
 import { TAROT, TAROT_DARK } from "./figureTarot.js";
 import { ARTS, WONDERS } from "./figureSeries.js";
 import { charmsFor, placeCharms } from "./figureCharms.js";
@@ -944,7 +946,7 @@ export const FIGURES = {
     adult: true,
   },
 };
-Object.assign(FIGURES, THEMED, TAROT, TAROT_DARK, ARTS, WONDERS, CRYPTIDS);
+Object.assign(FIGURES, THEMED, TAROT, TAROT_DARK, ARTS, WONDERS, CRYPTIDS, CATS_GEO, KIDS_GEO, XMAS_GEO, OCEAN_GEO, BIRDS_GEO, BIO_GEO, DINO_GEO);
 // Las cartas y láminas con cartela solo salen en su serie, no en el repertorio general.
 export const FIGURE_IDS = Object.keys(FIGURES).filter((f) => !FIGURES[f].card);
 // Con texto (carta) no hay versión en espejo.
@@ -958,16 +960,16 @@ export const FIGURE_SETS = {
   adult: ["koi", "hummingbird", "feather", "nautilus", "lunamoth", "hamsa", "vase", "lotus", "butterfly", "dragonfly", "leaf", "flower", "moon", "heart",
     "rose", "succulent", "seahorse", "peacock", "sittingcat", "teapot", "sun", "wolf", "horse"],
   abstract: ["ribbons", "drops", "orbs", "crystals"],
-  kids: ["owl", "cat", "fish", "turtle", "elephant", "snail", "bird", "whale", "mushroom", "tree", "bear", "rabbit", "penguin", "fox"],
+  kids: ["owl", "cat", "fish", "turtle", "elephant", "snail", "bird", "whale", "mushroom", "tree", "bear", "rabbit", "penguin", "fox", ...Object.keys(KIDS_GEO)],
 };
 // Temas de ciencia: se leen de la etiqueta `science` de cada figura.
 // Libro de dinosaurios (figureDinos.js, motor 3.2): geométricos.
 FIGURE_SETS.dino = ["trex", "stegosaurus", "triceratops", "brachiosaurus", "diplodocus", "ankylosaurus", "dimetrodon", "pterosaur", "plesiosaur", "mosasaurus", "ammonite",
-  "spinosaurus", "parasaurolophus", "allosaurus", "velociraptor", "pachycephalosaurus", "iguanodon"];
-FIGURE_SETS.ocean = ["whale", "turtle", "seahorse", "jellyfish", "koi", "fish", "nautilus", "ammonite", "octopus", "crab"];
-FIGURE_SETS.birds = ["hummingbird", "owl", "peacock", "bird", "penguin", "feather", "swan", "toucan", "flamingo", "parrot"];
-FIGURE_SETS.cats = ["sittingcat", "cat", "sleepycat", "playfulcat", "loafcat", "boxcat", "cupcat", "mooncat", "catface"];
-FIGURE_SETS.christmas = ["pine", "snowflake", "candle", "bell", "reindeer", "bauble", "snowman", "gingerbread", "gift", "stocking", "wreath"];
+  "spinosaurus", "parasaurolophus", "allosaurus", "velociraptor", "pachycephalosaurus", "iguanodon", ...Object.keys(DINO_GEO)];
+FIGURE_SETS.ocean = ["whale", "turtle", "seahorse", "jellyfish", "koi", "fish", "nautilus", "ammonite", "octopus", "crab", ...Object.keys(OCEAN_GEO)];
+FIGURE_SETS.birds = ["hummingbird", "owl", "peacock", "bird", "penguin", "feather", "swan", "toucan", "flamingo", "parrot", ...Object.keys(BIRDS_GEO)];
+FIGURE_SETS.cats = ["sittingcat", "cat", "sleepycat", "playfulcat", "loafcat", "boxcat", "cupcat", "mooncat", "catface", ...Object.keys(CATS_GEO)];
+FIGURE_SETS.christmas = ["pine", "snowflake", "candle", "bell", "reindeer", "bauble", "snowman", "gingerbread", "gift", "stocking", "wreath", ...Object.keys(XMAS_GEO)];
 // Las 78 cartas en orden (arcanos 0–XXI y los cuatro palos), en dos estilos.
 FIGURE_SETS.tarot = Object.keys(TAROT);
 FIGURE_SETS.tarotDark = Object.keys(TAROT_DARK);
@@ -1420,7 +1422,7 @@ export async function generateZenFigure(doc, opts) {
   // fitGapMm (infantil): el margen de encaje no crece con la separación de los
   // patrones; si no, un trazo más abierto encogía la figura.
   const roomGap = Number.isFinite(opts.fitGapMm) ? Math.min(gap, opts.fitGapMm) : gap;
-  const room = aura * roomGap * 1.6 + roomGap * 3; // margen para auras y respiro
+  const room = aura * roomGap * 1.6 + roomGap * (def.geo ? 1.6 : 3); // margen para auras y respiro
   const bottomRoom = def.branch || def.stem ? 0.06 : 0;
   // Bigotes, hojas, dedos o «zzz» quedan fuera de la silueta y acababan sobre el marco:
   // la caja crece solo lo que no cabe ya en el margen de encaje.
@@ -1467,7 +1469,7 @@ export async function generateZenFigure(doc, opts) {
   // y sobrestimaban la cobertura, p. ej. owl 61 % frente a 49 % medido en raster).
   const silArea = unionAreaUnit(silCmds.map((c) => flatten(c, (u, v) => [u * Math.cos(rot) - v * Math.sin(rot), u * Math.sin(rot) + v * Math.cos(rot)])), ub);
   const thin = (silArea * sFit * sFit) / (a.w * a.h) < SMALL_FIGURE_COVER;
-  const s0 = sFit * (layout === "offset" ? (thin || def.folded ? rFloat(rng, 0.86, 0.94) + (def.cryptid && def.folded ? 0.05 : 0) : rFloat(rng, 0.66, 0.8)) : layout === "zoom" ? rFloat(rng, 1.1, 1.22) : 1);
+  const s0 = sFit * (layout === "offset" ? (thin || def.folded ? rFloat(rng, 0.86, 0.94) + (def.geo ? 0.06 : def.cryptid && def.folded ? 0.05 : 0) : rFloat(rng, 0.66, 0.8)) : layout === "zoom" ? rFloat(rng, 1.1, 1.22) : 1);
   // Encaje por área (R6): una figura delgada encajada por su caja deja la página
   // casi vacía (diplodoco, neurona: 6-12 % del marco). Se amplía hasta cubrir
   // ~18 % y lo que no cabe se recorta por el lado contrario a la cabeza. La
@@ -2355,7 +2357,7 @@ export async function generateZenFigure(doc, opts) {
       // Geométricas: pocas caras lisas; con muchas, la figura pesa lo mismo que el fondo y se pierde.
       if (p.plain) continue;
       // Cartas y láminas: algunas caras chicas lisas de respiro; el resto, con patrón.
-      const calm = def.card;
+      const calm = def.card || def.geo;
       if (p.facets && rng() < (calm ? 0.14 : def.cryptid ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.008 : 0.013)) continue;
       // Caras chicas: un tangle cortado deja migajas; llevan un patrón a su medida.
       const k = 1.3 - 0.3 * (level ?? 0.5);
@@ -2566,7 +2568,7 @@ export async function generateZenScene(doc, opts) {
 
 // Repertorio de las escenas por tema.
 export const SCENE_POOLS = {
-  dino: () => [...FIGURE_SETS.dino.filter((f) => !["plesiosaur", "mosasaurus", "ammonite", "pterosaur"].includes(f)), ...FIGURE_SETS.dinoOrigamiMix],
+  dino: () => [...FIGURE_SETS.dino.filter((f) => !["plesiosaur", "mosasaurus", "ammonite", "pterosaur"].includes(f) && !FIGURES[f].geo), ...FIGURE_SETS.dinoOrigamiMix],
   ocean: ["whale", "fish", "turtle", "koi", "seahorse", "jellyfish"],
   nature: ["owl", "bird", "fox", "bear", "rabbit", "cat", "tree", "mushroom"],
 };

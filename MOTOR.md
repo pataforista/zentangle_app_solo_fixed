@@ -1,7 +1,7 @@
 # Cómo funciona el motor de figuras
 
 Mapa corto para revisar y decidir mejoras. El motor vive casi entero en
-`js/generators/figure.js` (~2600 líneas, 95 figuras); el resto lo orquesta.
+`js/generators/figure.js` (~2600 líneas, 210 figuras con figurePlay.js y figureNature.js, por planos geométricos); el resto lo orquesta.
 
 ## Recorrido de una página
 
