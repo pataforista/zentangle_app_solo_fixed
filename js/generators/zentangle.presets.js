@@ -1254,6 +1254,26 @@ export const ZENTANGLE_PRESETS = {
     sketchy: 0.3,
     fillDeadSpace: false,
   },
+
+  // Zentangle camuflado: mismos tangles reales y escala dentro y fuera, sin aura ni halo.
+  // Usa todas las figuras abiertas (sin marcos de carta/lámina).
+  zen_figure_mosaic: {
+    cellLayout: "zen_figure",
+    figureStyle: "mosaic",
+    figures: [...new Set([
+      ...FIGURE_SETS.adult, ...FIGURE_SETS.insects, ...FIGURE_SETS.ocean, ...FIGURE_SETS.birds,
+      ...FIGURE_SETS.cats, ...FIGURE_SETS.dino, ...FIGURE_SETS.bio, ...FIGURE_SETS.cryptids,
+      ...FIGURE_SETS.christmas, ...FIGURE_SETS.kids,
+    ])],
+    hiddenFigures: true,
+    cellCount: 1,
+    cellBorderWidthMm: 0.45,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.45,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
 };
 
 // Estilos retirados: páginas que son solo un mandala, no zentangle. No salen en el menú
