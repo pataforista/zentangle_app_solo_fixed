@@ -1384,16 +1384,18 @@ export async function generateZenFigure(doc, opts) {
   // tangles propios (el fondo, ligero).
   const empty = opts.emptySections === true;
   // figureStyle: "strings" (secciones curvas, por defecto), "facet" (cortes
-  // rectos, cubista: facetas grandes, muchas lisas) o "glass" (vitral: piezas
-  // pequeñas, todas lisas, con plomo grueso).
-  const fStyle = ["facet", "glass"].includes(opts.figureStyle) ? opts.figureStyle : "strings";
-  const facetPlain = fStyle === "glass" ? 1 : 0.3;
+  // rectos, cubista: facetas grandes, muchas lisas), "glass" (vitral: piezas
+  // pequeñas, todas lisas, con plomo grueso) o "mosaic" (zentangle camuflado:
+  // mismos tangles y densidad dentro y fuera, sin aura ni halo).
+  const fStyle = ["facet", "glass", "mosaic"].includes(opts.figureStyle) ? opts.figureStyle : "strings";
+  const camo = fStyle === "mosaic";
+  const facetPlain = fStyle === "glass" ? 1 : camo ? 0 : 0.3;
   // Relleno rico (bandas de eco, orbes) y figuras escondidas; richFill: false los apaga.
-  const rich = !empty && opts.richFill !== false;
+  const rich = !empty && !camo && opts.richFill !== false;
   const stroke = clampN(opts.patternStrokeMm, 0.15, 1.5, 0.35);
   const strStroke = clampN(opts.stringStrokeMm, 0.2, 2, 0.55);
   const outMul = opts.figureAngular ? 1.15 : 1; // origami: contorno algo más marcado
-  const outStroke = clampN(opts.cellBorderWidthMm, 0.3, 3, 1.0) * outMul;
+  const outStroke = camo ? strStroke : clampN(opts.cellBorderWidthMm, 0.3, 3, 1.0) * outMul;
   const sketchy = clampN(opts.sketchy, 0, 2, 0.3);
   const prefix = `f_${(seed % 1000000).toString(16)}_`;
   const defs = [], body = [];
@@ -1421,7 +1423,7 @@ export async function generateZenFigure(doc, opts) {
   // Auras: pocas (1–2) para que la figura se funda con el fondo y haya que
   // buscarla; figureAuras [mín, máx] lo cambia (el fondo ligero usa 2–4).
   const [auraLo, auraHi] = Array.isArray(opts.figureAuras) ? opts.figureAuras : [1, 2];
-  const aura = fStyle === "glass" ? 1 : rInt(rng, auraLo, auraHi);
+  const aura = camo ? 0 : fStyle === "glass" ? 1 : rInt(rng, auraLo, auraHi);
   // fitGapMm (infantil): el margen de encaje no crece con la separación de los
   // patrones; si no, un trazo más abierto encogía la figura.
   const roomGap = Number.isFinite(opts.fitGapMm) ? Math.min(gap, opts.fitGapMm) : gap;
@@ -1522,7 +1524,7 @@ export async function generateZenFigure(doc, opts) {
   // dejaban astillas). El tangle va después, recortado a la unión.
   // Antes, un halo blanco sin línea: los cortes del tangle de debajo se unen
   // al halo en vez de quedar como astillas pegadas al contorno.
-  const unionShape = (ds, w, inner, halo = gap * 2.4) => `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${fmt(halo)}" stroke-linejoin="round"/>`).join("")}` +
+  const unionShape = (ds, w, inner, halo = camo ? 0 : gap * 2.4) => `${halo > 0 ? ds.map((d) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${fmt(halo)}" stroke-linejoin="round"/>`).join("") : ""}` +
     `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="#000" stroke-width="${fmt(w * 2)}" stroke-linejoin="round"/>`).join("")}` +
     `${ds.map((d) => `<path d="${d}" fill="#fff" stroke="none"/>`).join("")}${inner}`;
   const el = (d, fill = "none", w = stroke) => `<path d="${d}" fill="${fill}" stroke="#000" stroke-width="${fmt(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -1749,10 +1751,10 @@ export async function generateZenFigure(doc, opts) {
       for (let i = 1; i < poly.length; i++) lines.lineTo(poly[i].x, poly[i].y);
       lines.close();
       // Cubista: lisas solo algunas piezas pequeñas (las grandes, vacías, se
-      // leían como huecos sin nada que colorear).
-      if (fStyle === "glass" || f.area < 200 || (rng() < 0.3 && f.area < a.w * a.h * 0.02)) continue;
+      // leían como huecos sin nada que colorear). En camuflaje se llenan todas.
+      if (fStyle === "glass" || (!camo && (f.area < 200 || (rng() < 0.3 && f.area < a.w * a.h * 0.02)))) continue;
       if (lightBg && rng() < 0.5 && f.area < 1500) continue;
-      bg.push(`<g clip-path="url(#${clipOf(polyD(poly))})">${tangleIn(pickTangle(BG_POOL), f, bgGap)}</g>`);
+      bg.push(`<g clip-path="url(#${clipOf(polyD(poly))})">${tangleIn(pickTangle(BG_POOL), f, camo ? rFloat(rng, 1.0, 1.25) : bgGap)}</g>`);
     }
     if (fStyle !== "glass") bg.push(`<path d="${lines.d}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.6)}"/>`);
     bgLines.push(el(lines.d, "none", fStyle === "glass" ? strStroke * 1.3 : strStroke));
@@ -2141,7 +2143,7 @@ export async function generateZenFigure(doc, opts) {
     }
     // Piezas de delante (orgánulos, caras): halo blanco fino para que el
     // tangle de debajo no deje astillas pegadas a su borde.
-    const halo = front && rich && !kidsBg && p.halo !== false ? `<path d="${dc}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.2)}" stroke-linejoin="round"/>` : "";
+    const halo = front && rich && !kidsBg && !camo && p.halo !== false ? `<path d="${dc}" fill="#fff" stroke="#fff" stroke-width="${fmt(gap * 2.2)}" stroke-linejoin="round"/>` : "";
     // Margen blanco interior: las celdas del tangle cortadas en el contorno se
     // unen al borde en vez de quedar como astillas (como en las secciones).
     const margin = rich && inner && p.tangle && !kidsBg ? `<path d="${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>` : "";
@@ -2358,16 +2360,16 @@ export async function generateZenFigure(doc, opts) {
       for (let i = 1; i < f.pts.length; i++) lines.lineTo(f.pts[i].x, f.pts[i].y);
       lines.close();
       // Geométricas: pocas caras lisas; con muchas, la figura pesa lo mismo que el fondo y se pierde.
-      if (p.plain) continue;
+      if (p.plain && !camo) continue;
       // Cartas y láminas: algunas caras chicas lisas de respiro; el resto, con patrón.
       const calm = def.card || def.geo;
-      if (p.facets && rng() < (calm ? 0.14 : def.cryptid ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.008 : 0.013)) continue;
+      if (!camo && p.facets && rng() < (calm ? 0.14 : def.cryptid ? 0.16 : 0.3) && f.area < a.w * a.h * (calm ? 0.008 : 0.013)) continue;
       // Caras chicas: un tangle cortado deja migajas; llevan un patrón a su medida.
       const k = 1.3 - 0.3 * (level ?? 0.5);
       if (opts.miniFigure && p.facets && (f.area < 95 || inradius(f.pts) < 3.6)) continue; // figura pequeña de una página con varias
-      if (calm && !empty && (f.area < gap * gap * 55 * k || inradius(f.pts) < gap * 2.4 * k || midRadius(f.pts) < gap * 1.8)) { const d = smallFace(f.pts, gap, p.group ?? 0); if (d) small.push(el(d, "none", stroke)); continue; }
-      if (empty || f.area < gap * gap * 30 || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
-      inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(POOL), f, rFloat(rng, 1.1, 1.4) * (calm ? Math.min(1, level === null ? 0.86 : 0.78 + 0.26 * level) : def.cryptid ? 0.86 : 1))}</g>`);
+      if (calm && !empty && !camo && (f.area < gap * gap * 55 * k || inradius(f.pts) < gap * 2.4 * k || midRadius(f.pts) < gap * 1.8)) { const d = smallFace(f.pts, gap, p.group ?? 0); if (d) small.push(el(d, "none", stroke)); continue; }
+      if (empty || (!camo && f.area < gap * gap * 30) || (!p.facets && rng() < facetPlain && (fStyle === "glass" || f.area < a.w * a.h * 0.02))) continue;
+      inner.push(`<g clip-path="url(#${clipOf(polyD(f.pts))})">${tangleIn(pickTangle(camo ? BG_POOL : POOL), f, camo ? rFloat(rng, 1.0, 1.25) : rFloat(rng, 1.1, 1.4) * (calm ? Math.min(1, level === null ? 0.86 : 0.78 + 0.26 * level) : def.cryptid ? 0.86 : 1))}</g>`);
     }
     // Margen blanco junto a las aristas (y el contorno): sin astillas de tangle.
     if (fStyle !== "glass") inner.push(`<path d="${lines.d} ${dc}" fill="none" stroke="#fff" stroke-width="${fmt(gap * 1.5)}" stroke-linejoin="round"/>`);
@@ -2383,7 +2385,7 @@ export async function generateZenFigure(doc, opts) {
     const b = bboxOf(flatten(q.cmds, tf));
     return Math.max(b.x1 - b.x0, b.y1 - b.y0) < 22 ? W : q.fill;
   };
-  const decoSvg = (list) => list.map((q) => el(shapeD(q.cmds), decoFill(q), q.w || strStroke)).join("");
+  const decoSvg = (list) => list.map((q) => el(shapeD(q.cmds), decoFill(q), camo ? stroke : q.w || strStroke)).join("");
 
   const figure = [];
   figure.push(...pieces(back));
@@ -2398,7 +2400,7 @@ export async function generateZenFigure(doc, opts) {
     // Las cartas van por grupos: cada objeto lleva su contorno y tapa a los de detrás.
     const groups = def.folded && parts[0]?.group !== undefined ? [...new Set(parts.map((p) => p.group))].map((g) => parts.filter((p) => p.group === g)) : [parts];
     for (const g of groups) {
-      if (def.folded) figure.push(...g.map((p) => el(shapeD(p.cmds), W, outStroke * (groups.length > 1 ? 1.4 : 1.7))));
+      if (def.folded) figure.push(...g.map((p) => el(shapeD(p.cmds), W, camo ? strStroke : outStroke * (groups.length > 1 ? 1.4 : 1.7))));
       figure.push(...g.map(partSvg));
     }
     figure.push(...pieces(front, true), nest ?? nestedSvg());

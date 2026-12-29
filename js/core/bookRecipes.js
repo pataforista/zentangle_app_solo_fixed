@@ -43,12 +43,14 @@ export const BOOK_RECIPES = [
     style: "zen_figure_christmas", designs: 24, progressive: false, guide: false, spreads: false, turn: false },
   { id: "insects", label: "🐞 Insectos", hint: "24 insectos geométricos sin repetir: mariquita, abeja, avispa, escarabajos, mantis, cigarra, saltamontes, oruga, araña, luciérnaga…",
     style: "zen_figure_insects", designs: 24, progressive: false, guide: true, spreads: false, turn: false },
+  { id: "mosaic", label: "🧩 Zentangle camuflado", hint: "Figuras ocultas entre tangles reales de todo el catálogo (sin marcos de carta): misma escala, sin aura ni halo y todos los huecos llenos.",
+    style: "zen_figure_mosaic", designs: 24, progressive: false, guide: true, spreads: false, turn: false },
 ];
 
 // Tema de la ficha de KDP según el estilo elegido.
 export const STYLE_THEME = {
   zen_figure: "adult", zen_figure_light: "adult", zen_figure_facet: "adult", zen_figure_glass: "glass",
-  zen_figure_dino: "dino", zen_figure_dino_origami: "dino", zen_figure_bio: "bio", zen_figure_cryptids: "cryptids", zen_figure_kids: "kids", zen_figure_ocean: "ocean", zen_figure_birds: "birds", zen_figure_cats: "cats", zen_figure_christmas: "christmas", zen_figure_insects: "insects", zen_figure_tarot: "tarot", zen_figure_tarot_dark: "tarot_dark", zen_figure_arts: "arts", zen_figure_wonders: "wonders", zen_flow_mandala: "flow", zen_flow_mix: "flow", zen_flow_bands: "flow", zen_flow_radial: "flow",
+  zen_figure_dino: "dino", zen_figure_dino_origami: "dino", zen_figure_bio: "bio", zen_figure_cryptids: "cryptids", zen_figure_kids: "kids", zen_figure_ocean: "ocean", zen_figure_birds: "birds", zen_figure_cats: "cats", zen_figure_christmas: "christmas", zen_figure_insects: "insects", zen_figure_mosaic: "mosaic", zen_figure_tarot: "tarot", zen_figure_tarot_dark: "tarot_dark", zen_figure_arts: "arts", zen_figure_wonders: "wonders", zen_flow_mandala: "flow", zen_flow_mix: "flow", zen_flow_bands: "flow", zen_flow_radial: "flow",
 };
 
 // Tipo de libro de cada tema del lote.

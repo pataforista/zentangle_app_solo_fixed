@@ -101,6 +101,11 @@ export const THEME_LISTING = {
     lead: (n) => `${n} insectos geométricos para colorear: mariquita, abeja, avispa, escarabajos, mantis, cigarra, saltamontes, oruga, araña, luciérnaga y más, llenos de patrones.`,
     keywords: ["insectos para colorear adultos", "escarabajos y mariposas dibujos", "entomología libro colorear", "bichos geométricos para pintar", "abejas y libélulas patrones", "regalo amantes naturaleza", "colorear para relajarse antiestrés"],
   },
+  mosaic: {
+    titles: ["Mosaico escondido: descubre y colorea", "Animales en mosaico: libro relajante para colorear", "Teselas secretas: busca y colorea para adultos"],
+    lead: (n) => `${n} láminas de mosaico escondido con animales, insectos y dinosaurios camuflados en teselas fluidas: sin halo ni borde grueso, encuéntralos al colorear.`,
+    keywords: ["mosaico escondido colorear", "busca y colorea adultos", "animales camuflados mosaico", "teselas para colorear antiestrés", "libro sorpresa para pintar", "mosaicos relajantes adultos", "dibujos ocultos para descubrir"],
+  },
 };
 
 // Figuras escondidas que lleva de verdad un estilo: "all" (en cada figura),
