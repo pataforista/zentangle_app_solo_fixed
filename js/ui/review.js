@@ -139,7 +139,7 @@ export function updateBookSummary() {
   ui.bookSummary.className = "hint summary-box";
   ui.bookSummary.innerHTML = parts.map((t, k) => `<span class="${tone(t, k)}">${t}</span>`).join("");
   const line = $("bookLine"), style = (ui.zPreset.selectedOptions[0]?.textContent || "").replace(/\s*(\(| — ).*$/, "").trim();
-  if (line) line.innerHTML = `<b>${escapeHtml(style)}</b> · ${n} ${n === 1 ? "diseño" : "diseños"} · ${flags.guide ? "≈ " : ""}${total} páginas`;
+  if (line) line.innerHTML = `<b>${escapeHtml(style)}</b> · ${n} ${n === 1 ? "diseño" : "diseños"} · ${flags.guide ? "≈ " : ""}<span id="bookLineTotal">${total}</span> páginas`;
   updateBookButton();
 }
 
@@ -400,6 +400,9 @@ export function updateBookButton() {
   ui.btnBook.textContent = fresh
     ? `⬇ Solo el PDF (${appState.bookReview.total} págs)`
     : (appState.bookReview ? "▶ Preparar de nuevo con los cambios" : "▶ Preparar mi libro");
+  // Con el libro hecho se conoce el total real (guía y páginas de soluciones incluidas).
+  const lineTotal = $("bookLineTotal");
+  if (lineTotal && fresh) lineTotal.textContent = String(appState.bookReview.total);
   ui.btnBook.dataset.mode = fresh ? "download" : "prepare";
   // Volver al libro desde la vista previa (también en modo rápido).
   const back = $("btnBackToBook");

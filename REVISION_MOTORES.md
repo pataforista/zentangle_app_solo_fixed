@@ -975,6 +975,13 @@ Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
 - resvg (solo pruebas) pierde a veces un tangle recortado, p. ej. el cromosoma en primer plano con semilla 6; Chromium lo dibuja bien. Un hueco grande en la auditoría se confirma en el navegador antes de tocar el dibujo.
 - Las figuritas escondidas miden la distancia a todo el contorno (`denseRings`), no solo a los vértices: ya no quedan medio tapadas.
 
+### Motor 3.8.0
+
+- Páginas infantiles de varias figuras: usan el mismo relleno grande y la misma cara limpia que las de una sola (`kidsFigure`). El aura se recorta contra la página (`pageFrame`), no contra la zona de la figura, y los motivos del fondo miden la distancia a orejas, patas y bigotes (`outline`), así ninguno queda cortado.
+- Piezas geométricas infantiles (casa, tren, robot): cada cara lleva un tangle grande de borde a borde; el de adulto dejaba rayitas junto a ventanas y ruedas.
+- Motor de celdas: escamas, lunas y rollos ahora son formas cerradas. En celdas de bordes oblicuos los rollos y las lunas van enteros o no van (`inCellTest`).
+- Huecos vacíos: la luz de la luciérnaga lleva ocho gajos y un núcleo (dejaba 23.9 mm de radio en blanco) y el gato en la luna, rayas en la frente (20.8 mm en el libro camuflado).
+
 ## Fuentes
 
 1. [KDP — Coste de impresión de tapa blanda](https://kdp.amazon.com/en_US/help/topic/G201834340)

@@ -94,19 +94,22 @@ export function fillPrintemps(rng, r, cfg) {
   const w = r.x1 - r.x0, h = r.y1 - r.y0;
   const minDim = Math.min(w, h);
   const gap = cfg.minGapMm;
-  const cell = Math.max(gap * 4.6, minDim / rInt(rng, 3, 5));
+  const cell = Math.max(gap * 5.6, minDim / rInt(rng, 3, 5));
   const cols = Math.max(1, Math.round(w / cell));
   const rows = Math.max(1, Math.round(h / cell));
   const dx = w / cols, dy = h / rows;
-  const maxR = Math.min(dx, dy) * 0.42;
+  const maxR = Math.min(dx, dy) * 0.43;
   // Cada vuelta deja al menos ~1.2 huecos para no formar manchitas en celdas chicas
-  const turns = Math.min(2.4, Math.max(1.15, (maxR - gap * 0.45) / (gap * 1.2)));
+  const turns = Math.min(2.4, Math.max(1.15, (maxR * 0.68 - gap * 0.45) / gap));
 
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j < rows; j++) {
-      const cx = r.x0 + dx * (i + 0.5) + (j % 2 ? dx * 0.12 : 0);
+      const cx = r.x0 + dx * (i + 0.5);
       const cy = r.y0 + dy * (j + 0.5);
-      _spiral(b, cx, cy, maxR, rFloat(rng, 0, Math.PI * 2), rng() < 0.5 ? 1 : -1, turns, Math.min(maxR * 0.25, gap * 0.45));
+      if (cfg.inCell && !cfg.inCell(cx, cy, maxR * 0.97)) continue;
+      // Rollo cerrado: un círculo cerrado con la espiral suelta dentro, sin tocarlo.
+      b.moveTo(cx - maxR, cy).arcTo(maxR, maxR, 0, 1, 1, cx + maxR, cy).arcTo(maxR, maxR, 0, 1, 1, cx - maxR, cy);
+      _spiral(b, cx, cy, maxR * 0.68, rFloat(rng, 0, Math.PI * 2), rng() < 0.5 ? 1 : -1, turns, Math.min(maxR * 0.25, gap * 0.45));
     }
   }
   return b.d;
@@ -132,29 +135,27 @@ export function fillCrescentMoon(rng, r, cfg) {
   const b = new PathBuilder({ sketchy: cfg.sketchy, rng });
   const w = r.x1 - r.x0, h = r.y1 - r.y0;
   const minDim = Math.min(w, h);
-  const rowH = cfg.cellMm || Math.max(cfg.minGapMm * 4.0, minDim / rInt(rng, 3, 5));
-  const bump = rowH * 0.42;            // radio del bulto
+  // Filas y bultos enteros: la rejilla acaba justo en los bordes de la caja.
+  const rows = Math.max(1, Math.round(h / (cfg.cellMm || Math.max(cfg.minGapMm * 5.2, minDim / rInt(rng, 3, 5)))));
+  const rowH = h / rows;
+  const n = Math.max(1, Math.round(w / (rowH * 1.24)));
+  const bump = Math.min(w / (2 * n), rowH * 0.72), step = w / n;
   // Cada aura deja una franja >= 1 hueco y el núcleo un semicírculo coloreable
-  const auraGap = Math.max(cfg.minGapMm, bump * 0.3);
-  const auras = Math.max(0, Math.min(2, Math.floor((bump - cfg.minGapMm * 1.4) / auraGap)));
+  const auraGap = Math.max(cfg.minGapMm * 1.45, bump * 0.34);
+  const auras = Math.max(0, Math.min(2, Math.floor((bump - cfg.minGapMm * 1.7) / auraGap)));
 
-  for (let y = r.y0 + rowH; y <= r.y1 + bump; y += rowH) {
-    const baseY = Math.min(y, r.y1);
-    let x = r.x0;
-    let flip = 1;
-    while (x + bump * 2 <= r.x1 + 0.5) {
-      const cx = x + bump;
-      // arco del bulto (semicírculo hacia arriba)
-      b.moveTo(cx - bump, baseY)
-       .arcTo(bump, bump, 0, 0, flip > 0 ? 1 : 0, cx + bump, baseY);
-      // auras internas
-      for (let k = 1; k <= auras; k++) {
+  for (let q = 1; q <= rows; q++) {
+    const y = r.y0 + q * rowH;
+    // Línea de base: sin ella los arcos quedaban abiertos y se leían como restos.
+    b.moveTo(r.x0, y).lineTo(r.x1, y);
+    for (let i = 0; i < n; i++) {
+      const cx = r.x0 + (i + 0.5) * step;
+      if (cfg.inCell && !cfg.inCell(cx, y - bump * 0.45, bump * 0.4)) continue;
+      for (let k = 0; k <= auras; k++) {
         const rr = bump - k * auraGap;
-        if (rr >= cfg.minGapMm * 1.2)
-          b.moveTo(cx - rr, baseY)
-           .arcTo(rr, rr, 0, 0, flip > 0 ? 1 : 0, cx + rr, baseY);
+        if (k && rr < cfg.minGapMm * 1.6) break;
+        b.moveTo(cx - rr, y).arcTo(rr, rr, 0, 0, 1, cx + rr, y);
       }
-      x += bump * 2;
     }
   }
   return b.d;

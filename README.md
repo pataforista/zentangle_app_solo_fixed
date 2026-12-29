@@ -6,20 +6,19 @@ muestrarios— y arma el libro completo en PDF listo para Amazon KDP.
 
 ## Cómo usarla
 
-Los módulos ES no cargan desde `file://`: sirve la carpeta con cualquier
-servidor estático y abre `index.html`.
+**Windows:** doble clic en **`Abrir app.bat`** (necesita [Node.js](https://nodejs.org)). La app se abre
+sola en el navegador; cierra la ventana negra para terminar.
 
-```bash
-python3 -m http.server 8000   # o: npx serve .
-# http://localhost:8000
-```
+**Otros sistemas:** `node iniciar.mjs` (o `npm start`) y abre `http://localhost:8000`. También vale
+cualquier servidor estático; abrir `index.html` directamente no funciona (los módulos ES no cargan
+desde `file://`).
 
 En 4 pasos (el detalle y la lista de control están en
 **[PRODUCCION.md](PRODUCCION.md)**):
 
 1. **Tema**: elige un tipo de libro (adultos, mezcla más vendida, vitral, dinosaurios,
    solo origami, biología, críptidos, flujo de patrones, infantil, tarot (dos estilos), siete bellas artes, maravillas del mundo, gatos, océano,
-   aves, Navidad): una tarjeta con miniatura fija estilo, nº de diseños y opciones. Debajo
+   aves, Navidad, insectos, zentangle camuflado): una tarjeta con miniatura fija estilo, nº de diseños y opciones. Debajo
    se puede elegir cualquier estilo a mano o usar una silueta o foto propia.
 2. **Página**: tamaño de papel, margen, semilla y ajustes finos del estilo.
 3. **Libro**: título, nº de diseños (hasta 300), reverso en blanco o papel
@@ -40,7 +39,8 @@ El PDF se genera en el navegador (jsPDF cargado desde `js/vendor/`, sin necesida
 
 ```bash
 npm install
-npm test             # pruebas de generadores, libro y propiedad intelectual (Node)
+npm test             # pruebas de generadores, libro y propiedad intelectual (Node), en paralelo
+                     # (JOBS=2 con poca memoria; node _samples/testParallel.mjs 4 corre solo la parte 4)
 npm run e2e          # libro completo en Chromium: revisión, receta, PDF y ficha KDP
 npm run e2e:editor   # editor del libro (elegir, añadir, quitar, mover) y «foto a dibujo»
 npm run e2e:buttons  # pulsa todos los botones de cada pantalla (MOBILE=1 en tamaño móvil)
@@ -80,7 +80,8 @@ miniaturas. Una receta de otra versión se abre, pero sus páginas pueden salir 
 | `js/generators/bookExtras.js` | Guía, pasaporte, pie de página |
 | `js/generators/patterns/classicTangles.js` | Tangles clásicos densos |
 | `js/generators/randomStyle.js` | Modo «Más vendidos» y aleatorio |
-| `test_verify.mjs` | Pruebas automáticas |
+| `Abrir app.bat`, `iniciar.mjs` | Abren la app con doble clic (servidor local) |
+| `test_verify.mjs`, `_samples/testParallel.mjs` | Pruebas automáticas y su reparto en paralelo |
 | `_samples/` | Scripts de muestra, colorabilidad y prueba e2e |
 
 `KDP_GUIDE.md` explica los ajustes para KDP y las reglas de propiedad
