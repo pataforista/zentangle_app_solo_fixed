@@ -1238,6 +1238,22 @@ export const ZENTANGLE_PRESETS = {
     sketchy: 0.3,
     fillDeadSpace: false,
   },
+
+  // Insectos geométricos: mariposa, mariquita, abeja, escarabajos, mantis, cigarra…
+  zen_figure_insects: {
+    cellLayout: "zen_figure",
+    figureGroups: "some",
+    figures: FIGURE_SETS.insects,
+    hidePool: ["ladybug", "bee", "ant", "butterfly", "beetle", "firefly", "scarab"],
+    themedBackground: "insects", // flores, hojas, destellos
+    cellCount: 1,
+    cellBorderWidthMm: 0.8,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.5,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
 };
 
 // Estilos retirados: páginas que son solo un mandala, no zentangle. No salen en el menú

@@ -48,6 +48,9 @@ export const FIGURE_NAMES_ES = {
   quetzal: "quetzal", cardinal: "cardenal", woodpecker: "pájaro carpintero", cockatoo: "cacatúa",
   lungs: "pulmones", kidney: "riñón", leafvein: "hoja y nervaduras", fungi: "hongos", metamorph: "metamorfosis", microscope: "microscopio", phage: "bacteriófago",
   carnotaurus: "carnotauro", therizino: "terizinosaurio", compy: "compsognathus", archaeopteryx: "arqueópterix", ichthyosaur: "ictiosaurio", hatchling: "cría en su huevo", trilobite: "trilobite", fossilskull: "cráneo fósil",
+  // Insectos geométricos (figureInsects.js).
+  ladybug: "mariquita", bee: "abeja", wasp: "avispa", stagbeetle: "ciervo volante", rhinobeetle: "escarabajo rinoceronte", hercules: "escarabajo hércules", scarab: "escarabajo sagrado", weevil: "gorgojo", longhorn: "escarabajo longicornio", ant: "hormiga",
+  spider: "araña", cicada: "cigarra", fly: "mosca", mantis: "mantis religiosa", grasshopper: "saltamontes", caterpillar: "oruga", damselfly: "caballito del diablo", mothgeo: "polilla geométrica", leafbug: "insecto hoja", firefly: "luciérnaga",
   tarot00: "el Loco",
   tarot01: "el Mago",
   tarot02: "la Sacerdotisa",
