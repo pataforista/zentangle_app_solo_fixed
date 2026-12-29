@@ -2,6 +2,12 @@
 
 Guía de uso. Dos minutos para configurar, el resto es revisar y subir.
 
+## Abrir la app
+
+En Windows, doble clic en **Abrir app.bat** (necesita [Node.js](https://nodejs.org)); en otros sistemas,
+`node iniciar.mjs`. Se abre sola en el navegador. Ábrela siempre así: «📚 Mis libros» se guarda
+en el navegador para esa dirección (`localhost:8000`).
+
 ## En 4 pasos
 
 ### ① Elige qué libro quieres hacer
@@ -14,9 +20,9 @@ estilo, el nº de diseños y las opciones que mejor le van:
 | 🪶 Zentangle para adultos | Koi, colibrí, nautilus, rosa, pavo real, abstractas. Guía de tangles, dobles páginas y «Tu turno» | 40 |
 | 💰 Mezcla más vendida | Figuras, estrellas, muestrarios y mosaicos repartidos. Lo más variado | 50 |
 | 🪟 Vitral relajante | Piezas grandes y lisas: el más fácil y rápido de colorear | 30 |
-| 🦖 Dinosaurios | T. rex, triceratops, estegosaurio, braquiosaurio, pterosaurio… con patrones; de fácil a difícil | 22 |
-| 🦕 Solo origami | Dinosaurios como papel doblado (sin bípedos por ahora) | 20 |
-| 🧬 Biología | Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… | 26 |
+| 🦖 Dinosaurios | T. rex, triceratops, estegosaurio, braquiosaurio, pterosaurio… con patrones; de fácil a difícil | 25 |
+| 🦕 Solo origami | Dinosaurios como papel doblado (sin bípedos por ahora) | 24 |
+| 🧬 Biología | Neurona, ADN, células, ameba, tardígrado, escarabajo, matraz, brote… | 24 |
 | 👣 Críptidos | Pie Grande, Nessie, yeti, chupacabras, Mothman, wendigo, hombre lobo… 27 criaturas geométricas del folclore, para adultos | 30 |
 | 🌀 Flujo de patrones | Página completa sin figura: bandas curvas o estallido asimétrico, unos 20 patrones distintos por página. Variantes en «Elegir un estilo a mano»: bandas y estallido | 30 |
 | 🧸 Infantil | Animales tiernos con zonas amplias y detalles pequeños en los huecos; textos cortos para niños | 28 |
@@ -24,10 +30,12 @@ estilo, el nº de diseños y las opciones que mejor le van:
 | 🌑 Tarot oscuro | Las mismas 78 cartas como símbolos góticos (cráneos, velas, cuervos), sobre papel blanco | 78 |
 | 🎭 Siete bellas artes | Arquitectura, escultura, pintura, música, literatura, danza y cine: cuatro láminas por arte, sin texto, de fácil a difícil | 28 |
 | 🏛️ Maravillas del mundo | Siete antiguas, siete modernas y diez sitios del patrimonio mundial, sin texto, de fácil a difícil. Antes de vender, confirma los derechos de imagen del Cristo Redentor | 24 |
-| 🐱 Gatos | Dormido, con ovillo, en su caja, en una taza, en la luna… | 18 |
-| 🐢 Océano | Ballena, tortuga, medusa, koi, pulpo, cangrejo, caballito de mar… | 20 |
-| 🦜 Aves | Colibrí, pavo real, tucán, flamenco, loro, cisne, búho… | 20 |
-| 🎄 Navidad | Pino, muñeco de nieve, reno, corona, campana, galleta de jengibre… | 22 |
+| 🐱 Gatos | Dormido, con ovillo, en su caja, en una taza, en la luna… | 24 |
+| 🐢 Océano | Ballena, tortuga, medusa, koi, pulpo, cangrejo, caballito de mar… | 24 |
+| 🦜 Aves | Colibrí, pavo real, tucán, flamenco, loro, cisne, búho… | 24 |
+| 🎄 Navidad | Pino, muñeco de nieve, reno, corona, campana, galleta de jengibre… | 24 |
+| 🐞 Insectos | 24 insectos geométricos sin repetir: mariquita, abeja, avispa, escarabajos, mantis, cigarra, saltamontes, oruga, araña, luciérnaga… | 24 |
+| 🧩 Zentangle camuflado | Figuras ocultas entre tangles reales de todo el catálogo (sin marcos de carta): misma escala, sin aura ni halo y todos los huecos llenos | 24 |
 
 ¿Quieres otro estilo? En la pestaña **Tema**, «🎨 Elegir un estilo a mano» los muestra con miniatura.
 Después puedes ajustar cualquier cosa a mano.

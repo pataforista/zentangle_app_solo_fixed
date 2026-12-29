@@ -228,9 +228,11 @@ const firefly = geo([
   ANT_PAIR([[0.12, -0.78], [0.3, -1.0], [0.5, -1.06]], 0.03),
   both(T([0.04, -0.36], [0.46, -0.18], [0.36, 0.58], [0.04, 0.48])),
   rows([[-0.76, -0.18, 0.18], [-0.46, -0.24, 0.24], [-0.24, -0.2, 0.2]]),
+  // La luz: ocho gajos (deco) alrededor de un núcleo, para no dejar un círculo vacío.
   plain(dot(0, 0.68, 0.26, 16)),
+  dot(0, 0.68, 0.12, 16),
   rays(8, 0.28, 0.44, 0.09).map((f) => f.map(([x, y]) => [x, y + 0.68])),
-], pairOf((s) => eye(s * 0.12, -0.66, 0.045)));
+], pairOf((s) => eye(s * 0.12, -0.66, 0.045)).concat(Array.from({ length: 8 }, (_, k) => { const t = (k * Math.PI) / 4, c = Math.cos(t), n = Math.sin(t); return path([c * 0.12, 0.68 + n * 0.12], [c * 0.255, 0.68 + n * 0.255]); })));
 
 export const INSECTS_GEO = {
   ladybug, bee, wasp, stagbeetle, rhinobeetle, hercules, scarab, weevil, longhorn, ant,

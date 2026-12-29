@@ -83,20 +83,18 @@ export function fillCurvesSmooth(rng, r, cfg) {
 
 export function fillScallops(rng, r, cfg) {
     const b = new PathBuilder({ sketchy: cfg.sketchy, rng });
-    const step = rFloat(rng, cfg.minGapMm * 1.8, cfg.minGapMm * 2.5);
-    const rad = step * 0.6;
-    // Filas con 1.5 radios de aire arriba y abajo: antes la primera fila quedaba a
-    // 0.5 radios del borde y la última se cortaba en cualquier fase, y en ambos
-    // casos la franja entre arcos y borde era más fina que la punta de un marcador.
-    const span = (r.y1 - r.y0) - 3 * rad;
-    const n = Math.max(1, Math.floor(span / rad) + 1);
-    const stepY = n > 1 ? span / (n - 1) : 0;
-    for (let k = 0; k < n; k++) {
-        const y = n > 1 ? r.y0 + 1.5 * rad + k * stepY : (r.y0 + r.y1) / 2;
-        const offset = k % 2 ? rad : 0;
-        for (let x = r.x0 + offset; x < r.x1 + rad; x += rad * 2) {
-            b.moveTo(x - rad, y).quadTo(x, y - rad, x + rad, y);
-        }
+    const w = r.x1 - r.x0, h = r.y1 - r.y0;
+    const target = Math.max(4.8, rFloat(rng, cfg.minGapMm * 2.4, cfg.minGapMm * 2.9));
+    // Escamas cerradas: cada arco toca las dos puntas de la fila de arriba. Radio y
+    // paso se ajustan para que filas y columnas acaben justo en el borde. (Antes los
+    // arcos eran planos, las filas no se tocaban y quedaban ondas sueltas sin cerrar.)
+    const rad = w / Math.max(2, Math.round(w / target));
+    // Arriba queda una franja lisa: tangente al borde, la primera fila dejaba un pico por arco.
+    const rows = Math.max(1, Math.round(h / (rad * 1.15) - 0.7)), sy = h / (rows + 0.7);
+    for (let k = 1; k <= rows; k++) {
+        const y = r.y0 + (k + 0.7) * sy;
+        b.moveTo(r.x0 - (k % 2 ? 0 : rad), y);
+        for (let x = r.x0 - (k % 2 ? 0 : rad); x < r.x1 - 1e-6; x += rad * 2) b.arcTo(rad, sy, 0, 0, 1, x + rad * 2, y);
     }
     return b.d;
 }

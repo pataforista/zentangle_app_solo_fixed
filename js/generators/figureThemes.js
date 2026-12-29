@@ -30,6 +30,8 @@ const smile = (x, y, w = 0.08) => lines(L([x - w, y], [x, y + w * 0.75], [x + w,
 /* ---------- Gatos ---------- */
 const catFace = (x, y, k = 1) => [...face(x, y, k, { mouth: "cat" }), lines(...[1, -1].flatMap((m) => [L([x + 0.52 * m * k, y - 0.02 * k], [x + 0.82 * m * k, y - 0.07 * k]), L([x + 0.52 * m * k, y + 0.07 * k], [x + 0.82 * m * k, y + 0.1 * k])]))];
 const sleepFace = (x, y, k = 1) => [lines(...[1, -1].map((m) => L([x + (m * 0.27 - 0.08) * k, y], [x + m * 0.27 * k, y + 0.06 * k], [x + (m * 0.27 + 0.08) * k, y])), L([x - 0.09 * k, y + 0.1 * k], [x - 0.045 * k, y + 0.14 * k], [x, y + 0.1 * k, 1], [x + 0.045 * k, y + 0.14 * k], [x + 0.09 * k, y + 0.1 * k])), ...[1, -1].map((m) => dot(x + m * 0.4 * k, y + 0.12 * k, 0.07 * k, 0.042 * k))];
+// Rayas atigradas de la frente: tres gotas, la del centro más larga.
+const tabby = (x, y, k = 1) => [-0.13, 0, 0.13].map((u) => ({ cmds: S([[u, u ? 0.02 : 0.08, 1], [u - 0.04, -0.1], [u, u ? -0.24 : -0.34, 1], [u + 0.04, -0.1]].map(([a, b, c]) => [x + a * k, y + b * k, c])), fill: W }));
 const at = (cmds, x, y, k = 1, r = 0) => xform(cmds, x, y, r, k);
 const CAT_H = kHead(0, 0.62, 0.48), CAT_E = kEar([[0.14, -0.38, 1], [0.32, -0.6], [0.48, -0.68], [0.56, -0.56], [0.56, -0.18, 1]]), CAT_EI = kEar([[0.3, -0.44, 1], [0.44, -0.55], [0.49, -0.34, 1]]);
 const catHead = (x, y, k, r = 0) => ({ head: at(CAT_H, x, y, k, r), ears: CAT_E.map((c) => at(c, x, y, k, r)), earsIn: CAT_EI.map((c) => at(c, x, y, k, r)), mask: at(ell(0, 0.16, 0.44, 0.23), x, y, k, r) });
@@ -51,9 +53,9 @@ const CATS = {
   loafcat: cat(LOAF_H, LOAF, { y: -0.18, back: [det(LOAF_T)], front: LOAF_P.map(line), sil: [LOAF_T], branch: 0.82, hide: true }),
   boxcat: { ...cat(BOX_H, BOX, { y: -0.16, k: 1.05, back: BOX_FLAP.map(det), front: [...BOX_P.map(line), line(heart(0, 0.58, 0.24))], sil: BOX_FLAP, branch: 0.94 }) },
   cupcat: cat(CUP_H, CUP, { y: -0.22, back: [line(CUP_HANDLE)], front: [...BOX_P.map(line), det(CUP_DISH)], sil: [CUP_HANDLE, CUP_DISH] }),
-  mooncat: { parts: [{ cmds: MOONC, strings: st(0.4, [2, 3], [3, 4]) }], back: [], front: [det(MC_T), any(MC_B), ...MC_H.ears.map(det), line(MC_H.head), line(star(0.62, -0.84, 0.16)), line(star(0.98, -0.5, 0.11))], deco: () => catFace(0.3, -0.1, 0.62), silhouette: [MOONC, MC_B, MC_H.head, ...MC_H.ears, MC_T, star(0.62, -0.84, 0.18), star(0.98, -0.5, 0.13)] },
+  mooncat: { parts: [{ cmds: MOONC, strings: st(0.4, [2, 3], [3, 4]) }], back: [], front: [det(MC_T), any(MC_B), ...MC_H.ears.map(det), line(MC_H.head), line(star(0.62, -0.84, 0.16)), line(star(0.98, -0.5, 0.11))], deco: () => [...catFace(0.3, -0.1, 0.62), ...tabby(0.3, -0.27, 0.62)], silhouette: [MOONC, MC_B, MC_H.head, ...MC_H.ears, MC_T, star(0.62, -0.84, 0.18), star(0.98, -0.5, 0.13)] },
   catface: { parts: [{ cmds: BIG_H, strings: st(0.2, [2, 3], [2, 2]) }], back: [...BIG_E.map(any), ...BIG_EI.map(line)], front: [line(BIG_M)],
-    deco: () => [...[-0.13, 0, 0.13].map((x) => ({ cmds: S([[x, x ? 0.02 : 0.08, 1], [x - 0.04, x ? -0.1 : -0.1], [x, x ? -0.24 : -0.34, 1], [x + 0.04, x ? -0.1 : -0.1]]), fill: W })), ...bigEyes(0.36, 0.16, 0.17), ...cheeks(0.52, 0.42), { cmds: S([[-0.08, 0.34, 1], [0, 0.32], [0.08, 0.34, 1], [0, 0.42]]), fill: W }, lines(L([0, 0.42], [0, 0.5]), L([-0.16, 0.5], [-0.08, 0.57], [0, 0.5, 1], [0.08, 0.57], [0.16, 0.5]), ...[1, -1].flatMap((m) => [L([0.66 * m, 0.46], [1.16 * m, 0.36]), L([0.66 * m, 0.54], [1.14 * m, 0.58])]))], silhouette: [BIG_H, ...BIG_E], hide: true },
+    deco: () => [...tabby(0, 0, 1), ...bigEyes(0.36, 0.16, 0.17), ...cheeks(0.52, 0.42), { cmds: S([[-0.08, 0.34, 1], [0, 0.32], [0.08, 0.34, 1], [0, 0.42]]), fill: W }, lines(L([0, 0.42], [0, 0.5]), L([-0.16, 0.5], [-0.08, 0.57], [0, 0.5, 1], [0.08, 0.57], [0.16, 0.5]), ...[1, -1].flatMap((m) => [L([0.66 * m, 0.46], [1.16 * m, 0.36]), L([0.66 * m, 0.54], [1.14 * m, 0.58])]))], silhouette: [BIG_H, ...BIG_E], hide: true },
 };
 
 /* ---------- Navidad ---------- */

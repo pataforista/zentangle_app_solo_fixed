@@ -12,7 +12,7 @@ import { whiteRegions } from "./regions.mjs";
 const { Resvg } = createRequire(import.meta.url)("@resvg/resvg-js");
 const PX = 8;
 
-import { CELL_PATTERN_FAMILIES, AXIS_ALIGNED, RECT_ONLY } from "../js/generators/zentangleCells.js";
+import { CELL_PATTERN_FAMILIES, AXIS_ALIGNED, RECT_ONLY, inCellTest } from "../js/generators/zentangleCells.js";
 
 // Exactamente los rellenos que el motor de celdas puede dibujar.
 export const CELL_PATTERNS = [...new Set(Object.values(CELL_PATTERN_FAMILIES).flat())].map((fn) => [fn.name, fn]);
@@ -29,9 +29,9 @@ export const SHAPES = {
   cuadrada: { w: 40, h: 40, clip: (w, h) => `M0 0H${w}V${h}H0Z` },
   banda: { w: 120, h: 16, clip: (w, h) => `M0 0H${w}V${h}H0Z` },
   tira: { w: 16, h: 60, clip: (w, h) => `M0 0H${w}V${h}H0Z` },
-  triangulo: { w: 44, h: 38, clip: (w, h) => `M0 ${h}L${w / 2} 0L${w} ${h}Z` },
+  triangulo: { w: 44, h: 38, poly: [[0, 38], [22, 0], [44, 38]], clip: (w, h) => `M0 ${h}L${w / 2} 0L${w} ${h}Z` },
   // Hexágono de radio 12 mm (celda de hex_editorial y kdp_geometric_art).
-  hexagono: { w: 20.78, h: 24, clip: (w, h) => `M${w / 2} 0L${w} ${h / 4}L${w} ${(3 * h) / 4}L${w / 2} ${h}L0 ${(3 * h) / 4}L0 ${h / 4}Z` },
+  hexagono: { w: 20.78, h: 24, poly: [[10.39, 0], [20.78, 6], [20.78, 18], [10.39, 24], [0, 18], [0, 6]], clip: (w, h) => `M${w / 2} 0L${w} ${h / 4}L${w} ${(3 * h) / 4}L${w / 2} ${h}L0 ${(3 * h) / 4}L0 ${h / 4}Z` },
 };
 
 // rot: giro del patrón en grados, como en zentangleCells (0, 45, 90, 135): se genera sobre
@@ -40,6 +40,8 @@ export function auditPattern(fn, shape, seed, cfgOver = {}, rot = 0) {
   const { w, h, clip } = SHAPES[shape];
   const cfg = { minGapMm: 1.4, patternStrokeMm: 0.35, sketchy: 0, cellMm: 0, ...cfgOver };
   const rad = (rot * Math.PI) / 180, cA = Math.abs(Math.cos(rad)), sA = Math.abs(Math.sin(rad));
+  const { poly } = SHAPES[shape];
+  if (poly) cfg.inCell = inCellTest(poly.map(([x, y]) => ({ x, y })), rot, w / 2, h / 2);
   const hw = (cA * w + sA * h) / 2, hh = (sA * w + cA * h) / 2, cx = w / 2, cy = h / 2;
   const d = fn(createRNG(seed), { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh }, cfg);
   const c = clip(w, h);

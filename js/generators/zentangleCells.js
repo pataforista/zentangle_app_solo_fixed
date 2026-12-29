@@ -12,6 +12,24 @@ import { fillParadox, fillHollibaugh, fillFlux } from "./patterns/complex.js";
 import { fillStippling, fillPokerChips } from "./patterns/dense.js";
 import { fillCadent, fillTipple, fillPrintemps, fillCrescentMoon, fillFlorz } from "./patterns/tangles.js";
 
+// ¿Cabe entero en la celda un círculo (x, y, radio) dado en el espacio del patrón,
+// que después se gira `rot` grados alrededor de (cx, cy)? Un motivo cortado por un
+// borde oblicuo deja gajos donde no entra la punta de un lápiz.
+export function inCellTest(poly, rot, cx, cy) {
+  const a = (rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), n = poly.length;
+  return (x, y, r) => {
+    const px = cx + (x - cx) * c - (y - cy) * s, py = cy + (x - cx) * s + (y - cy) * c;
+    let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const p = poly[i], q = poly[j], dx = q.x - p.x, dy = q.y - p.y;
+      if ((p.y > py) !== (q.y > py) && px < (dx * (py - p.y)) / dy + p.x) inside = !inside;
+      const t = Math.max(0, Math.min(1, ((px - p.x) * dx + (py - p.y) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(px - p.x - t * dx, py - p.y - t * dy) < r) return false;
+    }
+    return inside;
+  };
+}
+
 function safeClamp(val, min, max, fallback = min) {
   const num = Number(val);
   if (isNaN(num)) return fallback;
@@ -41,9 +59,9 @@ export const CELL_PATTERN_FAMILIES = {
   tangles: [fillCadent, fillFlorz, fillTipple, fillPrintemps, fillCrescentMoon, fillCircles, fillScallops, fillAura]
 };
 
-// Rellenos de rejilla (triángulos, perlas de Cadent, rollos de Printemps): solo a 0° o 90° y sin temblor (ver el bucle de celdas).
+// Rellenos de rejilla (triángulos, perlas de Cadent, rollos de Printemps, escamas): solo a 0° o 90° y sin temblor (ver el bucle de celdas).
 // fillCrosses queda fuera: a 0° sus X dejan más manchitas que a 45°.
-export const AXIS_ALIGNED = new Set([fillTriangles, fillCadent, fillPrintemps]);
+export const AXIS_ALIGNED = new Set([fillTriangles, fillCadent, fillPrintemps, fillScallops]);
 // Rejillas que solo cierran bien contra bordes rectos: en una celda poligonal (hex, triángulo, voronoi,
 // strings) el borde oblicuo las corta con fase arbitraria (56 astillas en un hexágono de 12 mm con Cadent).
 export const RECT_ONLY = new Set([fillTriangles, fillCadent]);
@@ -535,6 +553,9 @@ export async function generateZentangleCells(doc, opts) {
         y: cy + fdx * Math.sin(fr) + fdy * Math.cos(fr),
         r: focusPage.r,
       };
+
+      // Celda poligonal: los motivos sueltos (rollos, lunas) van enteros o no van.
+      if (cellPoly) cellCfg.inCell = inCellTest(cellPoly, totalRot, cx, cy);
 
       let d = fn(crng, genBox, cellCfg);
       // Un patrón puede no caber con su espaciado (devuelve vacío): la celda

@@ -1,7 +1,8 @@
 import assert from "assert";
+import { readFileSync } from "node:fs";
 import { generateZentangleCells } from "./js/generators/zentangleCells.js";
 import { generateZentangle } from "./js/generators/zentangle.generator.js";
-import { ZENTANGLE_PRESETS } from "./js/generators/zentangle.presets.js";
+import { ZENTANGLE_PRESETS, RETIRED_STYLES } from "./js/generators/zentangle.presets.js";
 import { MOTIFS } from "./js/generators/patterns/motifs.js";
 import { ICONS } from "./js/generators/patterns/icons.js";
 import { createRNG } from "./js/core/prng.js";
@@ -20,10 +21,19 @@ const FAST = process.env.FAST === "1";
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 const pick = (list) => (FAST ? list.filter((_, i) => i % (list.length > 8 ? 8 : 2) === 0) : list);
 
+// PART=k corre solo la parte k (0 = pruebas 1–9; el resto, un bloque cada una). Sin PART,
+// todas. «npm test» las lanza en paralelo con _samples/testParallel.mjs.
+export const PARTS = 18;
+// SLICE=i/n reparte además las figuras de las pruebas 11 y 20, las más largas.
+const [sliceI, sliceN] = (process.env.SLICE || "0/1").split("/").map(Number);
+const share = (list) => list.filter((_, i) => i % sliceN === sliceI);
+const part = (k) => process.env.PART === undefined || Number(process.env.PART) === k;
+
 async function runTests() {
   console.log("=== INICIANDO SUITE DE PRUEBAS AUTOMATIZADAS ===\n");
 
   try {
+    if (part(0)) {
     // 1. Prueba de Determinismo
     console.log("Prueba 1: Determinismo (misma semilla -> mismo output)...");
     const doc1 = { body: [], defs: [] };
@@ -453,8 +463,10 @@ async function runTests() {
     assert.ok(!["sampler", "icon_mandala", "facet_spiral"].includes(ZENTANGLE_PRESETS[cellsOnlyPick.presetName].cellLayout), "ERROR: Más vendidos en modo imagen devolvió un estilo sin celdas.");
     console.log(`✓ ${BESTSELLERS.length} estilos rentables sin negros; proporciones exactas cada ${deckTotal} páginas y sin repeticiones seguidas.`);
 
+    }
     console.log("\nPrueba 10: Relleno de huecos vacíos (burbujas sin tocar líneas)...");
-    {
+    if (part(1)) {
+      const area = { x: 12, y: 12, w: 186, h: 273 };
       const { Resvg } = await import("@resvg/resvg-js");
       const PXMM = 4;
       const raster = async (svg, w) => { const r = new Resvg(svg, { fitTo: { mode: "width", value: w } }).render(); return { data: r.pixels, width: r.width, height: r.height }; };
@@ -496,7 +508,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 11: Figura zentangle (figura grande con tangles clásicos)...");
-    {
+    if (part(2)) {
       const { Resvg } = await import("@resvg/resvg-js");
       const { FIGURE_IDS, figureForPage } = await import("./js/generators/figure.js");
       const { CLASSIC_TANGLES } = await import("./js/generators/patterns/classicTangles.js");
@@ -514,7 +526,7 @@ async function runTests() {
         }
         return q.map((v, i) => v / n[i]);
       };
-      for (const fig of pick(FIGURE_IDS)) {
+      for (const fig of share(pick(FIGURE_IDS))) {
         for (const bgKind of ["rays", "strings", "airy"]) {
           const opts = { seed: 11, presetName: "zen_figure", areaMm: page, overrides: { figureName: fig, figureBackground: bgKind } };
           const d1 = { body: [], defs: [] }, d2 = { body: [], defs: [] };
@@ -568,7 +580,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 12: Libro con dificultad progresiva, guía, dobles páginas y «Tu turno»...");
-    {
+    if (part(3)) {
       const { designUnits, planSequence, difficultyAt, kdpInsideMarginMm } = await import("./js/core/bookPlan.js");
       // Margen interior mínimo de KDP por número de páginas (pulgadas → mm).
       for (const [pages, mm] of [[24, 9.6], [150, 9.6], [151, 12.7], [300, 12.7], [301, 15.9], [500, 15.9], [700, 19.1], [828, 22.3]]) assert.strictEqual(kdpInsideMarginMm(pages), mm, `ERROR: margen interior KDP para ${pages} páginas.`);
@@ -701,7 +713,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 13: Propiedad intelectual (marca, nombres de patrones y ficha KDP)...");
-    {
+    if (part(4)) {
       const { TANGLE_INFO, tangleGuidePages, tanglePassportPage, footerSvg } = await import("./js/generators/bookExtras.js");
       const { kdpListing, kdpListingText, containsBlocked, ATTRIBUTION_ES } = await import("./js/core/kdpListing.js");
       const geo = { w: 215.9, h: 279.4, m: 12.7 };
@@ -744,7 +756,7 @@ async function runTests() {
       for (const k of Object.keys(STYLE_THEME)) assert.ok(PR[k] && THEME_LISTING[STYLE_THEME[k]], `ERROR: tema de ${k}.`);
       const { generateBookRecipe } = await import("./js/core/batchGenerator.js");
       const bRec = generateBookRecipe({ seed: 123, theme: "dino", pages: 30, paperKey: "LETTER" });
-      assert.strictEqual(bRec.engineVersion, "3.7.0", "ERROR: engineVersion en batchGenerator.");
+      assert.strictEqual(bRec.engineVersion, "3.8.0", "ERROR: engineVersion en batchGenerator.");
       assert.strictEqual(bRec.recipeVersion, 1, "ERROR: recipeVersion en batchGenerator.");
       // La receta del lote se puede abrir y prepara el tipo de libro de su tema.
       const { recipeProblem, recipeForTheme } = await import("./js/core/bookRecipes.js");
@@ -845,7 +857,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 14: Defaults de solids y PRNG obligatorio...");
-    {
+    if (part(5)) {
       const { PathBuilder } = await import("./js/core/pathBuilder.js");
       assert.throws(() => new PathBuilder({ sketchy: 0 }), /rng/, "ERROR: PathBuilder aceptó trabajar sin PRNG sembrado.");
       const area14 = { x: 10, y: 10, w: 190, h: 260 };
@@ -863,7 +875,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 15: Contratos de salida de los patrones (string vs capas)...");
-    {
+    if (part(6)) {
       // Los rellenos del motor de celdas devuelven un string `d`; los motivos,
       // iconos y tangles clásicos devuelven capas [{ d, fill }]. Los dos motores
       // no se mezclan: figure.js adapta los primeros con legacy(). Si alguien
@@ -907,7 +919,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 16: Secuencia de estilos de un libro aleatorio (sin vecinas repetidas)...");
-    {
+    if (part(7)) {
       const { randomBookSequence, resolveBookStyle } = await import("./js/generators/randomStyle.js");
       const { figureForPage } = await import("./js/generators/figure.js");
       const books = [1, 2, 7, 99, 2025, 123456789, 1147527462, 77777, 424242, 31337];
@@ -940,7 +952,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 17: Semilla por celda...");
-    {
+    if (part(8)) {
       const area17 = { x: 10, y: 10, w: 190, h: 260 };
       const flow = async (family) => {
         const d = { body: [], defs: [] };
@@ -956,7 +968,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 17b: Limpieza de migas y foto a dibujo...");
-    {
+    if (part(9)) {
       const { sweepCrumbs } = await import("./js/generators/crumbs.js");
       const { photoToLineArt } = await import("./js/core/lineArt.js");
       const { tmpRaster } = await import("./_samples/raster.mjs");
@@ -979,7 +991,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 18: Compuerta de colorabilidad por relleno de celda...");
-    {
+    if (part(10)) {
       // Cada relleno del motor se dibuja dentro de cinco formas de celda (cuadrada, banda, tira,
       // triángulo y hexágono) con los giros que usa el motor, y se cuentan las regiones blancas visibles que no
       // caben una punta de marcador. Casi todas son astillas donde la rejilla del relleno corta el borde
@@ -1010,7 +1022,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 19: Control de calidad por página y variedad de figuras...");
-    {
+    if (part(11)) {
       const { analyzeColorability, qualityVerdict, QUALITY_LIMITS } = await import("./js/core/pageQuality.js");
       // Raster sintético 100×100 px a 10 px/mm: fondo blanco, un marco negro y,
       // dentro, una ranura de 0.4 mm (no coloreable) y un cuadro de 4×4 mm (sí).
@@ -1085,7 +1097,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 20: Repertorio ampliado (figuras, iconos, facetado y vitral)...");
-    {
+    if (part(12)) {
       const { FIGURE_IDS } = await import("./js/generators/figure.js");
       const { ICONS } = await import("./js/generators/patterns/icons.js");
       assert.ok(FIGURE_IDS.length >= 20, `ERROR: el repertorio bajó a ${FIGURE_IDS.length} figuras.`);
@@ -1096,7 +1108,7 @@ async function runTests() {
       const bad = {};
       for (const preset of ["zen_figure_facet", "zen_figure_glass"]) {
         let tot = 0;
-        for (const fig of pick(FIGURE_IDS)) {
+        for (const fig of share(pick(FIGURE_IDS))) {
           const run = async () => { const d = { body: [], defs: [] }; await generateZentangle(d, { seed: 21, presetName: preset, areaMm: page, overrides: { figureName: fig } }); return d; };
           const d1 = await run(), d2 = await run(), html = d1.body.join("");
           assert.strictEqual(html, d2.body.join(""), `ERROR: ${preset}/${fig} no es determinista.`);
@@ -1106,14 +1118,14 @@ async function runTests() {
           const img = new Resvg(svg, { fitTo: { mode: "width", value: 216 * 5 } }).render();
           tot += analyzeColorability({ data: img.pixels, width: img.width, height: img.height }, 5).bad;
         }
-        bad[preset] = tot / pick(FIGURE_IDS).length;
+        bad[preset] = tot / share(pick(FIGURE_IDS)).length;
       }
       // Vitral y facetado tienen piezas grandes: menos zonas difíciles que la figura con strings (~50).
       assert.ok(bad.zen_figure_glass < 25 && bad.zen_figure_facet < 45, `ERROR: zonas difíciles de media: facetado ${bad.zen_figure_facet.toFixed(1)}, vitral ${bad.zen_figure_glass.toFixed(1)}.`);
       // Figura zentangle con relleno rico y figuras escondidas: el margen
       // blanco junto a cuerdas, auras y marco mantiene las astillas a raya.
       let tot = 0, hidden = 0, nested = 0;
-      for (const fig of pick(FIGURE_IDS)) {
+      for (const fig of share(pick(FIGURE_IDS))) {
         const d = { body: [], defs: [] };
         await generateZentangle(d, { seed: 21, presetName: "zen_figure", areaMm: page, overrides: { figureName: fig } });
         const html = d.body.join("");
@@ -1127,12 +1139,14 @@ async function runTests() {
         // Sin huecos vacíos grandes: el mayor círculo blanco del dibujo < 15 mm de radio.
         assert.ok(qa.blankMm < 15, `ERROR: ${fig} deja un hueco vacío de ${qa.blankMm.toFixed(1)} mm de radio.`);
       }
-      bad.zen_figure = tot / pick(FIGURE_IDS).length;
+      bad.zen_figure = tot / share(pick(FIGURE_IDS)).length;
       assert.ok(bad.zen_figure < 40, `ERROR: la figura zentangle sube a ${bad.zen_figure.toFixed(1)} zonas difíciles de media (techo 40).`);
-      assert.ok(FAST || (hidden >= FIGURE_IDS.length * 2 && nested >= 4), `ERROR: pocas figuras escondidas (${hidden} en total, ${nested} dentro de su figura).`);
+      // El mínimo es del repertorio completo: por tramos lo suma y comprueba testParallel.mjs.
+      if (sliceN > 1) console.log(`TOTALES figuras=${share(FIGURE_IDS).length} escondidas=${hidden} dentro=${nested}`);
+      else assert.ok(FAST || (hidden >= FIGURE_IDS.length * 2 && nested >= 4), `ERROR: pocas figuras escondidas (${hidden} en total, ${nested} dentro de su figura).`);
       // Repertorio por estilo: adulto (y abstracto) frente a infantil, en libro.
       const { FIGURE_SETS } = await import("./js/generators/figure.js");
-      for (const [preset, allowed] of [["zen_figure", [...FIGURE_SETS.adult, ...FIGURE_SETS.abstract]], ["zen_figure_glass", [...FIGURE_SETS.adult, ...FIGURE_SETS.abstract]], ["zen_figure_kids", FIGURE_SETS.kids], ["zen_figure_dino", [...FIGURE_SETS.dino, ...FIGURE_SETS.dinoOrigamiMix]], ["zen_figure_dino_origami", FIGURE_SETS.dinoOrigami], ["zen_figure_bio", FIGURE_SETS.bio], ["zen_figure_cryptids", [...FIGURE_SETS.cryptids, ...FIGURE_SETS.cryptidsOrigami]]]) {
+      for (const [preset, allowed] of share([["zen_figure", [...FIGURE_SETS.adult, ...FIGURE_SETS.abstract]], ["zen_figure_glass", [...FIGURE_SETS.adult, ...FIGURE_SETS.abstract]], ["zen_figure_kids", FIGURE_SETS.kids], ["zen_figure_dino", [...FIGURE_SETS.dino, ...FIGURE_SETS.dinoOrigamiMix]], ["zen_figure_dino_origami", FIGURE_SETS.dinoOrigami], ["zen_figure_bio", FIGURE_SETS.bio], ["zen_figure_cryptids", [...FIGURE_SETS.cryptids, ...FIGURE_SETS.cryptidsOrigami]]])) {
         const seen = new Set();
         for (let i = 0; i < 24; i++) {
           const d = { body: [], defs: [] };
@@ -1152,7 +1166,7 @@ async function runTests() {
     }
 
     console.log("\nPrueba 21: Importador y validador de siluetas SVG (Fase 3.1)...");
-    {
+    if (part(13)) {
       const { parseSvgPath, parseFigureSvg, validateFigureMeta, compileFigureDefinition, registerImportedFigure } = await import("./js/core/svgImporter.js");
       const { FIGURES, FIGURE_IDS, FIGURE_SETS } = await import("./js/generators/figure.js");
 
@@ -1204,7 +1218,7 @@ async function runTests() {
     // -------------------------------------------------------------
     // Prueba 22: Escenas con múltiples figuras y cuerdas por esqueleto (Fase 5)
     // -------------------------------------------------------------
-    {
+    if (part(14)) {
       console.log("\nPrueba 22: Escenas con múltiples figuras y cuerdas por esqueleto (Fase 5)...");
 
       // 1. Cuerdas por esqueleto anatómico
@@ -1297,7 +1311,8 @@ async function runTests() {
     }
 
     // Prueba 23: Revisión final (cobertura, portada, soluciones)
-    {
+    if (part(15)) {
+      const { Resvg } = await import("@resvg/resvg-js");
       console.log("\nPrueba 23: Cobertura sin falsas alarmas, portada con sangrado y soluciones en español...");
       const { coverageVerdict, extractFigureMetrics: metrics } = await import("./js/core/pageQuality.js");
       const { generateCoverSvg } = await import("./js/generators/cover.js");
@@ -1436,7 +1451,8 @@ async function runTests() {
     // -------------------------------------------------------------
     // Prueba 24: Regalías con la fórmula y tarifas de KDP (R19) y versión única del motor (R1)
     // -------------------------------------------------------------
-    {
+    if (part(16)) {
+      const { Resvg } = await import("@resvg/resvg-js");
       console.log("\nPrueba 24: Regalías de KDP (tarifa × precio − impresión) y versión única del motor...");
       const K = await import("./js/core/kdpRates.js");
       const { calculateRoyaltyTable, formatRoyaltyTable } = await import("./js/generators/bookListing.js");
@@ -1459,7 +1475,7 @@ async function runTests() {
       // La tabla usa el tramo 50 % por debajo de 9.99
       assert.strictEqual(calculateRoyaltyTable(80)[0].rate, "50%", "ERROR: tramo 50 % por debajo de 9.99.");
       // Una sola versión del motor
-      assert.strictEqual(ENGINE_VERSION, "3.7.0", "ERROR: versión del motor.");
+      assert.strictEqual(ENGINE_VERSION, "3.8.0", "ERROR: versión del motor.");
       // R2/R3: las escenas vuelven al selector una vez reparadas.
       const { HIDDEN_STYLES } = await import("./js/ui/stylePicker.js");
       const { ZENTANGLE_PRESETS: Z } = await import("./js/generators/zentangle.presets.js");
@@ -1800,7 +1816,7 @@ async function runTests() {
     // -------------------------------------------------------------
     // Prueba 25: Libro abierto, páginas anidadas, sangrado y recorte al marco
     // -------------------------------------------------------------
-    {
+    if (part(17)) {
       console.log("\nPrueba 25: Libro abierto, SVG anidados, PDF con sangrado y figuras dentro del marco...");
       const { openBookPairs, openBookSpread } = await import("./js/generators/openBookView.js");
       const { nestSvg } = await import("./js/core/svgNest.js");
