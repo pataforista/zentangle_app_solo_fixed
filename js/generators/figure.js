@@ -24,6 +24,7 @@ import { THEMED } from "./figureThemes.js";
 import { CRYPTIDS } from "./figureCryptids.js";
 import { CATS_GEO, KIDS_GEO, XMAS_GEO } from "./figurePlay.js";
 import { OCEAN_GEO, BIRDS_GEO, BIO_GEO, DINO_GEO } from "./figureNature.js";
+import { INSECTS_GEO } from "./figureInsects.js";
 import { TAROT, TAROT_DARK } from "./figureTarot.js";
 import { ARTS, WONDERS } from "./figureSeries.js";
 import { charmsFor, placeCharms } from "./figureCharms.js";
@@ -294,6 +295,7 @@ const MOTIFS = {
   cats: [["heart", "flower", "bubble"], ["pearl", "spark", "drop"]],
   birds: [["flower", "butterfly", "fern"], ["drop", "pearl"]],
   christmas: [["star", "spark", "heart"], ["pearl", "spark"]],
+  insects: [["flower", "fern", "spark", "bubble"], ["pearl", "drop", "spark"]],
   nature: [["flower", "butterfly", "heart"], ["pearl", "drop", "spark"]],
 };
 
@@ -946,7 +948,7 @@ export const FIGURES = {
     adult: true,
   },
 };
-Object.assign(FIGURES, THEMED, TAROT, TAROT_DARK, ARTS, WONDERS, CRYPTIDS, CATS_GEO, KIDS_GEO, XMAS_GEO, OCEAN_GEO, BIRDS_GEO, BIO_GEO, DINO_GEO);
+Object.assign(FIGURES, THEMED, TAROT, TAROT_DARK, ARTS, WONDERS, CRYPTIDS, CATS_GEO, KIDS_GEO, XMAS_GEO, OCEAN_GEO, BIRDS_GEO, BIO_GEO, DINO_GEO, INSECTS_GEO);
 // Las cartas y láminas con cartela solo salen en su serie, no en el repertorio general.
 export const FIGURE_IDS = Object.keys(FIGURES).filter((f) => !FIGURES[f].card);
 // Con texto (carta) no hay versión en espejo.
@@ -970,6 +972,7 @@ FIGURE_SETS.ocean = ["whale", "turtle", "seahorse", "jellyfish", "koi", "fish", 
 FIGURE_SETS.birds = ["hummingbird", "owl", "peacock", "bird", "penguin", "feather", "swan", "toucan", "flamingo", "parrot", ...Object.keys(BIRDS_GEO)];
 FIGURE_SETS.cats = ["sittingcat", "cat", "sleepycat", "playfulcat", "loafcat", "boxcat", "cupcat", "mooncat", "catface", ...Object.keys(CATS_GEO)];
 FIGURE_SETS.christmas = ["pine", "snowflake", "candle", "bell", "reindeer", "bauble", "snowman", "gingerbread", "gift", "stocking", "wreath", ...Object.keys(XMAS_GEO)];
+FIGURE_SETS.insects = ["butterfly", "dragonfly", "lunamoth", "beetle", ...Object.keys(INSECTS_GEO)];
 // Las 78 cartas en orden (arcanos 0–XXI y los cuatro palos), en dos estilos.
 FIGURE_SETS.tarot = Object.keys(TAROT);
 FIGURE_SETS.tarotDark = Object.keys(TAROT_DARK);

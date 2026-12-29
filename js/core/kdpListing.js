@@ -96,6 +96,11 @@ export const THEME_LISTING = {
     lead: (n) => `${n} diseños navideños para colorear: pino, muñeco de nieve, reno, corona, campana, galleta de jengibre, regalos y más, llenos de patrones.`,
     keywords: ["navidad para colorear adultos", "dibujos navideños para pintar", "árbol de navidad colorear", "copos de nieve y velas", "regalo navideño creativo", "colorear para relajarse antiestrés", "invierno para colorear"],
   },
+  insects: {
+    titles: ["Insectos geométricos para colorear", "Mundo de insectos: patrones relajantes para colorear", "Escarabajos, mariposas y abejas para colorear"],
+    lead: (n) => `${n} insectos geométricos para colorear: mariquita, abeja, avispa, escarabajos, mantis, cigarra, saltamontes, oruga, araña, luciérnaga y más, llenos de patrones.`,
+    keywords: ["insectos para colorear adultos", "escarabajos y mariposas dibujos", "entomología libro colorear", "bichos geométricos para pintar", "abejas y libélulas patrones", "regalo amantes naturaleza", "colorear para relajarse antiestrés"],
+  },
 };
 
 // Figuras escondidas que lleva de verdad un estilo: "all" (en cada figura),

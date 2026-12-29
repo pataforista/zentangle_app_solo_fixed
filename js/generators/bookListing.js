@@ -171,6 +171,18 @@ export const BILINGUAL_TITLES = {
       "Patterned Christmas: Festive Coloring Book",
     ],
   },
+  insects: {
+    es: [
+      "Insectos geométricos para colorear",
+      "Mundo de insectos: escarabajos, abejas y mariposas",
+      "Insectos con patrones: libro relajante para colorear",
+    ],
+    en: [
+      "Geometric Insects Coloring Book",
+      "Insect World: Beetles, Bees and Butterflies to Color",
+      "Patterned Bugs: Relaxing Coloring Book",
+    ],
+  },
 };
 
 // ===================== PALABRAS CLAVE =====================
@@ -281,6 +293,15 @@ export const KEYWORD_SUGGESTIONS = {
     "navidad relajante",
     "copos de nieve y velas",
   ],
+  insects: [
+    "insectos colorear adultos",
+    "escarabajos y mariposas",
+    "abejas y libélulas",
+    "libro naturaleza colorear",
+    "entomología arte geométrico",
+    "regalo amantes naturaleza",
+    "bichos con patrones",
+  ],
 };
 
 // Versión en inglés de las palabras clave
@@ -388,6 +409,15 @@ export const KEYWORD_SUGGESTIONS_EN = {
     "holiday relaxation",
     "snowflakes and candles",
   ],
+  insects: [
+    "insects coloring adults",
+    "beetles and butterflies",
+    "bees and dragonflies",
+    "nature coloring book",
+    "entomology geometric art",
+    "gift nature lovers",
+    "patterned bugs",
+  ],
 };
 
 // ===================== CATEGORÍAS =====================
@@ -467,6 +497,11 @@ export const CATEGORY_SUGGESTIONS = {
   christmas: [
     { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
     { code: "HOL004000", name: "Holiday / Christmas & Advent" },
+    { code: "SEL030000", name: "Self-Help / Stress Management" },
+  ],
+  insects: [
+    { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
+    { code: "NAT017000", name: "Nature / Animals / Insects & Spiders" },
     { code: "SEL030000", name: "Self-Help / Stress Management" },
   ],
 };
@@ -606,6 +641,7 @@ function generateDescription(opts, lang = "es") {
       arts: `${designs} láminas geométricas de las siete bellas artes (arquitectura, escultura, pintura, música, literatura, danza y cine), sin texto y llenas de patrones.`,
       wonders: `${designs} láminas geométricas de monumentos: las maravillas antiguas, las modernas y sitios del patrimonio mundial, sin texto y llenas de patrones.`,
       christmas: `${designs} diseños navideños para colorear: pino, reno, Papá Noel, cascanueces, ángel, trineo, casa de jengibre, flor de Nochebuena y más, con patrones relajantes.`,
+      insects: `${designs} insectos geométricos para colorear: mariquita, abeja, avispa, escarabajos, mantis, cigarra, saltamontes, oruga, araña, luciérnaga y más, llenos de patrones.`,
     },
     en: {
       adult: `${designs} original illustrations for adults: koi, hummingbird, feather, nautilus, rose, butterfly, peacock and abstract compositions, filled with patterns of lines, curves and circles.`,
@@ -623,6 +659,7 @@ function generateDescription(opts, lang = "es") {
       arts: `${designs} geometric pages on the seven fine arts (architecture, sculpture, painting, music, literature, dance and film), with no text on the art and filled with patterns.`,
       wonders: `${designs} geometric pages of world landmarks: the ancient wonders, the modern ones and World Heritage sites, with no text on the art and filled with patterns.`,
       christmas: `${designs} Christmas designs to color: tree, reindeer, Santa Claus, nutcracker, angel, sleigh, gingerbread house, poinsettia and more, with relaxing patterns.`,
+      insects: `${designs} geometric insect designs to color: ladybug, bee, wasp, beetles, mantis, cicada, grasshopper, caterpillar, spider, firefly and more, filled with patterns.`,
     },
   };
 
