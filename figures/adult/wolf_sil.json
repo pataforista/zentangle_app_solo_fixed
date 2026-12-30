@@ -1,0 +1,34 @@
+{
+  "id": "wolf_sil",
+  "label": {
+    "es": "Lobo aullando",
+    "en": "Howling wolf"
+  },
+  "theme": "adult",
+  "tags": [
+    "animal",
+    "bosque",
+    "lobo",
+    "nocturno"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.96,
+  "strings": {
+    "angle": 0.35,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída del bloque 3x3 de referencia"
+}
