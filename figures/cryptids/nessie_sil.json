@@ -1,0 +1,34 @@
+{
+  "id": "nessie_sil",
+  "label": {
+    "es": "Nessie",
+    "en": "Loch Ness monster"
+  },
+  "theme": "cryptids",
+  "tags": [
+    "críptido",
+    "lago",
+    "nessie",
+    "misterio"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.94,
+  "strings": {
+    "angle": 0.2,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída de hoja 3x3 de referencia"
+}
