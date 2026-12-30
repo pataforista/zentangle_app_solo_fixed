@@ -982,6 +982,10 @@ Segunda pasada, con las 144 figuras y los 61 estilos vistos uno a uno:
 - Motor de celdas: escamas, lunas y rollos ahora son formas cerradas. En celdas de bordes oblicuos los rollos y las lunas van enteros o no van (`inCellTest`).
 - Huecos vacíos: la luz de la luciérnaga lleva ocho gajos y un núcleo (dejaba 23.9 mm de radio en blanco) y el gato en la luna, rayas en la frente (20.8 mm en el libro camuflado).
 
+### Motor 3.8.1
+
+- Figuras redibujadas: nautilus, virus, rosa (con tallo), orca, morena, quetzal, águila, riñón, carnotauro y cráneo fósil; el tucán y el loro llevan tres dedos con garra.
+
 ## Fuentes
 
 1. [KDP — Coste de impresión de tapa blanda](https://kdp.amazon.com/en_US/help/topic/G201834340)
