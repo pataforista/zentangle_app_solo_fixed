@@ -1,0 +1,34 @@
+{
+  "id": "orca_sil",
+  "label": {
+    "es": "Orca saltando",
+    "en": "Leaping orca"
+  },
+  "theme": "ocean",
+  "tags": [
+    "océano",
+    "orca",
+    "ballena",
+    "mar"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.92,
+  "strings": {
+    "angle": 0.3,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída de hoja 3x3 de referencia"
+}
