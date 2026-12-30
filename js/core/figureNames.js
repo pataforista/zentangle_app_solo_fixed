@@ -3,6 +3,7 @@
 // (página de soluciones). Los ids internos (trex, barn_owl…) no deben llegar
 // al lector. Una figura sin nombre aquí (p. ej. importada) se muestra con su
 // id legible: «barn_owl» → «barn owl».
+import { SILHOUETTE_NAMES_ES } from "../generators/figureSilhouettes.js";
 export const FIGURE_NAMES_ES = {
   owl: "búho", cat: "gato", fish: "pez", butterfly: "mariposa", heart: "corazón",
   turtle: "tortuga", flower: "flor", leaf: "hoja", elephant: "elefante", snail: "caracol",
@@ -87,4 +88,5 @@ for (const id of Object.keys(FIGURE_NAMES_ES).filter((k) => k.startsWith("tarot"
   "Acrópolis de Atenas", "Alhambra", "Angkor Wat", "torre Eiffel", "Santa Sofía", "pagoda de Kiyomizu", "moáis de Rapa Nui", "Neuschwanstein", "estatua de la Libertad", "Stonehenge"]
   .forEach((n, i) => { FIGURE_NAMES_ES[`wonder${String(i + 1).padStart(2, "0")}`] = n; });
 
+Object.assign(FIGURE_NAMES_ES, SILHOUETTE_NAMES_ES);
 export const figureNameEs = (id) => FIGURE_NAMES_ES[id] || String(id || "").replace(/[_-]+/g, " ").trim();

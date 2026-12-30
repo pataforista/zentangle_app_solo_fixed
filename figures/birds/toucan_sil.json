@@ -1,0 +1,33 @@
+{
+  "id": "toucan_sil",
+  "label": {
+    "es": "Tucán",
+    "en": "Toucan"
+  },
+  "theme": "birds",
+  "tags": [
+    "ave",
+    "tucán",
+    "selva"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.94,
+  "strings": {
+    "angle": 0.25,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída de hoja 3x3 de referencia"
+}

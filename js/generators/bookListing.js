@@ -195,6 +195,18 @@ export const BILINGUAL_TITLES = {
       "Secret Tiles: Relaxing Coloring Book",
     ],
   },
+  silhouettes: {
+    es: [
+      "Siluetas de la naturaleza para colorear",
+      "Fauna ilustrada: libro relajante para colorear",
+      "Animales con patrones: colección para adultos",
+    ],
+    en: [
+      "Nature Silhouettes Coloring Book",
+      "Wildlife Patterns: Relaxing Coloring Book",
+      "Illustrated Animals: Adult Coloring Collection",
+    ],
+  },
 };
 
 // ===================== PALABRAS CLAVE =====================
@@ -323,6 +335,15 @@ export const KEYWORD_SUGGESTIONS = {
     "mosaicos relajantes",
     "dibujos ocultos descubrir",
   ],
+  silhouettes: [
+    "siluetas animales colorear",
+    "fauna ilustrada adultos",
+    "lobo aguila caballo dibujos",
+    "animales salvajes patrones",
+    "regalo amantes naturaleza",
+    "colorear antiestres coleccion",
+    "dinosaurios oceano pintar",
+  ],
 };
 
 // Versión en inglés de las palabras clave
@@ -448,6 +469,15 @@ export const KEYWORD_SUGGESTIONS_EN = {
     "relaxing mosaic pages",
     "secret pictures color",
   ],
+  silhouettes: [
+    "animal silhouettes coloring",
+    "wildlife coloring adults",
+    "wolf eagle horse art",
+    "patterned animals book",
+    "gift nature lovers",
+    "stress relief collection",
+    "dinosaurs ocean coloring",
+  ],
 };
 
 // ===================== CATEGORÍAS =====================
@@ -537,6 +567,11 @@ export const CATEGORY_SUGGESTIONS = {
   mosaic: [
     { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
     { code: "GAM005000", name: "Games & Activities / Puzzles" },
+    { code: "SEL030000", name: "Self-Help / Stress Management" },
+  ],
+  silhouettes: [
+    { code: "CRA001000", name: "Crafts & Hobbies / Coloring Books" },
+    { code: "NAT001000", name: "Nature / Animals / General" },
     { code: "SEL030000", name: "Self-Help / Stress Management" },
   ],
 };
@@ -678,6 +713,7 @@ function generateDescription(opts, lang = "es") {
       christmas: `${designs} diseños navideños para colorear: pino, reno, Papá Noel, cascanueces, ángel, trineo, casa de jengibre, flor de Nochebuena y más, con patrones relajantes.`,
       insects: `${designs} insectos geométricos para colorear: mariquita, abeja, avispa, escarabajos, mantis, cigarra, saltamontes, oruga, araña, luciérnaga y más, llenos de patrones.`,
       mosaic: `${designs} láminas de mosaico escondido con animales, insectos y dinosaurios camuflados en teselas fluidas: encuéntralos al colorear.`,
+      silhouettes: `${designs} siluetas orgánicas únicas (lobo, caballo, águila, pulpo, orca, T. rex, zorro, colibrí, búho, pavo real, mantis y más) llenas de patrones relajantes.`,
     },
     en: {
       adult: `${designs} original illustrations for adults: koi, hummingbird, feather, nautilus, rose, butterfly, peacock and abstract compositions, filled with patterns of lines, curves and circles.`,
@@ -697,6 +733,7 @@ function generateDescription(opts, lang = "es") {
       christmas: `${designs} Christmas designs to color: tree, reindeer, Santa Claus, nutcracker, angel, sleigh, gingerbread house, poinsettia and more, with relaxing patterns.`,
       insects: `${designs} geometric insect designs to color: ladybug, bee, wasp, beetles, mantis, cicada, grasshopper, caterpillar, spider, firefly and more, filled with patterns.`,
       mosaic: `${designs} hidden mosaic pages with animals, insects and dinosaurs camouflaged inside flowing tiles: reveal them as you color.`,
+      silhouettes: `${designs} unique organic silhouettes (wolf, horse, eagle, octopus, orca, T. rex, fox, hummingbird, owl, peacock, mantis and more) filled with relaxing patterns.`,
     },
   };
 

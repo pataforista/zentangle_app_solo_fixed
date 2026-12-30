@@ -106,6 +106,11 @@ export const THEME_LISTING = {
     lead: (n) => `${n} láminas de mosaico escondido con animales, insectos y dinosaurios camuflados en teselas fluidas: sin halo ni borde grueso, encuéntralos al colorear.`,
     keywords: ["mosaico escondido colorear", "busca y colorea adultos", "animales camuflados mosaico", "teselas para colorear antiestrés", "libro sorpresa para pintar", "mosaicos relajantes adultos", "dibujos ocultos para descubrir"],
   },
+  silhouettes: {
+    titles: ["Siluetas de la naturaleza para colorear", "Fauna ilustrada: libro relajante para colorear", "Animales y criaturas con patrones para adultos"],
+    lead: (n) => `${n} siluetas orgánicas únicas (lobo, caballo, águila, pulpo, orca, T. rex, zorro, colibrí, búho, pavo real, mantis y más) llenas de patrones relajantes.`,
+    keywords: ["siluetas animales colorear", "libro colorear fauna adultos", "lobo caballo aguila dibujos", "animales salvajes con patrones", "regalo amantes naturaleza arte", "colorear antiestres coleccion", "dinosaurios y oceano pintar"],
+  },
 };
 
 // Figuras escondidas que lleva de verdad un estilo: "all" (en cada figura),
