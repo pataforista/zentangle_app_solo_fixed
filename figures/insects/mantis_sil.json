@@ -1,0 +1,33 @@
+{
+  "id": "mantis_sil",
+  "label": {
+    "es": "Mantis religiosa",
+    "en": "Praying mantis"
+  },
+  "theme": "insects",
+  "tags": [
+    "insecto",
+    "mantis",
+    "naturaleza"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.95,
+  "strings": {
+    "angle": 0.3,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída del bloque 3x3 de referencia"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "eagle_sil",
+  "label": {
+    "es": "Águila en vuelo",
+    "en": "Soaring eagle"
+  },
+  "theme": "birds",
+  "tags": [
+    "ave",
+    "águila",
+    "vuelo",
+    "naturaleza"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.92,
+  "strings": {
+    "angle": 0.15,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída del bloque 3x3 de referencia"
+}

@@ -10,7 +10,8 @@ const parts = Number(readFileSync(FILE, "utf8").match(/PARTS = (\d+)/)[1]);
 // Cada parte puede pedir hasta ~2 GB al rasterizar: el reparto respeta la memoria libre.
 const jobs = Number(process.env.JOBS) || Math.max(1, Math.min(8, Math.floor(availableParallelism() / 2), Math.floor(freemem() / 2 ** 31)));
 // Las pruebas 11 y 20 (partes 2 y 12) recorren todas las figuras: van en tramos y por delante.
-const SLICED = { 12: 4, 2: 8 }, only = process.argv.slice(2).map(Number);
+// En la muestra rápida no: con siete figuras por tramo, las medias saltan el límite por azar.
+const SLICED = process.env.FAST === "1" ? {} : { 12: 4, 2: 8 }, only = process.argv.slice(2).map(Number);
 const queue = [...Object.entries(SLICED).flatMap(([k, n]) => Array.from({ length: n }, (_, i) => ({ k: Number(k), slice: `${i}/${n}` }))), ...Array.from({ length: parts }, (_, k) => ({ k })).filter((x) => !SLICED[x.k])]
   .filter((x) => !only.length || only.includes(x.k));
 const t0 = Date.now(), all = queue.length;

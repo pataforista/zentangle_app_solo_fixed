@@ -743,10 +743,20 @@ export const FIGURES = {
   hummingbird: REDRAWN.hummingbird,
   feather: REDRAWN.feather,
   nautilus: {
-    rot: 0.4,
+    rot: 0.2,
     parts: [...NAUT.outerCh, ...NAUT.innerCh].map((cmds, k) => ({ cmds, strings: { angle: k * 0.7, a: [1, 1], b: [0, 1] } })),
-    front: [{ cmds: NAUT.core, tangle: null }],
-    silhouette: [NAUT.shell],
+    back: [
+      ...[0, 1, 2, 3, 4].map((k) => ({
+        cmds: taper([[0.36, 0.14 + k * 0.08], [0.66, 0.24 + k * 0.12], [0.94, 0.18 + k * 0.15]], 0.048, 0.014),
+        tangle: null,
+      })),
+    ],
+    front: [
+      { cmds: NAUT.core, tangle: null },
+      { cmds: smoothPoly([[0.22, -0.14], [0.56, -0.08], [0.62, 0.12], [0.34, 0.22], [0.16, 0.08]]), tangle: "detail" },
+    ],
+    deco: () => [{ cmds: ell(0.42, 0.04, 0.065), fill: W }, { cmds: ell(0.43, 0.04, 0.028), fill: W }],
+    silhouette: [NAUT.shell, smoothPoly([[0.22, -0.14], [0.56, -0.08], [0.94, 0.24], [0.88, 0.76], [0.34, 0.56]])],
     adult: true,
   },
   lunamoth: REDRAWN.lunamoth,
@@ -811,9 +821,22 @@ export const FIGURES = {
   },
   mitochondrion: REDRAWN.mitochondrion,
   virus: {
-    parts: [...VIRUS_FACES.map((cmds, k) => ({ cmds, strings: { angle: k * 1.1, a: [1, 2], b: [1, 1] } })), ...VIRUS_FACES.map((cmds, k) => ({ cmds: xform(cmds, 0, 0, 0, -1, 1), strings: { angle: -k * 1.1, a: [1, 2], b: [1, 1] } }))],
-    back: [{ cmds: VIRUS_TAIL, tangle: "detail" }, ...VIRUS_LEGS.map((cmds) => ({ cmds, tangle: null }))],
-    silhouette: [VIRUS_HEAD, VIRUS_TAIL, ...VIRUS_LEGS],
+    parts: [
+      { cmds: ell(0, 0, 0.62), strings: { angle: 0.4, a: [2, 3], b: [2, 3] } },
+    ],
+    back: Array.from({ length: 12 }, (_, k) => {
+      const a = (k / 12) * TAU;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      return [
+        { cmds: taper([[ca * 0.56, sa * 0.56], [ca * 0.86, sa * 0.86]], 0.048, 0.036), tangle: null },
+        { cmds: ell(ca * 0.92, sa * 0.92, 0.095), tangle: null },
+      ];
+    }).flat(),
+    front: [
+      { cmds: ell(0, 0, 0.34), tangle: "round" },
+      ...[0, 1, 2, 3, 4, 5].map((k) => ({ cmds: ell(Math.cos((k / 6) * TAU + 0.3) * 0.46, Math.sin((k / 6) * TAU + 0.3) * 0.46, 0.07), tangle: null })),
+    ],
+    silhouette: [ell(0, 0, 0.98)],
     science: "bio", hide: true,
   },
   chromosome: REDRAWN.chromosome,
@@ -846,10 +869,21 @@ export const FIGURES = {
   eyeball: SCIENCE.eyeball,
   diatom: REDRAWN.diatom,
   rose: {
-    parts: ROSE.slice(0, 7).map((cmds, k) => ({ cmds, strings: { angle: k * 0.9, a: [1, 2], b: [1, 1] } })),
-    back: ROSE_LEAVES.map((cmds) => ({ cmds, tangle: "detail" })),
-    front: [...ROSE.slice(7, 13).map((cmds) => ({ cmds, tangle: "any" })), ...ROSE.slice(13).map((cmds) => ({ cmds, tangle: "round" }))],
-    silhouette: [...ROSE, ...ROSE_LEAVES],
+    parts: ROSE.slice(0, 7).map((cmds, k) => ({ cmds: xform(cmds, 0, -0.22, 0, 0.82, 0.82), strings: { angle: k * 0.9, a: [1, 2], b: [1, 1] } })),
+    back: [
+      { cmds: taper([[0, 0.24], [-0.04, 0.64], [0.02, 1.02]], 0.06, 0.045), tangle: null },
+      { cmds: smoothPoly([[-0.03, 0.54], [-0.34, 0.44], [-0.62, 0.56], [-0.38, 0.72], [-0.04, 0.64]]), tangle: "detail" },
+      { cmds: smoothPoly([[0.01, 0.68], [0.36, 0.56], [0.64, 0.68], [0.38, 0.84], [0.02, 0.78]]), tangle: "detail" },
+      ...ROSE_LEAVES.map((cmds) => ({ cmds: xform(cmds, 0, -0.22, 0, 0.82, 0.82), tangle: "detail" })),
+    ],
+    front: [...ROSE.slice(7, 13).map((cmds) => ({ cmds: xform(cmds, 0, -0.22, 0, 0.82, 0.82), tangle: "any" })), ...ROSE.slice(13).map((cmds) => ({ cmds: xform(cmds, 0, -0.22, 0, 0.82, 0.82), tangle: "round" }))],
+    silhouette: [
+      ...ROSE.map((c) => xform(c, 0, -0.22, 0, 0.82, 0.82)),
+      ...ROSE_LEAVES.map((c) => xform(c, 0, -0.22, 0, 0.82, 0.82)),
+      taper([[0, 0.24], [-0.04, 0.64], [0.02, 1.02]], 0.06, 0.045),
+      smoothPoly([[-0.03, 0.54], [-0.34, 0.44], [-0.62, 0.56], [-0.38, 0.72], [-0.04, 0.64]]),
+      smoothPoly([[0.01, 0.68], [0.36, 0.56], [0.64, 0.68], [0.38, 0.84], [0.02, 0.78]]),
+    ],
     adult: true,
   },
   succulent: {

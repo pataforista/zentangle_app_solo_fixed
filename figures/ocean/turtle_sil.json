@@ -1,0 +1,33 @@
+{
+  "id": "turtle_sil",
+  "label": {
+    "es": "Tortuga marina",
+    "en": "Sea turtle"
+  },
+  "theme": "ocean",
+  "tags": [
+    "océano",
+    "tortuga",
+    "mar"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.92,
+  "strings": {
+    "angle": 0.2,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída del bloque 3x3 de referencia"
+}

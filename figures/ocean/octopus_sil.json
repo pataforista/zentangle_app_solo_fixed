@@ -1,0 +1,33 @@
+{
+  "id": "octopus_sil",
+  "label": {
+    "es": "Pulpo desplegado",
+    "en": "Octopus"
+  },
+  "theme": "ocean",
+  "tags": [
+    "océano",
+    "pulpo",
+    "mar"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.92,
+  "strings": {
+    "angle": 0.4,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída del bloque 3x3 de referencia"
+}

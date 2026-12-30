@@ -1,0 +1,33 @@
+{
+  "id": "peacock_sil",
+  "label": {
+    "es": "Pavo real",
+    "en": "Peacock"
+  },
+  "theme": "birds",
+  "tags": [
+    "ave",
+    "pavo real",
+    "plumas"
+  ],
+  "audience": "adult",
+  "hideable": true,
+  "ground": 0.96,
+  "strings": {
+    "angle": 0.1,
+    "a": [
+      2,
+      4
+    ],
+    "b": [
+      2,
+      3
+    ]
+  },
+  "zones": {
+    "part-body": "body"
+  },
+  "author": "Propietario del proyecto",
+  "license": "Cesión comercial / original",
+  "origin": "Silueta extraída del bloque 3x3 de referencia"
+}
