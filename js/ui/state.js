@@ -436,6 +436,7 @@ export const THUMB_OVERRIDES = {
   zen_figure_christmas: { figureName: "snowman" },
   zen_figure_insects: { figureName: "ladybug" },
   zen_figure_mosaic: { figureName: "wolf" },
+  zen_figure_silhouettes: { figureName: "wolf_sil" },
   zen_scene: { sceneTheme: "nature" },
   zen_scene_dino: { sceneTheme: "dino" },
   zen_scene_ocean: { sceneTheme: "ocean" }

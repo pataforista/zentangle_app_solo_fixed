@@ -1274,6 +1274,21 @@ export const ZENTANGLE_PRESETS = {
     sketchy: 0.3,
     fillDeadSpace: false,
   },
+
+  // Siluetas ilustradas: 36 contornos orgánicos vectorizados, llenos de tangles reales.
+  zen_figure_silhouettes: {
+    cellLayout: "zen_figure",
+    figures: FIGURE_SETS.silhouettes,
+    hiddenFigures: false,
+    themedBackground: "nature",
+    cellCount: 1,
+    cellBorderWidthMm: 0.85,
+    patternStrokeMm: 0.35,
+    stringStrokeMm: 0.5,
+    minGapMm: 1.9,
+    sketchy: 0.3,
+    fillDeadSpace: false,
+  },
 };
 
 // Estilos retirados: páginas que son solo un mandala, no zentangle. No salen en el menú
